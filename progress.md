@@ -135,3 +135,28 @@ Entry template:
   confirm with the owner before `gh repo create`. The workflow must make Pester 5.x
   available on the runner (check what the Windows runner image ships) because `ci.ps1`
   now needs it.
+
+## 2026-11-27  T-004  Private GitHub repository and hosted pipeline
+- Changed: added `.github/workflows/ci.yml` (Windows runner; installs the .NET SDK
+  named in `global.json`; makes sure Pester 5 is present; runs `scripts\ci.ps1`; on
+  every push and pull request; read-only permissions, no secrets). Created the private
+  repository `Luke-F-Harris/OpenNHL24HUT` after the owner confirmed in the session;
+  added it as `origin`; pushed `main`.
+- Verified: (1) `gh repo view Luke-F-Harris/OpenNHL24HUT --json visibility`: PRIVATE.
+  (2) `gh run list --limit 1 --json conclusion`: success, for run 46082954807 of the
+  first push (commit "WIP T-004"); its log shows PASS for all six `ci.ps1` steps, 1
+  xUnit test and 17 Pester tests passed. (3) duration of that run: 64 seconds for the
+  job (69 seconds from created to finished). Also: `gh secret list` is empty; the
+  pre-push hook ran `ci.ps1` on the real push and passed.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: the runner already had Pester 5.9.0, so the install branch in the workflow did
+  not run. The first run warned that `actions/checkout@v4` and
+  `actions/setup-dotnet@v4` use a deprecated Node.js version; this closing commit moves
+  both to `@v5`. The run for this closing commit cannot be recorded in the commit it
+  tests: the session checks it after the push, and a failure gets its own entry below.
+  Minutes: Windows runners count double, so one run costs about 4 of the 2,000 free
+  minutes per month (GitHub rounds each job up to a whole minute).
+- Next: T-005 (config file and loopback-only validation). T-009, T-010, T-011, T-020,
+  T-034 and T-036 are also unblocked.

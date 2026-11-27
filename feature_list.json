@@ -45,7 +45,7 @@
       "Run: gh run list --limit 1 --json conclusion; expect success for the latest push.",
       "Record the run duration in progress.md."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-005",
