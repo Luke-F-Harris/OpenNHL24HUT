@@ -51,6 +51,7 @@ opponents generated to match the player's team. Full detail: `docs/requirements.
 | Storage | SQLite (`Microsoft.Data.Sqlite`), hand-written SQL, numbered migrations | ADR-0002 |
 | Emulator | Private copy of nhl24pc, branch `hut-local`, pinned by `emulator\PIN`; C++ | ADR-0007 |
 | Scripts | Windows PowerShell 5.1 compatible (`powershell.exe`), no PowerShell 7-only syntax | |
+| Script tests | Pester 5.x in `tests\scripts\*.Tests.ps1` (not the Pester 3.4 that ships with Windows; `init.ps1` installs 5.x) | |
 | CI | `scripts\ci.ps1`, run by GitHub Actions on push and by a pre-push hook | design section 7 |
 
 ## Paths
@@ -79,7 +80,7 @@ Run from REPO. Commands marked (T-xxx) exist only after that task is done.
 | Lint | `dotnet format Hut.sln --verify-no-changes` (T-002) |
 | Full CI locally | `powershell -File scripts\ci.ps1` (T-003) |
 | Repository content check | `powershell -File scripts\check-repo.ps1` (T-001) |
-| Tests for one script | `powershell -File tests\scripts\<script>.Tests.ps1` (plain PowerShell, no Pester; exit 0 = pass) |
+| Script tests (Pester 5) | `powershell -File scripts\test-scripts.ps1` (add `-Path tests\scripts\<script>.Tests.ps1` for one file) |
 | Start server only | `powershell -File scripts\start-server.ps1` (T-008) |
 | Stop server only | `powershell -File scripts\stop-server.ps1` (T-008) |
 | Start everything (firewall rule, backup, server) | `powershell -File scripts\start.ps1` (T-024) |

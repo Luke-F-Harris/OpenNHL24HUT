@@ -64,3 +64,22 @@ Entry template:
   T-003 rather than change the plan silently. No remote exists yet (T-004).
 - Next: T-002 (.NET solution skeleton). T-009, T-010, T-011, T-020, T-034 and T-036 are
   also unblocked now, but T-002 has the lowest ID.
+
+## 2026-11-27  T-001 follow-up  Script tests moved to Pester 5 (owner request)
+- Changed: at the owner's request, installed Pester 5.9.1 for the current user and
+  rewrote `tests/scripts/check-repo.Tests.ps1` as Pester 5 tests (same 11 cases). New
+  `scripts/test-scripts.ps1` runs every test under `tests\scripts`. `scripts/init.ps1`
+  now checks for Pester 5.x (installs it if missing) and, until `ci.ps1` exists, runs
+  the script tests. AGENTS.md: stack table and command table updated.
+- Verified: `scripts\test-scripts.ps1`: 11 passed, 0 failed, exit 0. `scripts\init.ps1`:
+  "PASS Pester 5 (5.9.1)", "PASS script tests", "init: OK". `check-repo.ps1`: exit 0.
+- Result: done; T-001 stays passes=true (its three verification steps are unaffected).
+- Blockers: none.
+- Dead ends: a plain `Install-Module Pester` installs version 6; it was removed and
+  5.x pinned (`-MaximumVersion 5.99.99`), since GitHub's runners carry 5.x.
+- Notes: this replaces the "no Pester" note in the T-001 entry above. Pester 3.4 still
+  exists under Program Files; `test-scripts.ps1` imports 5.x explicitly. The exact
+  Pester version on GitHub's Windows runners was not looked up. For T-003: `ci.ps1`
+  should call `scripts\test-scripts.ps1` as its script-test step (the plan's step list
+  does not name it; propose this to the owner then).
+- Next: T-002.
