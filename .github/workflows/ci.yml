@@ -1,0 +1,41 @@
+# Runs the same checks as a local "scripts\ci.ps1" on every push and pull request.
+# Uses no secrets and no game files (design section 7, REQ-140).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the .NET SDK named in global.json
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      # ci.ps1 needs Pester 5.x for the script tests. The runner normally has it;
+      # install it only if not.
+      - name: Make sure Pester 5 is available
+        shell: powershell
+        run: |
+          function Get-Pester5 {
+            Get-Module -ListAvailable Pester | Where-Object { $_.Version.Major -eq 5 } |
+              Sort-Object Version | Select-Object -Last 1
+          }
+          if (-not (Get-Pester5)) {
+            Install-PackageProvider NuGet -MinimumVersion 2.8.5.201 -Scope CurrentUser -Force | Out-Null
+            Install-Module Pester -MinimumVersion 5.0 -MaximumVersion 5.99.99 -Scope CurrentUser -Force -SkipPublisherCheck
+          }
+          Write-Host "Pester $((Get-Pester5).Version)"
+
+      - name: Run scripts\ci.ps1
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ci.ps1
