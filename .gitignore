@@ -1,0 +1,24 @@
+# Local-only data: database, logs, certificates, backups, research working files,
+# emulator build. Never committed (AGENTS.md "Paths", REQ-112).
+.local/
+
+# Build output and editor files
+bin/
+obj/
+TestResults/
+.vs/
+*.user
+
+# Game file types and key material. Keep in step with scripts/check-repo.ps1,
+# which fails if any of these is tracked or staged.
+*.bin
+*.prx
+*.pkg
+*.sfo
+*.cas
+*.cat
+*.sb
+*.toc
+*.pfx
+*.key
+*.pem

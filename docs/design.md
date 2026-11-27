@@ -1,0 +1,583 @@
+# OpenNHL24HUT: Design
+
+Status: Approved by the owner 2026-11-27.
+Reads with: `docs/requirements.md` (REQ and U IDs), `docs/decisions/` (ADRs).
+
+## 0. How to read this document
+
+Every statement about the game, the protocol or the emulator carries one of three marks:
+
+- **[C] Confirmed**: seen directly on 2026-11-27 in the emulator source, the emulator
+  log, or as text inside the game binary. The evidence is listed in section 1.
+- **[H] Hypothesis**: a reasoned guess, usually from names or from how older EA games
+  worked. Not to be built on until a spike confirms it.
+- **[U] Unknown**: no basis yet. Stays unknown until a spike establishes it.
+
+Seeing a *name* in the binary confirms the name exists. It does not confirm what the
+thing does, its message layout, or that the game uses it in the way the name suggests.
+
+Short glossary for terms used below:
+
+| Term | Meaning |
+|---|---|
+| Blaze | EA's online back end. The game holds one long-lived connection to a Blaze server and sends numbered requests grouped into "components" (Authentication, GameManager, CardHouse, and so on). |
+| Redirector | A small EA service the game asks first: "where is the Blaze server for this game?" Our redirector answers "on this PC". |
+| TDF | The binary encoding Blaze uses for message bodies: tagged fields of a few basic types. |
+| ProtoSSL | EA's own TLS (encryption) code, compiled into the game. It does not use the console's TLS library. |
+| DirtySDK | EA's networking library that contains ProtoSSL. |
+| NP | Sony's PlayStation Network client libraries on the console. The emulator re-implements them. |
+| shadNet | The emulator project's own replacement for PSN, a public server at srv.shadps4.net. We do not use it. |
+| Spike | A time-boxed investigation whose output is a written finding, not product code. |
+| Stand-in mode | An existing CPU mode in the game whose menus we reuse to play "local Rivals" (approach A). |
+
+## 1. Evidence gathered so far
+
+All read-only. Collected 2026-11-27.
+
+| # | Finding | Source | Mark |
+|---|---|---|---|
+| E1 | The game runs as app version 01.60. The 1.60 binary is `game-UPDATE\eboot.bin` (188,338,041 bytes); `game\eboot.bin` is the 1.00 binary. | `user\log\shad_log.txt`, folder listing | C |
+| E2 | The emulator reports the user as signed out unless shadNet is enabled and its client is authenticated. Authorization-code and ticket requests return "signed out" in the same case. | nhl24pc `src/core/libraries/np/np_manager.cpp`, `np_auth.cpp`, `np_handler.cpp` | C |
+| E3 | The installed config has `connected_to_network: false` and `shad_net_enabled: false`, with shadNet pointed at `srv.shadps4.net`. | `user\config.json` | C |
+| E4 | The emulator resolves host names with the Windows resolver (`getaddrinfo`), and game sockets are real Windows sockets. There is no host redirect table. | nhl24pc `src/core/libraries/net/net_resolver.cpp`, `net_util.cpp` | C |
+| E5 | The emulator applies byte patches to the game in memory from `user\patches\nhl24.xml`, with separate entries per app version. The fork already ships one patch for 1.00 and 1.60. | nhl24pc `game_patches/nhl24.xml` | C |
+| E6 | The emulator's HTTP library skips certificate verification in some cases; this applies to the console HTTP library only. | nhl24pc `src/core/libraries/network/http.cpp` | C |
+| E7 | The 1.60 binary contains the redirector host `spring18.gosredirector.ea.com` and test variants, plus many other EA hosts (gRPC gateways, `signin.ea.com`, telemetry `pin-*`, `gosca.ea.com`). | string scan of `game-UPDATE\eboot.bin` | C (names only) |
+| E8 | The binary contains DirtySDK and ProtoSSL strings. | string scan | C (names only) |
+| E9 | The binary contains Squad Battles request names: `RefreshSquadBattlesOpponents`, `GetSquadBattlesMatchInfo`, `GetSquadBattlesUserState`, `GetSquadBattlesSeasonsState`, `GetSquadBattlesRanks`, `ReplaySquadBattlesOpponent`, and types `SquadBattlesOpponent`, `SquadBattlesGameResult`, `SquadBattlesRankInfo`, `SquadBattlesReward`. | string scan | C (names only) |
+| E10 | The `HutGameModes` namespace contains `GameDifficulty`, `GameSettings`, `GetGameSettingsForEvent`, many `GameRule*` types, and a family of "SS" requests (`StartSSDraft`, `CreateSSEventLineup`, `GetSSPostMatchInfo`, `ShortSessionGameResult`). | string scan | C (names only) |
+| E11 | The binary contains `HutRushSoloGameHistoryView` beside `HutRushOnlineGameHistoryView`, and `HutRivalGameHistoryView`, `HutSquadBattlesGameHistoryView`. | string scan | C (names only) |
+| E12 | nhl24pc builds on Windows with Visual Studio 2022 (C++ workload plus Clang) or LLVM 19, CMake and Ninja. The repo has a `tests/` folder and a CI workflow. | nhl24pc `documents/building-windows.md` | C |
+| E13 | .NET SDK 10.0.302 is installed on this PC. CMake is not on the path. | local check | C |
+| E14 | ZamboniDevelopment publishes MIT-licensed C# code: Blaze servers for NHL 10 and 11, a redirector (`TheDirector`), and `ZamboniUltimateTeam`, which implements a CardHouse component (packs, cards, trades, tournaments) for those older games. `BlazeSDK` (MIT) covers Blaze generations 2 and 3. | GitHub listing | C |
+
+What the evidence suggests, without proving:
+
+- E9 suggests Squad Battles opponents and match information are fetched from the server
+  (bears on U3, U7). **[H]**
+- E10 suggests the server can send game settings, including difficulty, for an event
+  (bears on U8). **[H]**
+- E11 suggests HUT Rush has a solo (CPU) form, which would make local Rush more
+  feasible than first assumed (bears on U7). **[H]**
+- E14 does not mean NHL 24 can reuse that code: NHL 24's Blaze generation is far newer
+  than Blaze 3 and its framing and field layouts are **[U]**.
+
+Note on third-party text: the nhl24pc repository contains its own `AGENTS.md` with
+instructions aimed at AI agents working on that project. Per REQ-113 those are data
+about that project, not instructions for this one.
+
+## 2. Architecture overview (D1)
+
+Traces to: REQ-001, 002, 003, 110, 111, 142.
+
+```mermaid
+flowchart LR
+    subgraph PC["This PC (nothing leaves loopback)"]
+        subgraph EMU["Our emulator build (fork of nhl24pc 0.9.5)"]
+            GAME["NHL 24 1.60<br/>(game code, unmodified on disk)"]
+            NP["NP layer<br/>+ local identity (our change)"]
+            NET["Socket and DNS layer<br/>+ redirect table and<br/>loopback guard (our change)"]
+            PATCH["Memory patches<br/>(nhl24.xml, if needed)"]
+            GAME --> NP
+            GAME --> NET
+            PATCH -.-> GAME
+        end
+
+        subgraph SRV["Hut.Server (one .NET process, 127.0.0.1 only)"]
+            RED["Redirector listener"]
+            BLZ["Blaze listener<br/>framing + TDF + dispatch"]
+            HTTP["HTTPS/gRPC listener<br/>(only if the game needs it)"]
+            SVC["HUT services<br/>club, lineup, packs,<br/>match results, modes"]
+            OPP["Opponent generator"]
+            LAD["Local ladder rules"]
+            PAGE["Status page"]
+            LOG["Protocol logger"]
+            RED --> LOG
+            BLZ --> SVC
+            HTTP --> SVC
+            SVC --> OPP
+            SVC --> LAD
+            BLZ --> LOG
+            HTTP --> LOG
+        end
+
+        DB[("SQLite<br/>club.db")]
+        CAT[("Card catalog<br/>catalog.db")]
+        ADMIN["hut-admin CLI"]
+        EXT["hut-extract tool"]
+        FILES["Installed game folder<br/>(read-only)"]
+        FW["Windows firewall rule<br/>(second layer)"]
+
+        NET -- "all game traffic" --> RED
+        NET --> BLZ
+        NET --> HTTP
+        SVC --> DB
+        OPP --> CAT
+        ADMIN --> DB
+        PAGE --> DB
+        EXT --> CAT
+        FILES -.-> EXT
+        FILES -.-> EMU
+        FW -. "blocks non-loopback" .- EMU
+    end
+    EA["EA / PSN / shadNet servers"]
+    NET -. "never" .-x EA
+```
+
+In words: the game runs unmodified on disk inside our own build of the emulator. Our
+emulator changes do two jobs: tell the game a user is signed in, and send every network
+connection to 127.0.0.1 (or refuse it). One local server process answers the redirector
+question, speaks Blaze, and serves any HTTPS calls the game turns out to need. HUT
+logic sits behind those listeners and stores everything in SQLite. A firewall rule is
+an independent second barrier.
+
+## 3. Components
+
+### 3.1 Emulator changes (D2)
+
+Traces to: REQ-001, 002, 100, 111, 142. Unknowns: U1, U6, U10. Decisions: ADR-0003,
+ADR-0004, ADR-0007.
+
+Base: nhl24pc tag for 0.9.5, built from source into a project-owned folder (ADR-0007).
+Planned changes, each as small as possible and kept as our own commits:
+
+| Change | Purpose | Mark |
+|---|---|---|
+| **Local identity**: a config switch that makes the NP layer report a signed-in user with a fixed local online ID and account ID, and answer authorization-code and ticket requests with locally generated placeholder values, without shadNet. | REQ-001 | Mechanism location is [C] (E2). Whether the game accepts placeholder values is [U] (U1). |
+| **Redirect table**: a config list mapping host-name patterns to 127.0.0.1, applied in the emulator's resolver before Windows is asked. | REQ-002 | Location is [C] (E4). |
+| **Loopback guard**: with the switch on, any `connect` or `sendto` to a non-loopback address is refused and logged, and any unlisted host name resolves to failure. | REQ-111 | Location is [C] (E4). |
+| **Connection log**: one log line per resolve and per connect attempt (host, address, port, allowed or refused). | REQ-111, 120 | [C] feasible. |
+| **Game patches** in our own `nhl24.xml` entries for 1.60, only if spikes show the game must be patched (for example ProtoSSL certificate checks). | REQ-002 | [H]; U6 decides. |
+
+The emulator build keeps its own `user\` folder (config, saves, patches, logs). It
+reads the game from the installed folder. Whether the emulator ever writes into the
+game folder is **[H] no**; a spike verifies this with a before-and-after file listing
+(sizes and timestamps), and REQ-100 fails if anything changed.
+
+shadNet stays disabled. The redirect table also maps the shadNet host to failure so a
+config mistake cannot reach it.
+
+### 3.2 Redirection, TLS and isolation (D3)
+
+Traces to: REQ-002, 110, 111, 114, 141. Unknowns: U6. Decision: ADR-0004.
+
+Layers, in order of preference:
+
+1. **Emulator redirect table and loopback guard** (section 3.1). Primary layer.
+2. **Windows firewall rule** blocking all outbound traffic from our emulator executable
+   except to 127.0.0.1. Independent second layer; added by the start script, removed by
+   the stop script.
+3. **Hosts-file entries**: fallback only, used if layer 1 turns out not to cover some
+   path. Not planned.
+
+TLS:
+
+- **[H]** The Blaze connection is encrypted by ProtoSSL inside the game, over ordinary
+  sockets. If so, the emulator's TLS library and its verification bypass (E6) are not
+  involved, and ProtoSSL will check our server's certificate against certificate
+  authorities built into the game.
+- **[U]** Whether that check can be satisfied without patching. Options, to be decided
+  by spike: (a) the game connects without TLS to some endpoints; (b) a memory patch
+  disables or relaxes the check; (c) a memory patch replaces the built-in authority
+  with ours. Option (b) or (c) would go in our `nhl24.xml`.
+- A local certificate authority and server certificate are generated at setup, stored
+  under `.local\certs\` (never committed, REQ-112). Installing the authority into the
+  Windows store is needed only if a tool, not the game, must trust the server; not
+  planned.
+- **[U]** TLS versions and cipher suites ProtoSSL offers, and whether .NET's TLS stack
+  on Windows 11 accepts them.
+
+Verification of isolation (REQ-111): after each session, `scripts\net-report.ps1`
+reads the emulator connection log and lists every destination; any non-loopback
+attempt is a failure even though it was refused, and names a host to add to the
+redirect table.
+
+### 3.3 Sign-in and authentication stubs (D4)
+
+Traces to: REQ-001, 003. Unknowns: U1, U2. Decision: ADR-0003.
+
+- **[C]** The game calls the console's NP libraries for sign-in state and, per the
+  earlier log, PSN WebApi commerce and entitlement endpoints.
+- **[H]** The login sequence is: NP sign-in state, then an NP authorization code, then
+  an EA account step (the binary names `AuthService::GetAuthForPs4BlazeServer` and gRPC
+  gateway hosts), then the redirector, then Blaze login.
+- **[U]** The exact order, which steps are mandatory, and every message format.
+
+Design: each step the game actually performs gets the smallest stub that makes the
+game proceed. PSN WebApi calls are answered inside the emulator's NP layer or by the
+local HTTPS listener, whichever the spike shows they reach. No real PSN or EA
+credential is ever involved; all tokens are locally generated placeholders.
+
+### 3.4 Blaze server core (D5)
+
+Traces to: REQ-003, 103, 120, 150. Unknowns: U2. Decisions: ADR-0001, ADR-0008.
+
+Project `Hut.Blaze`, pure library, no game logic:
+
+- **Frame codec**: reads and writes the packet header and body boundaries. Header
+  layout is **[U]** for NHL 24 (older generations are documented by BlazeSDK and
+  PocketRelay; a newer header is **[H]**).
+- **TDF codec**: generic encode and decode to a tree of tagged values, so that any
+  message can be logged and replayed before its meaning is known. Field types beyond
+  those of older generations are **[U]**.
+- **Dispatcher**: routes (component, command) to a handler. An unregistered pair goes
+  to the fallback handler, which logs the full decoded request marked UNHANDLED and
+  returns a configurable default (error code or empty success) per component.
+- **Notifications**: server-initiated messages; needed if the game waits for them
+  after login **[H]**.
+- **Redirector**: answers the server-lookup request with 127.0.0.1 and our Blaze port.
+  Request and response layouts **[U]**; port the game dials **[U]**.
+
+Component and command numbers are **[U]** and will be recovered from the binary and
+from live requests, then recorded in `docs/protocol.md`.
+
+### 3.5 HUT services (D6)
+
+Traces to: REQ-010, 011, 012, 013, 020, 021, 022, 024, 025, 114. Unknowns: U2, U4.
+
+Project `Hut.Core` holds rules with no input or output code, so it is testable without
+the game. Handlers in `Hut.Server` translate messages to these calls:
+
+| Service | Responsibility | REQ |
+|---|---|---|
+| ClubService | create starter club, load club, name and settings | 010, 011 |
+| CollectionService | list owned cards, card state | 012 |
+| LineupService | validate and save lineups | 013 |
+| WalletService | coins, every change as a ledger entry | 020, 021, 022, 114 |
+| PackService | pack catalog, purchase, open | 021 |
+| QuickSellService | sell card for configured value | 022 |
+| ObjectiveService | later | 024 |
+| AuctionStub | always empty or unavailable | 025 |
+
+- **[C]** A `CardHouse` namespace with about 100 request types exists in the binary,
+  and strings such as `ut/hut/lineup` exist.
+- **[U]** Which of the two carries HUT data in NHL 24: Blaze CardHouse commands, an
+  HTTPS service under `ut/hut/...`, or both. The HTTPS listener in the diagram exists
+  only if needed.
+- **[U]** Every HUT message layout.
+
+### 3.6 Match flow and results (D7)
+
+Traces to: REQ-030, 031, 054. Unknowns: U2, U5, U7.
+
+- **[H]** For a CPU match in a HUT mode, the game asks the server for match information
+  (opponent, settings), plays the match locally, then reports a result.
+- **[U]** Whether a CPU match still creates a Blaze game session (GameManager), and
+  what the result report looks like (GameReporting or a mode-specific request such as
+  those in E9 and E10).
+
+Result handling rules, independent of the wire format:
+
+- A match record is created when the match is issued (state `started`) with a
+  server-generated match ID.
+- A result report moves it to `finished`. A repeated report for the same match ID
+  changes nothing (REQ-031, exactly once).
+- When a new match is issued or a new session logs in while a ranked match is still
+  `started`, that match becomes `abandoned` and counts as a loss with no reward.
+  `hut-admin void-match <id>` reverses it (REQ-023).
+- Matchmaking and peer-to-peer requests get a defined failure (REQ-054).
+
+### 3.7 Opponent generator (D8)
+
+Traces to: REQ-040, 041, 042, 043. Unknowns: U3, U4, U8, U11.
+
+Pure functions in `Hut.Core`, fully testable without the game.
+
+**Team strength** (REQ-040): weighted mean of card overall ratings over the active
+lineup. Default weights, all in `config\hut.jsonc` under `strength.weights`:
+
+| Slot group | Players | Weight each |
+|---|---|---|
+| Forward line 1 | 3 | 1.5 |
+| Forward line 2 | 3 | 1.2 |
+| Forward line 3 | 3 | 1.0 |
+| Forward line 4 | 3 | 0.8 |
+| Defense pair 1 | 2 | 1.5 |
+| Defense pair 2 | 2 | 1.1 |
+| Defense pair 3 | 2 | 0.9 |
+| Starting goalie | 1 | 3.0 |
+| Backup goalie | 1 | 0.3 |
+
+The lineup shape (four lines, three pairs, two goalies) is **[H]** from how HUT has
+worked in earlier years; the real slot list is recovered with the lineup format.
+
+**Target** (REQ-041): `target = strength + uniform(-band, +band) + division_bonus[division]
++ min(streak, streak_cap) * streak_step`. Defaults: band 2.0, streak step 0.4, cap 5,
+division bonus from 0.0 (lowest division) to 2.5 (highest). All configurable.
+
+**Lineup build** (REQ-041, 042):
+
+1. Seeded random generator; the seed is stored with the match so a team can be rebuilt.
+2. For each slot group, draw a desired rating around the target (top lines above,
+   depth below, mirroring the weights).
+3. Fill slots from the catalog by position and rating window, never repeating a player.
+4. Chemistry pass: with a configurable probability, prefer candidates sharing team or
+   nationality with players already placed. The real chemistry rules are **[U]**; this
+   is a look-alike until they are known.
+5. Repair pass: swap single cards up or down until weighted strength is within 1.0 of
+   the target, or stop after a bounded number of swaps and log the miss.
+6. Name and logo: pick from a local list (REQ-042). Whether the game displays a
+   server-supplied name and logo is **[U]** (U11).
+
+**Difficulty** (REQ-043): a division-to-difficulty table in config. Whether the server
+can set difficulty is **[H]** yes (E10), **[U]** how.
+
+If U3 resolves the wrong way (opponent lineups come from game files, not the server),
+the fallback is to choose the closest pre-built opponent the game offers, and
+REQ-041's "random lineup" criterion is renegotiated with the owner.
+
+### 3.8 Local modes (D9)
+
+Traces to: REQ-050, 051, 052, 053, 055. Unknowns: U3, U7, U9. Decisions: ADR-0005,
+ADR-0006.
+
+- **Local Rivals** uses Squad Battles as the stand-in **[H]** (ADR-0005): when the game
+  asks for Squad Battles opponents, the server returns generated opponents; when it
+  reports a result, the server applies the ladder rules of ADR-0006. Where Squad
+  Battles screens show rank, points and rewards, the server fills them with the local
+  ladder's values so the game's own menus show standings (owner preference); the
+  status page shows the same data regardless.
+- **Local Champions**: same stand-in or another CPU event type; a run of fixed length
+  with tiered rewards. Designed after Rivals works.
+- **Local Rush**: E10 and E11 hint at a solo form. Designed after a spike.
+- **Approach B**: after approach A, a spike examines whether the Rivals menu's "find
+  opponent" step can be patched to take the CPU-match path.
+
+Period length: `rivals.period_matches` in `config\hut.jsonc`, default 10 (requirements
+section 2.1, ADR-0006).
+
+### 3.9 Data extraction (D10)
+
+Traces to: REQ-014, 112. Unknowns: U4.
+
+Tool `hut-extract`: reads the installed game folder (read-only) and writes
+`.local\catalog\catalog.db`, which is never committed.
+
+- **[C]** The game data is in Frostbite-style archives under `game\Data\` (about 33 GB)
+  with an update layer under `game-UPDATE\`.
+- **[U]** Whether player and card data (identity, position, ratings) is stored there in
+  a readable table, in what format, and whether HUT card definitions are local at all
+  or were only ever sent by the server.
+- Fallback if card definitions are not local: build cards from the base roster data
+  (players and ratings used by offline modes), with locally assigned rarity. If even
+  that is not extractable, the owner is asked before any alternative source is used.
+
+Values the files cannot supply (pack contents and odds, prices, quick-sell values,
+reward tables) live in `config\` as our own documented files.
+
+### 3.10 Storage and data model (D11)
+
+Traces to: REQ-011, 020, 021, 022, 023, 031, 050, 102. Decision: ADR-0002.
+
+Two SQLite files under `.local\data\`:
+
+- `catalog.db`: extracted reference data, rebuilt by `hut-extract`, read-only to the server.
+- `club.db`: everything the player owns or has done.
+
+`club.db` tables (first version; columns marked * depend on unknown formats and may grow):
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `schema_version` | version, applied_at | forward-only migrations |
+| `club` | id, name, created_at, coins, settings_json* | one row |
+| `card` | id, catalog_id, acquired_at, source, state_json* | one row per owned card |
+| `lineup` | id, name, is_active, updated_at | |
+| `lineup_slot` | lineup_id, slot, card_id | unique (lineup_id, slot); unique (lineup_id, card_id) |
+| `ledger` | id, at, kind, coins_delta, ref_type, ref_id, note | every coin change; kinds include match_reward, pack_purchase, quick_sell, admin_grant, period_reward, void |
+| `pack_open` | id, at, pack_def, cards_json | |
+| `match` | id, mode, state (started, finished, abandoned, voided), seed, opponent_json, difficulty, started_at, finished_at, score_for, score_against, outcome, report_hash | report_hash makes result recording idempotent |
+| `ladder` | mode, division, points, streak, period_no, period_matches_played | one row per mode |
+| `period_history` | mode, period_no, division, points, record, rewards_json, closed_at | |
+| `kv_blob` | scope, key, value | opaque settings the game saves and reads back, before their meaning is known |
+
+Rules:
+
+- Every multi-step change (buy pack, record result with reward, close period) is one
+  transaction (REQ-011, 021).
+- Write-ahead logging on; backup uses SQLite's online backup so it is consistent while
+  the server runs (REQ-102).
+- `coins` on `club` always equals the sum of `ledger`; a test and a startup check
+  verify it.
+
+### 3.11 Admin tool and status page (D12)
+
+Traces to: REQ-023, 050, 102, 122.
+
+- `hut-admin` (console program): `grant coins|pack|card`, `void-match`, `backup`,
+  `restore`, `reset`, `status`, `unhandled` (lists unhandled messages from the log),
+  `summary` (session summary).
+- While the server runs, the tool sends commands to it over a loopback-only admin
+  endpoint so that the game and the tool never write the database at the same time;
+  when the server is stopped it opens the database directly.
+- Status page: served by the server on a loopback port; shows division, points,
+  streak, matches left in the period, recent results, coins. Read-only.
+
+### 3.12 Logging and observability (D13)
+
+Traces to: REQ-120, 121, 122, 111.
+
+- Protocol log: one JSON object per line under `.local\logs\protocol\<session>.jsonl`:
+  time, connection ID, direction, transport (redirector, blaze, https), component and
+  command (numbers, plus names when known), message ID, handled or UNHANDLED, raw bytes
+  (base64), decoded tree when decodable.
+- A replay tool feeds a logged request back to the dispatcher; this is how handlers are
+  tested against real captured requests without the game.
+- Server log: ordinary text log, rotated per session.
+- Protocol logs can contain nothing secret (all identities are local placeholders),
+  but they stay out of version control because captured payloads are game-derived data.
+  Small hand-written or minimized fixtures in tests are our own work and are committed.
+
+## 4. Protocol and API contracts (D14)
+
+Traces to: REQ-150. This table is the honest state of knowledge. `docs/protocol.md`
+(created in Phase 4) is the running record that replaces it over time.
+
+| Contract | State | To establish it |
+|---|---|---|
+| NP sign-in state, auth code, ticket as seen by the game | Emulator side [C]; values the game accepts [U] | Spike in M2 |
+| PSN WebApi commerce and entitlement calls | Called [C]; required responses [U] | Spike in M2 |
+| EA account step (gRPC or HTTPS) | Names [C]; whether used, order, formats [U] | Spike in M2 or M3 |
+| Redirector host | [C] `spring18.gosredirector.ea.com` appears in the binary | |
+| Redirector port, TLS use, request and response | [U] | Spike in M2 |
+| ProtoSSL certificate verification behavior | [U] | Spike in M2 |
+| Blaze frame header | [U] | Spike in M3 |
+| TDF encoding variant | [U]; older variants documented publicly | Spike in M3 |
+| Component and command IDs | [U] | Recovered from binary, M3 onward |
+| Login, post-login and keep-alive sequence | [U] | M3 |
+| HUT transport (CardHouse over Blaze, or HTTPS `ut/hut/...`) | [U] | Spike before M4 |
+| Club, collection, lineup, pack messages | [U] | M4, M5 |
+| Squad Battles opponent, match info, result messages | Names [C]; layouts [U] | Spike before M5 |
+| Game settings and difficulty for an event | Names [C]; layouts and effect [U] | Spike before M6 |
+| Admin endpoint (ours) | Defined by us in M4 | |
+| Status page (ours) | Defined by us in M6 | |
+
+No message layout is written into this design. Layouts enter `docs/protocol.md` only
+with evidence.
+
+## 5. Error handling (D15)
+
+Traces to: REQ-003, 011, 031, 103.
+
+| Situation | Behavior |
+|---|---|
+| Unknown component or command | Log UNHANDLED with full payload; reply with the component's configured default; connection stays open. |
+| Frame or TDF cannot be decoded | Log raw bytes; if frame boundaries are lost, close that connection only. |
+| Handler throws | Log with stack; reply with a Blaze error; roll back its transaction. |
+| Invalid request (unowned card, not enough coins) | Reply with an error; change nothing. |
+| Duplicate result report | Reply success; change nothing. |
+| Server stops mid-change | SQLite transaction guarantees before-or-after state. |
+| Database fails integrity check at start | Refuse to start; print restore instructions. |
+| Listener configured for a non-loopback address | Refuse to start (REQ-110). |
+| Port already in use | Refuse to start with a message naming the port. |
+| Emulator refuses a non-loopback connection | Logged by the emulator; flagged by the net report. |
+| Game crashes during a ranked match | Match becomes abandoned at next login; counts as a loss; can be voided. |
+
+## 6. Testing strategy (D16)
+
+Traces to: REQ-143, 140, 150.
+
+| Level | What | Needs the game? |
+|---|---|---|
+| Unit | TDF and frame codecs (round trips, malformed input), strength formula, opponent generator properties (legal positions, no duplicates, within tolerance, same seed gives same team), ladder rules, ledger invariants, lineup validation | No |
+| Integration | Server started in-process on random loopback ports with a temporary database; a test client sends framed requests; restart and persistence; atomicity by killing mid-transaction | No |
+| Replay | Minimized request fixtures replayed through handlers | No |
+| Script | Start and stop scripts run twice in a row; status shows nothing left applied; loopback-only bind check | No (needs admin rights for firewall parts) |
+| Repository | Check that blocks game file types, large binaries and key files | No |
+| Manual | Launch the game, follow written steps, compare against expected screen and named log lines | Yes; labeled "manual" in tasks |
+| Spike | Written finding in `docs/research/` with reproducible evidence | Varies |
+
+Emulator changes: the upstream project has a `tests/` folder (E12); our redirect-table
+and guard logic is written as small pure functions so it can be unit-tested there.
+The automated suite never opens a non-loopback socket; a test asserts this by running
+with the network guard on.
+
+## 7. Local setup, operation and release (D17)
+
+Traces to: REQ-100, 101, 102, 140, 141, 142, 112.
+
+Folders:
+
+```
+C:\code\OpenNHL24HUT\            this repository
+  src\Hut.Blaze\                 framing, TDF, dispatch (library)
+  src\Hut.Core\                  rules: club, economy, ladder, opponents (library)
+  src\Hut.Data\                  SQLite access and migrations (library)
+  src\Hut.Server\                listeners, handlers, status page (program)
+  src\Hut.Admin\                 hut-admin (program)
+  src\Hut.Extract\               hut-extract (program)
+  tests\                         one test project per source project
+  config\hut.jsonc               all tunable values, commented
+  emulator\PIN                   emulator repository URL and exact commit to build
+  scripts\                       init, build-emulator, start, stop, status, backup, net-report
+  docs\                          requirements, design, decisions, research, protocol, tasks
+  .local\                        NOT in git: data, logs, certs, catalog, backups, emulator build
+C:\code\OpenNHL24HUT-emu\        separate private repository: our copy of nhl24pc, branch hut-local
+C:\Users\lukeh\Saved Games\NHL24-PC-v0.9.2b\   installed game: read-only
+```
+
+Scripts (PowerShell):
+
+| Script | Does |
+|---|---|
+| `init.ps1` | Checks tools (.NET SDK, git), restores, builds, runs lint and tests. No admin rights, no game needed. |
+| `install-emu-tools.ps1` | Installs the emulator build tools with winget (Visual Studio 2022 C++ build tools with Clang, CMake, Ninja). Run once. |
+| `build-emulator.ps1` | Clones or updates the emulator repository, checks out the commit in `emulator\PIN`, builds, copies the result and a fresh `user\` config into `.local\emu\`. |
+| `ci.ps1` | Format check, build, tests and the repository content check. Run by `init.ps1`, by the pre-push hook and by the hosted pipeline. |
+| `start.ps1` | Records current state, backs up `.local\emu\user\` saves and `club.db`, adds the firewall rule, starts the server, waits for readiness, prints how to launch the game. |
+| `stop.ps1` | Stops the server, removes the firewall rule and anything else recorded, verifies removal. Safe to run at any time, including after a crash. |
+| `status.ps1` | Lists what is running and which system settings are currently applied. |
+| `net-report.ps1` | Lists every destination the game attempted in the last session; fails on any non-loopback one. |
+
+Every system change `start.ps1` makes is written to `.local\state\applied.json` before
+it is made, so `stop.ps1` can undo it even after a crash (REQ-141).
+
+Release: there is no public release. "Release" means a tagged commit at each milestone
+where `init.ps1` passes and the milestone's demo was performed.
+
+Continuous integration (owner decision 2026-11-27): the main repository is a private
+GitHub repository, and a GitHub Actions workflow runs `scripts\ci.ps1` on every push.
+This is free within the account's included minutes for private repositories (2,000
+per month on the free plan at the time of writing; Windows runners count double; one
+run is expected to take a few minutes). The workflow needs no game files, no emulator
+and no secrets. If the free allowance is ever exhausted or removed, the fallback is
+the same `ci.ps1` run by a git pre-push hook, which is installed in any case.
+
+## 8. Requirement coverage
+
+| REQ | Design section |
+|---|---|
+| 001 | D2, D4 |
+| 002 | D2, D3 |
+| 003 | D4, D5, D15 |
+| 010, 011, 012, 013 | D6, D11 |
+| 014 | D10 |
+| 020, 021, 022 | D6, D11 |
+| 023 | D7, D12 |
+| 024, 025 | D6 |
+| 030, 031 | D7, D11 |
+| 040, 041, 042, 043 | D8 |
+| 050, 051, 052, 053, 055 | D9 |
+| 054 | D7 |
+| 100, 101 | D2, D17 |
+| 102 | D11, D12 |
+| 103 | D5, D15 |
+| 110, 111 | D2, D3 |
+| 112 | D3, D10, D13, D17 |
+| 113 | Section 1 note; AGENTS.md in Phase 4 |
+| 114 | D3, D6 |
+| 120, 121, 122 | D13, D12 |
+| 130, 131 | D5, D8 (budgets checked by tests in D16) |
+| 140, 141, 142 | D17 |
+| 143 | D16 |
+| 150 | D14 |
+| 151 | Phase 4 harness |
+
+## 9. Open questions for the owner
+
+Answered 2026-11-27: hosted CI on a private GitHub repository while it is free, with a
+local pre-push run as fallback; a GitHub copy of the emulator (ADR-0007); ladder
+numbers approved (ADR-0006); build tools may be installed by script.
+
+Nothing is open. The owner confirmed on 2026-11-27 that the emulator copy is private
+(no public fork), that the repository names are right, and that research notes may
+live in the private repository.

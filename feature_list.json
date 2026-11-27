@@ -1,0 +1,369 @@
+[
+  {
+    "id": "T-001",
+    "milestone": "M1",
+    "description": "Git repository with ignore rules for local data and game file types, and scripts/check-repo.ps1 that fails on game file types, files over 1 MB, or private-key content.",
+    "req_ids": ["REQ-112", "REQ-151"],
+    "verification_steps": [
+      "Run: powershell -File scripts\\check-repo.ps1 on the clean repository; expect exit code 0.",
+      "Create x.prx, run git add -f x.prx, run check-repo.ps1; expect non-zero exit naming x.prx. Remove and unstage the file.",
+      "Create .local\\t.txt; expect git status --short to show nothing under .local."
+    ],
+    "passes": true
+  },
+  {
+    "id": "T-002",
+    "milestone": "M1",
+    "description": ".NET 10 solution skeleton (Hut.sln, Hut.Core, Hut.Core.Tests) with nullable enabled, warnings as errors, and one real xUnit test.",
+    "req_ids": ["REQ-140", "REQ-143"],
+    "verification_steps": [
+      "Run: dotnet build Hut.sln -warnaserror; expect exit code 0.",
+      "Run: dotnet test Hut.sln; expect 1 passed, 0 failed.",
+      "Run: dotnet format Hut.sln --verify-no-changes; expect exit code 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-003",
+    "milestone": "M1",
+    "description": "scripts/ci.ps1 runs restore, format check, build, tests and check-repo in order and stops at the first failure; a pre-push hook runs it; init.ps1 calls it.",
+    "req_ids": ["REQ-140", "REQ-143", "REQ-112"],
+    "verification_steps": [
+      "Run: powershell -File scripts\\ci.ps1; expect exit code 0 and one PASS line per step.",
+      "Break one test deliberately and run ci.ps1; expect non-zero exit at the test step. Revert the change.",
+      "Run scripts\\install-hooks.ps1; expect .git\\hooks\\pre-push to exist and to invoke ci.ps1."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-004",
+    "milestone": "M1",
+    "description": "Private GitHub repository Luke-F-Harris/OpenNHL24HUT with a GitHub Actions workflow that runs scripts/ci.ps1 on every push and pull request, using no secrets and no game files.",
+    "req_ids": ["REQ-140", "REQ-151"],
+    "verification_steps": [
+      "Run: gh repo view Luke-F-Harris/OpenNHL24HUT --json visibility; expect PRIVATE.",
+      "Run: gh run list --limit 1 --json conclusion; expect success for the latest push.",
+      "Record the run duration in progress.md."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-005",
+    "milestone": "M1",
+    "description": "config/hut.jsonc (comments allowed) with server bind address, listeners and local root path, loaded by Hut.Core with validation that rejects any non-loopback bind address.",
+    "req_ids": ["REQ-110"],
+    "verification_steps": [
+      "Run: dotnet test --filter Config; expect all tests to pass.",
+      "Tests must cover: defaults load; 0.0.0.0, a LAN address and a host name are each rejected with a message naming REQ-110; 127.0.0.1 and ::1 are accepted; comments in the file do not break loading."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-006",
+    "milestone": "M1",
+    "description": "Protocol log writer: append-only JSON lines, one file per session under .local\\logs\\protocol, with time, session, connection ID, direction, transport, handled flag, raw bytes as base64 and optional decoded text.",
+    "req_ids": ["REQ-120", "REQ-121"],
+    "verification_steps": [
+      "Run: dotnet test --filter ProtocolLog; expect all tests to pass.",
+      "Tests must cover: each record is one valid JSON line; raw bytes round-trip exactly; concurrent writers do not interleave lines; UNHANDLED records can be filtered."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-007",
+    "milestone": "M1",
+    "description": "Hut.Server with raw TCP listeners on configured loopback ports that log connection open, first bytes received (up to 4 KB) and connection close to the protocol log, and keep running on malformed input.",
+    "req_ids": ["REQ-103", "REQ-110", "REQ-120"],
+    "verification_steps": [
+      "Run: dotnet test --filter RawListener; expect all tests to pass.",
+      "Tests must cover: bytes sent by a test client to a random loopback port appear in the protocol log; 100 connections sending random bytes leave the server running; the listening socket's local address is loopback."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-008",
+    "milestone": "M1",
+    "description": "scripts/start-server.ps1, stop-server.ps1 and status.ps1 start, stop and report the server using .local\\state\\server.json, are safe to repeat, and change no system setting.",
+    "req_ids": ["REQ-141"],
+    "verification_steps": [
+      "Run start-server.ps1; expect exit 0 and status.ps1 to report running with the configured ports.",
+      "Run Test-NetConnection 127.0.0.1 -Port <configured port>; expect success and a new line in the protocol log.",
+      "Run start-server.ps1 again; expect exit 0 and still exactly one server process.",
+      "Run stop-server.ps1; expect exit 0 and status.ps1 to report stopped.",
+      "Run stop-server.ps1 again; expect exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-009",
+    "milestone": "M1",
+    "description": "scripts/snapshot-game.ps1 saves a listing (relative path, size, last write time) of the installed game folder to .local\\state and compares against it, exiting non-zero on any added, removed or changed file, without writing to the game folder.",
+    "req_ids": ["REQ-100"],
+    "verification_steps": [
+      "Run the script tests against a temporary folder; expect: unchanged gives exit 0; a touched file, an added file and a removed file are each reported with non-zero exit.",
+      "Run snapshot-game.ps1 -Save then snapshot-game.ps1 -Compare against the installed game folder; expect exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-010",
+    "milestone": "M1",
+    "description": "scripts/install-emu-tools.ps1 installs the emulator build tools with winget (Visual Studio 2022 Build Tools with C++ workload and Clang components, CMake, Ninja), skipping what is present.",
+    "req_ids": ["REQ-142"],
+    "verification_steps": [
+      "In a new shell, expect cmake --version, ninja --version and clang-cl --version (via the Visual Studio developer environment located by the script) to each print a version.",
+      "Run the script a second time; expect it to install nothing and exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-011",
+    "milestone": "M1",
+    "description": "Private GitHub copy of the emulator (Luke-F-Harris/nhl24pc-hut) cloned to C:\\code\\OpenNHL24HUT-emu with branch hut-local at upstream tag v0.9.5, GitHub Actions disabled there, and emulator\\PIN recording repository URL and commit.",
+    "req_ids": ["REQ-142", "REQ-112"],
+    "verification_steps": [
+      "Run: gh repo view Luke-F-Harris/nhl24pc-hut --json visibility; expect PRIVATE (or PUBLIC only if the owner chose a public fork in ADR-0007).",
+      "Run: git -C C:\\code\\OpenNHL24HUT-emu rev-parse hut-local; expect it to equal the hash in emulator\\PIN and 035d65c9d0eed56275c8775a105df61298aa1835.",
+      "Run: gh api repos/Luke-F-Harris/nhl24pc-hut/actions/permissions; expect enabled false."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-012",
+    "milestone": "M1",
+    "description": "scripts/build-emulator.ps1 checks out the pinned emulator commit, builds Release, and places the executable, runtime files, a fresh user folder with networking and shadNet disabled, and the emulator's nhl24.xml patch file into .local\\emu, copying nothing from the installed user folder.",
+    "req_ids": ["REQ-142", "REQ-100"],
+    "verification_steps": [
+      "Run build-emulator.ps1; expect exit 0 and the emulator executable present in .local\\emu (name recorded in emulator\\README.md).",
+      "Expect .local\\emu\\user\\config.json to contain connected_to_network false and shad_net_enabled false.",
+      "Run build-emulator.ps1 again; expect exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-013",
+    "milestone": "M1",
+    "description": "Spike (manual): establish whether our v0.9.5 emulator build plays a full offline match using its own user folder without changing the installed game folder (U10). Finding in docs/research/R-001-emulator-baseline.md.",
+    "req_ids": ["REQ-100", "REQ-101", "REQ-142"],
+    "verification_steps": [
+      "MANUAL. Agent runs snapshot-game.ps1 -Save. Owner runs scripts\\run-game.ps1, reaches the main menu, plays a Play Now match with the shortest periods to the final horn, returns to the main menu, quits, and reports: menu reached, match completed, any crash, hang or major visual fault, rough frame rate versus 0.9.2b.",
+      "Expected: main menu reached, match completes, no crash.",
+      "Check .local\\emu\\user\\log\\shad_log.txt: a line containing 'App Version: 01.60'; a line containing 'running CUSA37933'; no line containing 'Critical'.",
+      "Run snapshot-game.ps1 -Compare; expect exit 0. Expect last-write times under the installed user folder unchanged and new save and log files under .local\\emu\\user.",
+      "docs/research/R-001-emulator-baseline.md exists and states question, method, evidence, pass or fail per check, the emulator commit, and the gate outcome."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-020",
+    "milestone": "M2",
+    "description": "Spike: static inventory of the 1.60 game binary's network surface: imported NP, network, HTTP and TLS functions; host names and ports grouped by service; which belong to the login path; redirector port and TLS use if determinable (U1, U6). Finding in docs/research/R-002-network-surface.md.",
+    "req_ids": ["REQ-002", "REQ-150"],
+    "verification_steps": [
+      "docs/research/R-002-network-surface.md exists with question, method, evidence, conclusion.",
+      "It lists the imports actually present, a host table with an 'expected at login: yes, no, unknown' column, and the redirector port and TLS use or 'not determined' with what was tried.",
+      "It lists the commands used so a later session can repeat them, and contains no decompiled listings."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-021",
+    "milestone": "M2",
+    "description": "Emulator change: one [HutNet] log line per name resolution and per connect or first send to a new destination, with host, address, port, protocol and ALLOW or DENY action; formatting in a pure, unit-tested helper.",
+    "req_ids": ["REQ-111", "REQ-120"],
+    "verification_steps": [
+      "The emulator's unit test for the helper passes in the emulator test target.",
+      "build-emulator.ps1 exits 0.",
+      "emulator\\PIN equals the new hut-local commit, which exists on origin."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-022",
+    "milestone": "M2",
+    "description": "Emulator change: hut_local_mode switch and hut_redirects table (host pattern to address, wildcard prefix allowed); with the switch on, matching names resolve to the mapped address without asking Windows.",
+    "req_ids": ["REQ-002"],
+    "verification_steps": [
+      "Emulator unit tests pass for exact match, wildcard match, no match and case-insensitive match.",
+      "build-emulator.ps1 exits 0 and emulator\\PIN is updated to a commit that exists on origin."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-023",
+    "milestone": "M2",
+    "description": "Emulator change: loopback guard. With hut_local_mode on, unlisted names fail to resolve, and any connect or sendto to a non-loopback address fails and is logged with action=DENY, including the emulator's own HTTP client path; shadNet is forced off.",
+    "req_ids": ["REQ-111"],
+    "verification_steps": [
+      "Emulator unit tests pass for the decision function: loopback IPv4 and IPv6 allowed; LAN, public and broadcast addresses denied.",
+      "build-emulator.ps1 exits 0 and emulator\\PIN is updated to a commit that exists on origin.",
+      "progress.md lists every call site of connect, sendto and getaddrinfo in the emulator's network code and states that each is covered by the guard."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-024",
+    "milestone": "M2",
+    "description": "scripts/start.ps1 and stop.ps1 add and remove an outbound firewall block rule (OpenNHL24HUT-block) for the emulator executable covering all non-loopback addresses, record every system change in .local\\state\\applied.json before making it, back up the emulator user saves, and are safe to repeat or run after a crash.",
+    "req_ids": ["REQ-111", "REQ-141", "REQ-101"],
+    "verification_steps": [
+      "Run start.ps1; expect exit 0 and Get-NetFirewallRule -DisplayName OpenNHL24HUT-block to return one enabled outbound block rule bound to the emulator executable; status.ps1 lists it as applied.",
+      "Run start.ps1 again; expect exactly one such rule.",
+      "Run stop.ps1; expect exit 0 and the rule gone. Run stop.ps1 again; expect exit 0.",
+      "Run start.ps1, kill the server process by hand, run stop.ps1; expect the rule removed.",
+      "Expect a timestamped backup folder under .local\\backups."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-025",
+    "milestone": "M2",
+    "description": "scripts/net-report.ps1 parses [HutNet] lines from the emulator log, prints attempted destinations, and exits non-zero on any non-loopback attempt or unlisted host name; -AllowDenied downgrades these to warnings.",
+    "req_ids": ["REQ-111", "REQ-122"],
+    "verification_steps": [
+      "Run the script tests with hand-written sample log lines; expect: loopback-only gives exit 0; one denied public address gives non-zero and names it; -AllowDenied gives exit 0 with a warning; a log with no [HutNet] lines gives a distinct 'no data' exit code."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-026",
+    "milestone": "M2",
+    "description": "Spike (manual): first run with the emulator's network switch on, guard and firewall active, user still signed out: record what the game tries to reach and confirm nothing passes the guard (U1). Finding in docs/research/R-003-first-network-run.md.",
+    "req_ids": ["REQ-002", "REQ-111"],
+    "verification_steps": [
+      "PRECONDITION: T-023, T-024 and T-025 have passes true.",
+      "MANUAL. Owner runs scripts\\start.ps1 then scripts\\run-game.ps1 -Network; waits one minute at the main menu; selects Hockey Ultimate Team; notes the exact message; backs out; quits; runs scripts\\stop.ps1; reports what was seen.",
+      "Expected: a sign-in or connection error message and no crash.",
+      "Check the emulator log: at least one '[HutNet] resolve' line; zero lines with action=ALLOW and a non-loopback address.",
+      "Run net-report.ps1 -AllowDenied; expect exit 0. Run snapshot-game.ps1 -Compare; expect exit 0.",
+      "docs/research/R-003-first-network-run.md exists and lists every host and port attempted in order, the on-screen message, and the evidence that nothing non-loopback was allowed."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-027",
+    "milestone": "M2",
+    "description": "Emulator change: hut_local_identity switch with configured online ID and account ID; the NP state query reports signed in, ID queries return the configured values, the state callback fires once at start, and no shadNet connection is made.",
+    "req_ids": ["REQ-001"],
+    "verification_steps": [
+      "Emulator unit test for the new settings passes.",
+      "build-emulator.ps1 exits 0 and emulator\\PIN is updated to a commit that exists on origin.",
+      "Behavioral verification is recorded under T-029; this entry passes on the build and test checks above."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-028",
+    "milestone": "M2",
+    "description": "Emulator change: with hut_local_identity on, authorization-code and ID-token requests (synchronous and asynchronous) succeed with locally generated placeholder values prefixed HUTLOCAL-, each logged with [HutNp].",
+    "req_ids": ["REQ-001"],
+    "verification_steps": [
+      "build-emulator.ps1 exits 0 and emulator\\PIN is updated to a commit that exists on origin.",
+      "Any further NP functions on the login path found in R-002 are listed in progress.md with proposed follow-up tasks rather than implemented here.",
+      "Behavioral verification is recorded under T-029; this entry passes on the checks above."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-029",
+    "milestone": "M2",
+    "description": "Spike (manual): with local identity on and login-path hosts redirected to raw local listeners, establish whether the game shows a signed-in user and what it contacts next, in order, with the first bytes of each connection (U1). Finding in docs/research/R-004-signed-in-behavior.md.",
+    "req_ids": ["REQ-001", "REQ-002", "REQ-003"],
+    "verification_steps": [
+      "MANUAL (repeat as needed). Owner runs scripts\\start.ps1 then scripts\\run-game.ps1 -Network -Identity; checks for the signed-in user name on the main menu; waits one minute; selects Hockey Ultimate Team; notes the exact message; quits; runs scripts\\stop.ps1; reports with a screenshot if a message appeared.",
+      "Expected: the on-screen name equals hut_online_id, and at least one connection reaches a local listener.",
+      "Check the emulator log for [HutNp] lines for state and auth requests; check the protocol log for at least one 'connection opened' record with first bytes.",
+      "Run net-report.ps1 -AllowDenied; expect exit 0. Run snapshot-game.ps1 -Compare; expect exit 0.",
+      "docs/research/R-004-signed-in-behavior.md exists with the ordered list of NP calls, hosts and ports, the first bytes of each connection as hex, a classification of those bytes (TLS hello, plaintext HTTP, other), and any PSN WebApi calls and how they were answered."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-030",
+    "milestone": "M2",
+    "description": "Spike: determine whether the redirector connection uses TLS, which versions and cipher suites the game offers, whether and how it verifies the server certificate, and the smallest change that lets a local server complete the handshake (U6). Finding in docs/research/R-005-tls-and-certificates.md.",
+    "req_ids": ["REQ-002"],
+    "verification_steps": [
+      "docs/research/R-005-tls-and-certificates.md exists with question, method, evidence, conclusion.",
+      "It states the TLS version and suites offered, and the result of a handshake attempt with a locally generated certificate, with evidence.",
+      "It concludes exactly one of: (a) no change needed; (b) a memory patch with its 1.60 address, bytes before and after, and reasoning; (c) not solved within the time box, with what was tried.",
+      "It contains no decompiled listings beyond the short byte patterns needed to locate a patch."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-031",
+    "milestone": "M2",
+    "description": "scripts/make-certs.ps1 generates a local certificate authority and server certificate into .local\\certs; listeners marked tls in config complete a TLS handshake with the parameters found in R-005 and log decrypted bytes to the protocol log.",
+    "req_ids": ["REQ-002", "REQ-112"],
+    "verification_steps": [
+      "Run: dotnet test --filter Tls; expect a test client to complete a handshake and its plaintext to appear in the protocol log.",
+      "With .local\\certs populated, run check-repo.ps1; expect exit 0 and git status to show no certificate or key files.",
+      "Run make-certs.ps1 twice; expect existing files not to be replaced without -Force."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-032",
+    "milestone": "M2",
+    "description": "Conditional on R-005 conclusion (b): a memory patch entry for app version 01.60 in the emulator's nhl24.xml that lets the game accept the local server's certificate, enabled in .local\\emu by build-emulator.ps1. If R-005 concluded (a), this is recorded as not needed.",
+    "req_ids": ["REQ-002"],
+    "verification_steps": [
+      "If R-005 concluded (a): progress.md records that the patch is not needed, citing R-005; this entry then passes.",
+      "If R-005 concluded (b): the emulator log at start shows the patch applied for 01.60; the patch entry contains only an address, replacement bytes and our own explanation; emulator\\PIN is updated to a commit that exists on origin. Effect on the game is verified under T-033."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-033",
+    "milestone": "M2",
+    "description": "M2 gate (manual): the game shows a signed-in user and sends a request to the local redirector listener that the server records in readable form, with no non-loopback traffic and the game folder unchanged. Outcome recorded in docs/research/R-006-m2-gate.md.",
+    "req_ids": ["REQ-001", "REQ-002", "REQ-003", "REQ-111", "REQ-100"],
+    "verification_steps": [
+      "MANUAL. Owner runs scripts\\start.ps1 then scripts\\run-game.ps1 -Network -Identity; confirms the signed-in name on the main menu; selects Hockey Ultimate Team; waits for a message or one minute; notes the message; quits; runs scripts\\stop.ps1.",
+      "Expected: signed-in name shown; an error message after the request is sent is acceptable because nothing answers it yet.",
+      "Check the emulator log: a [HutNp] line showing SignedIn; a '[HutNet] connect' line to 127.0.0.1 on the redirector port with action=ALLOW.",
+      "Check the protocol log: a record on the redirector listener whose payload (after TLS, if any) is at least 12 bytes and is not a TLS alert.",
+      "Run net-report.ps1 in strict mode; expect exit 0. Run snapshot-game.ps1 -Compare; expect exit 0.",
+      "docs/research/R-006-m2-gate.md exists with the evidence and a proposed gate outcome (continue, change approach, stop) for the owner to confirm."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-034",
+    "milestone": "M2",
+    "description": "Spike: determine whether the 1.60 binary contains per-type field tables (tag, type, name) and per-component command tables from which message layouts can be read out (U2), tested on three types of different sizes. Finding in docs/research/R-007-type-metadata.md.",
+    "req_ids": ["REQ-003", "REQ-150"],
+    "verification_steps": [
+      "docs/research/R-007-type-metadata.md exists with question, method, evidence, conclusion.",
+      "It concludes yes, partly or no. If yes or partly: the table layout is described in our own words and three example types are listed field by field. If no: the evidence and the next-best method are stated.",
+      "Any extraction tool and its output are under .local\\research and not tracked by git; check-repo.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-035",
+    "milestone": "M2",
+    "description": "Spike: from static analysis, establish how HUT data travels (Blaze components, HTTPS paths, or both), whether Squad Battles opponent lineups come in server responses (U3), which requests start and report a CPU match and which CPU-capable HUT modes exist (U7), and whether fields exist for difficulty (U8) and opponent name and logo (U11). Finding in docs/research/R-008-hut-and-squad-battles-static.md.",
+    "req_ids": ["REQ-030", "REQ-041", "REQ-050"],
+    "verification_steps": [
+      "docs/research/R-008-hut-and-squad-battles-static.md exists with question, method, evidence, conclusion.",
+      "Each of the questions (transport, opponent source, match start and result requests, CPU-capable modes, difficulty field, name and logo fields) is answered as confirmed-from-binary, likely or unknown, with evidence.",
+      "It gives a recommendation on ADR-0005: keep, amend or replace."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-036",
+    "milestone": "M2",
+    "description": "Spike: determine whether the local game files contain readable player data (positions, ratings) and HUT card definitions, in what container and format, and how to extract them (U4). Finding in docs/research/R-009-card-data-in-files.md.",
+    "req_ids": ["REQ-014"],
+    "verification_steps": [
+      "docs/research/R-009-card-data-in-files.md exists with question, method, evidence, conclusion.",
+      "It states what data is present, where, in what format, the number of player records found, and whether HUT-specific card data is present or only base rosters; or a documented negative result with the fallback from design section 3.9.",
+      "It recommends an extraction method with an effort estimate and names the license of any third-party reader considered.",
+      "Extracted data is under .local\\research and not tracked by git; check-repo.ps1 exits 0; snapshot-game.ps1 -Compare exits 0."
+    ],
+    "passes": false
+  }
+]
