@@ -78,7 +78,8 @@ Run from REPO. Commands marked (T-xxx) exist only after that task is done.
 | Test | `dotnet test Hut.sln` (T-002) |
 | One test group | `dotnet test Hut.sln --filter <Name>` |
 | Lint | `dotnet format Hut.sln --verify-no-changes` (T-002) |
-| Full CI locally | `powershell -File scripts\ci.ps1` (T-003) |
+| Full CI locally (restore, format check, build, tests, script tests, check-repo) | `powershell -File scripts\ci.ps1` |
+| Install the git pre-push hook (runs `ci.ps1` before every push; `init.ps1` does this) | `powershell -File scripts\install-hooks.ps1` |
 | Repository content check | `powershell -File scripts\check-repo.ps1` (T-001) |
 | Script tests (Pester 5) | `powershell -File scripts\test-scripts.ps1` (add `-Path tests\scripts\<script>.Tests.ps1` for one file) |
 | Start server only | `powershell -File scripts\start-server.ps1` (T-008) |

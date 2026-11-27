@@ -9,9 +9,9 @@
        (installed for the current user from the PowerShell Gallery if missing);
        -NoInstall turns the installs into failures.
     2. Harness files: AGENTS.md, progress.md, feature_list.json exist; the feature list parses.
-    3. Checks: scripts\ci.ps1 if it exists (after T-003); otherwise the script tests
-       (scripts\test-scripts.ps1), then restore, build and test Hut.sln if it exists
-       (after T-002).
+    3. Git hook: scripts\install-hooks.ps1, so every push first runs the checks.
+    4. Checks: scripts\ci.ps1 (restore, format check, build, tests, script tests,
+       repository content check).
 
   Compatible with Windows PowerShell 5.1.
 
@@ -104,21 +104,9 @@ if ($ids.Count -ne @($ids | Select-Object -Unique).Count) {
 $passed = @($features | Where-Object { $_.passes -eq $true }).Count
 Write-Step 'harness files' 'PASS' "$passed of $($ids.Count) tasks pass"
 
-# 3. Checks
-$ci = Join-Path $repo 'scripts\ci.ps1'
-$sln = Join-Path $repo 'Hut.sln'
-if (Test-Path $ci) {
-    Invoke-Checked 'ci.ps1' { & powershell -NoProfile -ExecutionPolicy Bypass -File $ci }
-} else {
-    Invoke-Checked 'script tests' { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repo 'scripts\test-scripts.ps1') }
-    if (Test-Path $sln) {
-        Invoke-Checked 'dotnet restore' { dotnet restore $sln --nologo }
-        Invoke-Checked 'dotnet build' { dotnet build $sln --no-restore --nologo -warnaserror }
-        Invoke-Checked 'dotnet test' { dotnet test $sln --no-build --nologo }
-    } else {
-        Write-Step 'code checks' 'SKIP' 'no Hut.sln yet; T-002 creates it'
-    }
-}
+# 3. Git hook and checks
+Invoke-Checked 'git hooks' { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repo 'scripts\install-hooks.ps1') }
+Invoke-Checked 'ci.ps1' { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repo 'scripts\ci.ps1') }
 
 Write-Host ''
 Write-Host 'init: OK'

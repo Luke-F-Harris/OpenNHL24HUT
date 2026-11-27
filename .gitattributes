@@ -1,4 +1,6 @@
 # Store text with LF in the repository; check out PowerShell scripts with CRLF so
-# Windows PowerShell 5.1 reads them without surprises.
+# Windows PowerShell 5.1 reads them without surprises. Git hooks are run by a Unix
+# shell and must keep LF.
 * text=auto
 *.ps1 text eol=crlf
+scripts/hooks/* text eol=lf

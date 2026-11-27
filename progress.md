@@ -105,3 +105,33 @@ Entry template:
 - Next: T-003 (`ci.ps1` and pre-push hook). Open point carried over from the T-001
   follow-up entry: propose to the owner that `ci.ps1` also runs
   `scripts\test-scripts.ps1`, which the plan's step list does not name.
+
+## 2026-11-27  T-003  `ci.ps1` and pre-push hook
+- Changed: added `scripts/ci.ps1`, `scripts/lib/Steps.ps1` (the step runner),
+  `scripts/install-hooks.ps1`, `scripts/hooks/pre-push`, `tests/scripts/ci.Tests.ps1`
+  (6 Pester tests). `scripts/init.ps1` now installs the hook and runs `ci.ps1` (the
+  older fallback checks were removed). `.gitattributes` keeps hook files on LF.
+  AGENTS.md command table updated.
+- Verified: (1) `powershell -File scripts\ci.ps1`: exit 0, PASS lines for restore,
+  format check, build, tests, script tests, check-repo. (2) one assertion in
+  `ProductInfoTests.cs` deliberately reversed: `ci.ps1` printed PASS for restore, format
+  check and build, then "FAIL  tests  (exit code 1)", exit 1, later steps not run;
+  change reverted. (3) `scripts\install-hooks.ps1`: exit 0, `.git\hooks\pre-push` exists
+  and its last line starts `scripts/ci.ps1`. Also ran the installed hook by hand with
+  the variables git sets for hooks: all six steps PASS, exit 0. `scripts\init.ps1`:
+  "init: OK". Script tests: 17 passed.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: plan deviation approved by the owner in this session: `ci.ps1` has a sixth
+  step, "script tests" (`scripts\test-scripts.ps1`), which the plan's list (restore,
+  format check, build, tests, check-repo) does not name. `ci.Tests.ps1` tests the step
+  runner and the hook installer but never starts `ci.ps1` itself, because `ci.ps1` runs
+  those tests and would loop. The hook clears the `GIT_*` variables git hands to hooks;
+  without that, the tests' throwaway repositories could be redirected into this one.
+  No real `git push` has gone through the hook yet (no remote until T-004). One local
+  `ci.ps1` run takes roughly 15 seconds.
+- Next: T-004 (private GitHub repository and hosted pipeline). It is outward-facing:
+  confirm with the owner before `gh repo create`. The workflow must make Pester 5.x
+  available on the runner (check what the Windows runner image ships) because `ci.ps1`
+  now needs it.

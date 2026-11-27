@@ -33,7 +33,7 @@
       "Break one test deliberately and run ci.ps1; expect non-zero exit at the test step. Revert the change.",
       "Run scripts\\install-hooks.ps1; expect .git\\hooks\\pre-push to exist and to invoke ci.ps1."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-004",
