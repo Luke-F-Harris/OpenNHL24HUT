@@ -83,3 +83,25 @@ Entry template:
   should call `scripts\test-scripts.ps1` as its script-test step (the plan's step list
   does not name it; propose this to the owner then).
 - Next: T-002.
+
+## 2026-11-27  T-002  .NET solution skeleton with one test
+- Changed: added `Hut.sln`, `Directory.Build.props` (net10.0, nullable, warnings as
+  errors, version 0.1.0), `.editorconfig`, `global.json`, `src/Hut.Core` (one class,
+  `ProductInfo.Version`) and `tests/Hut.Core.Tests` (one xUnit test of it).
+- Verified: `dotnet build Hut.sln -warnaserror`: exit 0, 0 warnings. `dotnet test
+  Hut.sln`: Passed 1, Failed 0. `dotnet format Hut.sln --verify-no-changes`: exit 0.
+  The test was written first and failed to compile until `ProductInfo` existed.
+  `scripts\init.ps1`: "init: OK" including restore, build and test. `check-repo.ps1`:
+  exit 0.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: on the .NET 10 SDK `dotnet new sln` creates `Hut.slnx` by default; the
+  plan and every command name `Hut.sln`, so use `dotnet new sln --format sln`.
+- Notes: `global.json` asks for SDK 10.0.100 or any later 10.0.x (installed: 10.0.302).
+  The template's `coverlet.collector` package (code coverage) was left out as unused.
+  `.editorconfig` is a short hand-written file, not the 389-line template. It sets no
+  line-ending rule, because git checks files out with different line endings on this
+  PC and on GitHub's runners. Restoring packages downloads from nuget.org.
+- Next: T-003 (`ci.ps1` and pre-push hook). Open point carried over from the T-001
+  follow-up entry: propose to the owner that `ci.ps1` also runs
+  `scripts\test-scripts.ps1`, which the plan's step list does not name.

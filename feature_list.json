@@ -21,7 +21,7 @@
       "Run: dotnet test Hut.sln; expect 1 passed, 0 failed.",
       "Run: dotnet format Hut.sln --verify-no-changes; expect exit code 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-003",

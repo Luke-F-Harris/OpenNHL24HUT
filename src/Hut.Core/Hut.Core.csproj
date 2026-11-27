@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Rules only: no file, network or console code in this project. -->
+
+</Project>
