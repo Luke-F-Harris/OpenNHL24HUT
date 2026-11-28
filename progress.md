@@ -239,3 +239,23 @@ Entry template:
   real server. Every start leaves one empty check connection per port in the protocol
   log. No system setting is changed. No server is left running.
 - Next: T-009 (game-folder snapshot and compare).
+
+## 2026-11-28  T-009  Game-folder snapshot and compare script
+- Changed: added `scripts/snapshot-game.ps1` and
+  `tests/scripts/snapshot-game.Tests.ps1` (11 tests).
+- Verified: (1) the tests, on a temporary folder: unchanged gives exit 0; touched,
+  added and removed files are each reported with a non-zero exit: 11 passed, three runs
+  in a row (written first, all failed before the script existed). (2) against the
+  installed game folder, `-Save` then `-Compare`: both exit 0, "unchanged (9949 files)",
+  the same count an independent listing gave. `scripts\init.ps1`: "init: OK".
+- Result: passes=true
+- Blockers: none.
+- Dead ends: comparing folder times from a recursive listing was flaky in the test
+  helper (Windows returned a new subfolder's time late); it now asks per item.
+- Notes: exit codes 0 unchanged, 1 differences, 2 could not run. Only size and write
+  time are compared (no content, per the task), and empty folders are not recorded.
+  The default game path is the one in AGENTS.md; `-GameRoot` overrides it. In the
+  T-008 close, one command passed the tool's 10-minute limit because the clock jumped
+  about two hours mid-run (probably the PC slept); init and push both succeeded.
+- Next: T-010 (install emulator build tools; installs software, so confirm with the
+  owner first). T-011 creates a GitHub repository (also confirm first).

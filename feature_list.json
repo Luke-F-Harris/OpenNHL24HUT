@@ -103,7 +103,7 @@
       "Run the script tests against a temporary folder; expect: unchanged gives exit 0; a touched file, an added file and a removed file are each reported with non-zero exit.",
       "Run snapshot-game.ps1 -Save then snapshot-game.ps1 -Compare against the installed game folder; expect exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-010",
