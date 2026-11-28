@@ -410,3 +410,30 @@ Entry template:
   design no longer assumes all game traffic uses ProtoSSL. (3) T-029 listens on 42230
   and redirects all four redirector names. (4) T-030 tests the console HTTP path first.
 - Next: T-021.
+
+## 2026-11-28  T-021  Emulator connection log
+- Changed (emulator, commit `3631a0c6`, pushed): new `src/core/net/hut_net_log.h` and
+  `tests/network/test_hut_net_log.cpp`; hooks in `host_net.cpp` (connect, sendto),
+  `net_resolver.cpp`, `http.cpp`, `net_util.cpp`, `libs.cpp` (installs the logger).
+  Here: `emulator/PIN`, test commands in `emulator/README.md`, one row in AGENTS.md.
+- Verified: (1) `shadps4_net_test`: 71 passed, 10 of them `HutNetLogTest`; the tests
+  were written first and failed to compile without the helper. Repeated from a new
+  build folder with the README commands: 71 passed. (2) `build-emulator.ps1`: exit 0 at
+  the new commit, networking off. (3) `emulator/PIN`, local `hut-local` and
+  `origin/hut-local` are all `3631a0c623ec47aae1613fa0032dd6856bd1f87f`. Also, with a
+  temporary uncommitted `Diag::NoteLog` stub: net_lib 73 passed, 1 skipped; http 296
+  passed, 1 skipped; net_kernel 6 passed. `scripts\init.ps1`: "init: OK".
+- Result: passes=true. No launch (not required), so no `[HutNet]` line has been seen
+  from the running game yet.
+- Blockers: none.
+- Dead ends: at the pinned commit the net_lib, net_kernel and http test targets do not
+  link (upstream's test list omits the code behind `Diag::NoteLog`). Not fixed here.
+- Notes: line formats are those of the task; a lookup with several addresses lists them
+  comma separated. The `libSceHttp` client now looks the host up itself and connects to
+  that one address (IPv4 first), so the logged address is the real one; a failed lookup
+  fails the request. For T-023: (a) with networking on, `NetUtilInternal::RetrieveIp`
+  connects to 1.1.1.1:80 when the game asks for its IP address; it is logged and must
+  be denied. (b) Not logged: the shadNet client and probe, `np_handler.cpp`'s own HTTP
+  client (shadNet only) and UPnP, all switched off; `NetUtilInternal::ResolveHostname`
+  has no caller. The first test configure downloaded GoogleTest 1.17.0 from GitHub.
+- Next: T-022 (host redirect table).

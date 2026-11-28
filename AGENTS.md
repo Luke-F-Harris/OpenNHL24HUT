@@ -90,6 +90,7 @@ Run from REPO. Commands marked (T-xxx) exist only after that task is done.
 | Game folder unchanged? | `powershell -File scripts\snapshot-game.ps1 -Save` / `-Compare` (T-009) |
 | Install emulator build tools | `powershell -File scripts\install-emu-tools.ps1` (T-010) |
 | Build emulator | `powershell -File scripts\build-emulator.ps1` (T-012) |
+| Emulator unit tests | commands in `emulator\README.md`, "Unit tests" (T-021) |
 | Launch game in our build | `powershell -File scripts\run-game.ps1` (T-013) |
 | Network report | `powershell -File scripts\net-report.ps1` (T-025) |
 

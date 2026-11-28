@@ -176,7 +176,7 @@
       "build-emulator.ps1 exits 0.",
       "emulator\\PIN equals the new hut-local commit, which exists on origin."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-022",

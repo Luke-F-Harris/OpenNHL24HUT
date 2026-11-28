@@ -29,6 +29,26 @@ The first `user\config.json` and key bindings come from the clone's clean releas
 template (`release\user\`), never from the installed game. An existing
 `.local\emu\user\` is kept; networking, shadNet and UPnP are switched off on every run.
 
+## Unit tests
+
+The emulator's tests are not part of the normal build or of `ci.ps1`. In a "Developer
+PowerShell for VS 2022" set to x64, started in the clone's folder (the emulator's CMake
+files ask git about the current folder):
+
+```
+cmake -S . -B C:\code\OpenNHL24HUT\.local\emu-tests -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang-cl -DCMAKE_CXX_COMPILER=clang-cl -DENABLE_TESTS=ON -DENABLE_DISCORD_RPC=OFF -DENABLE_UPDATER=OFF -DHAVE_ENDIAN_H=0
+cmake --build C:\code\OpenNHL24HUT\.local\emu-tests --target shadps4_net_test
+C:\code\OpenNHL24HUT\.local\emu-tests\tests\shadps4_net_test.exe
+```
+
+The first configure downloads GoogleTest from GitHub. Our tests are in
+`shadps4_net_test` (`HutNetLogTest`).
+
+At the pinned commit, `shadps4_net_lib_test`, `shadps4_net_kernel_test` and
+`shadps4_http_test` do not link as upstream wrote them: `tests\CMakeLists.txt` leaves
+out the code behind `Diag::NoteLog`. They were run once for T-021 with a temporary,
+uncommitted empty version of that function.
+
 ## Recreate the local clone
 
 ```
