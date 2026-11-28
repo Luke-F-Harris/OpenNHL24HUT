@@ -354,3 +354,20 @@ Entry template:
   background mid-edit: the first copy made the `Hut.Core.csproj` comment change and the
   "Rule change" entry; the continuation did not see that and added the "Decision" entry.
   Both are accurate.
+
+## 2026-11-28  T-013  Baseline match with our emulator build
+- Changed: added `scripts/run-game.ps1` (30 lines) and
+  `docs/research/R-001-emulator-baseline.md`.
+- Verified: `snapshot-game.ps1 -Save` before the run. Owner reported: menu reached,
+  match completed, no crash mentioned, some drops but often 60 fps, about the same as
+  0.9.2b or higher. Log: `App Version: 01.60`, `running CUSA37933`, no `Critical`.
+  `snapshot-game.ps1 -Compare`: exit 0. Save and log files are under `.local\emu\user`.
+- Result: passes=true. All 13 M1 tasks pass; gate after M1: continue proposed, waiting
+  for the owner to confirm.
+- Blockers: none.
+- Dead ends: `$PSScriptRoot` as a parameter default failed again in `run-game.ps1`
+  (see T-001); resolved in the body.
+- Notes: `run-game.ps1` has no automated tests; its two refusals (missing file,
+  networking on) were tried by hand. Our log has more graphics error lines than the
+  last 0.9.2b log, with no reported visual fault (see R-001).
+- Next: T-020 (static network inventory) is the lowest unblocked ID.

@@ -152,7 +152,7 @@
       "Run snapshot-game.ps1 -Compare; expect exit 0. Expect last-write times under the installed user folder unchanged and new save and log files under .local\\emu\\user.",
       "docs/research/R-001-emulator-baseline.md exists and states question, method, evidence, pass or fail per check, the emulator commit, and the gate outcome."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-020",
