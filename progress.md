@@ -278,3 +278,25 @@ Entry template:
   recognized" message from VsDevCmd.bat; the second run used the edited script. Minimum
   versions come from the emulator's documents/building-windows.md.
 - Next: T-011.
+
+## 2026-11-28  T-011  Private GitHub copy of the emulator and pin file
+- Changed: added `emulator/PIN` and `emulator/README.md`. With the owner's go-ahead in
+  the session, created the private repository `Luke-F-Harris/nhl24pc-hut`; cloned
+  `HajDEO/nhl24pc` with its 54 submodules to `C:\code\OpenNHL24HUT-emu`; remotes
+  `origin` (private copy) and `upstream`; branch `hut-local` at `v0.9.5`, pushed.
+- Verified: (1) `gh repo view ... --json visibility`: PRIVATE. (2) `rev-parse
+  hut-local`, `emulator\PIN` and the pushed branch are all
+  `035d65c9d0eed56275c8775a105df61298aa1835`. (3) `.../actions/permissions`:
+  `enabled: false` (set before the first push; 0 workflow runs). `scripts\init.ps1`:
+  "init: OK".
+- Result: passes=true
+- Blockers: none.
+- Dead ends: piping JSON into `gh api --input -` from Windows PowerShell 5.1 gave
+  "Problems parsing JSON"; `gh api -X PUT ... -F enabled=false` works.
+- Notes: `upstream` push address is set to `DISABLED` (an addition to the task). Only
+  `hut-local` was pushed, not upstream's other branches or tags. GitHub warned that
+  history holds `release/nhl24.exe` files over 50 MB (upstream's, under the 100 MB
+  limit). A leftover empty `.git\index.lock` blocked the first branch switch; it was
+  removed after confirming no git process was using the repository; cause not
+  established.
+- Next: T-012 (`build-emulator.ps1`).

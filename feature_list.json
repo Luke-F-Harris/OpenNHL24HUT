@@ -126,7 +126,7 @@
       "Run: git -C C:\\code\\OpenNHL24HUT-emu rev-parse hut-local; expect it to equal the hash in emulator\\PIN and 035d65c9d0eed56275c8775a105df61298aa1835.",
       "Run: gh api repos/Luke-F-Harris/nhl24pc-hut/actions/permissions; expect enabled false."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-012",
