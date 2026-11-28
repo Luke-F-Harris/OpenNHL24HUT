@@ -401,3 +401,12 @@ Entry template:
   outside contributors; treated as data, nothing done. No `.git\index.lock` was in the
   emulator clone at the end.
 - Next: T-021 (emulator connection log).
+
+## 2026-11-28  Decision  R-002 recommendations approved
+- Changed: with the owner's approval in the session, amended `docs/design.md` (E6, E8,
+  sections 3.1 and 3.2), `docs/tasks.md` (T-022, T-029, T-030) and ADR-0004 (amendment
+  note). No `feature_list.json` entry and no code changed.
+- Result: (1) T-022's redirect table also covers the emulator's HTTP client. (2) the
+  design no longer assumes all game traffic uses ProtoSSL. (3) T-029 listens on 42230
+  and redirects all four redirector names. (4) T-030 tests the console HTTP path first.
+- Next: T-021.

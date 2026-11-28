@@ -1,6 +1,7 @@
 # OpenNHL24HUT: Design
 
-Status: Approved by the owner 2026-11-27.
+Status: Approved by the owner 2026-11-27. Amended with the owner's approval 2026-11-28
+after R-002 (E6, E8, sections 3.1 and 3.2).
 Reads with: `docs/requirements.md` (REQ and U IDs), `docs/decisions/` (ADRs).
 
 ## 0. How to read this document
@@ -41,9 +42,9 @@ All read-only. Collected 2026-11-27.
 | E3 | The installed config has `connected_to_network: false` and `shad_net_enabled: false`, with shadNet pointed at `srv.shadps4.net`. | `user\config.json` | C |
 | E4 | The emulator resolves host names with the Windows resolver (`getaddrinfo`), and game sockets are real Windows sockets. There is no host redirect table. | nhl24pc `src/core/libraries/net/net_resolver.cpp`, `net_util.cpp` | C |
 | E5 | The emulator applies byte patches to the game in memory from `user\patches\nhl24.xml`, with separate entries per app version. The fork already ships one patch for 1.00 and 1.60. | nhl24pc `game_patches/nhl24.xml` | C |
-| E6 | The emulator's HTTP library skips certificate verification in some cases; this applies to the console HTTP library only. | nhl24pc `src/core/libraries/network/http.cpp` | C |
+| E6 | The emulator performs console HTTP requests with its own bundled client, which looks up host names itself, not through the resolver of E4. It turns certificate verification off when the game disables it or has loaded its own certificate authorities. This covers only traffic sent through the console HTTP functions (see E8). | nhl24pc `src/core/libraries/network/http.cpp`; R-002 section 4 | C |
 | E7 | The 1.60 binary contains the redirector host `spring18.gosredirector.ea.com` and test variants, plus many other EA hosts (gRPC gateways, `signin.ea.com`, telemetry `pin-*`, `gosca.ea.com`). | string scan of `game-UPDATE\eboot.bin` | C (names only) |
-| E8 | The binary contains DirtySDK and ProtoSSL strings. | string scan | C (names only) |
+| E8 | The binary contains DirtySDK and ProtoSSL strings. In this build DirtySDK's web request module (ProtoHttp) runs on the console's `sceHttp` and `sceHttps` functions, so not all encrypted traffic uses ProtoSSL. | string scan; R-002 sections 2 and 5 | C (strings: names only; ProtoHttp: code) |
 | E9 | The binary contains Squad Battles request names: `RefreshSquadBattlesOpponents`, `GetSquadBattlesMatchInfo`, `GetSquadBattlesUserState`, `GetSquadBattlesSeasonsState`, `GetSquadBattlesRanks`, `ReplaySquadBattlesOpponent`, and types `SquadBattlesOpponent`, `SquadBattlesGameResult`, `SquadBattlesRankInfo`, `SquadBattlesReward`. | string scan | C (names only) |
 | E10 | The `HutGameModes` namespace contains `GameDifficulty`, `GameSettings`, `GetGameSettingsForEvent`, many `GameRule*` types, and a family of "SS" requests (`StartSSDraft`, `CreateSSEventLineup`, `GetSSPostMatchInfo`, `ShortSessionGameResult`). | string scan | C (names only) |
 | E11 | The binary contains `HutRushSoloGameHistoryView` beside `HutRushOnlineGameHistoryView`, and `HutRivalGameHistoryView`, `HutSquadBattlesGameHistoryView`. | string scan | C (names only) |
@@ -144,10 +145,10 @@ Planned changes, each as small as possible and kept as our own commits:
 | Change | Purpose | Mark |
 |---|---|---|
 | **Local identity**: a config switch that makes the NP layer report a signed-in user with a fixed local online ID and account ID, and answer authorization-code and ticket requests with locally generated placeholder values, without shadNet. | REQ-001 | Mechanism location is [C] (E2). Whether the game accepts placeholder values is [U] (U1). |
-| **Redirect table**: a config list mapping host-name patterns to 127.0.0.1, applied in the emulator's resolver before Windows is asked. | REQ-002 | Location is [C] (E4). |
+| **Redirect table**: a config list mapping host-name patterns to 127.0.0.1, applied before Windows is asked, both in the emulator's resolver and in its HTTP client. | REQ-002 | Locations are [C] (E4, E6). |
 | **Loopback guard**: with the switch on, any `connect` or `sendto` to a non-loopback address is refused and logged, and any unlisted host name resolves to failure. | REQ-111 | Location is [C] (E4). |
 | **Connection log**: one log line per resolve and per connect attempt (host, address, port, allowed or refused). | REQ-111, 120 | [C] feasible. |
-| **Game patches** in our own `nhl24.xml` entries for 1.60, only if spikes show the game must be patched (for example ProtoSSL certificate checks). | REQ-002 | [H]; U6 decides. |
+| **Game patches** in our own `nhl24.xml` entries for 1.60, only if spikes show the game must be patched (for example ProtoSSL certificate checks on connections that do not use the console HTTP functions). | REQ-002 | [H]; U6 decides. |
 
 The emulator build keeps its own `user\` folder (config, saves, patches, logs). It
 reads the game from the installed folder. Whether the emulator ever writes into the
@@ -172,20 +173,25 @@ Layers, in order of preference:
 
 TLS:
 
-- **[H]** The Blaze connection is encrypted by ProtoSSL inside the game, over ordinary
-  sockets. If so, the emulator's TLS library and its verification bypass (E6) are not
-  involved, and ProtoSSL will check our server's certificate against certificate
-  authorities built into the game.
-- **[U]** Whether that check can be satisfied without patching. Options, to be decided
-  by spike: (a) the game connects without TLS to some endpoints; (b) a memory patch
-  disables or relaxes the check; (c) a memory patch replaces the built-in authority
-  with ours. Option (b) or (c) would go in our `nhl24.xml`.
+- **[C]** DirtySDK's ProtoHttp uses the console HTTP functions (E8). **[H]** The
+  redirector request goes this way, as HTTPS to port 42230. If so, the emulator's HTTP
+  client makes the TLS connection and, with its verification bypass (E6), accepts our
+  certificate without a game patch. T-030 tests this first.
+- **[H]** The gRPC services are encrypted by ProtoSSL inside the game, over ordinary
+  sockets. Where ProtoSSL is used, the bypass of E6 is not involved, and ProtoSSL will
+  check our server's certificate against certificate authorities built into the game.
+- **[U]** How the Blaze connection is carried and encrypted.
+- **[U]** Whether a ProtoSSL check, if one is in the way, can be satisfied without
+  patching. Options, to be decided by spike: (a) the game connects without TLS to some
+  endpoints; (b) a memory patch disables or relaxes the check; (c) a memory patch
+  replaces the built-in authority with ours. Option (b) or (c) would go in our
+  `nhl24.xml`.
 - A local certificate authority and server certificate are generated at setup, stored
   under `.local\certs\` (never committed, REQ-112). Installing the authority into the
   Windows store is needed only if a tool, not the game, must trust the server; not
   planned.
-- **[U]** TLS versions and cipher suites ProtoSSL offers, and whether .NET's TLS stack
-  on Windows 11 accepts them.
+- **[U]** TLS versions and cipher suites offered by the emulator's HTTP client and by
+  ProtoSSL, and whether .NET's TLS stack on Windows 11 accepts them.
 
 Verification of isolation (REQ-111): after each session, `scripts\net-report.ps1`
 reads the emulator connection log and lists every destination; any non-loopback

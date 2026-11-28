@@ -51,6 +51,15 @@ For certificate checks (only if confirmed necessary):
 - The server binds to 127.0.0.1 only and refuses any other bind address.
 - shadNet stays disabled, and its host is mapped to failure in the redirect table.
 
+## Amendment 2026-11-28 (owner approved)
+
+R-002 found that the emulator's HTTP client looks up host names itself, and that
+DirtySDK's ProtoHttp, likely including the redirector request, goes through it. So:
+
+- The redirect table and the guard apply to the HTTP client as well as the resolver.
+- ProtoSSL is not the only certificate check in play. A memory patch is considered only
+  for a connection that is shown to need it.
+
 ## Consequences
 
 - The firewall rule needs an elevated PowerShell for start and stop. The scripts ask

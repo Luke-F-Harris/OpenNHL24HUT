@@ -318,10 +318,14 @@ extracted assets in the repository; working files stay under `.local\research\`.
   a manual launch is not required for this task.
 
 ### T-022 Build (emulator): host redirect table
-- Files (EMUSRC): resolver file, emulator settings, small helper and its test.
+- Files (EMUSRC): resolver file, `src/core/libraries/network/http.cpp`, emulator
+  settings, small helper and its test.
 - Do: new config list `hut_redirects` (pattern to address, wildcard prefix allowed)
   and switch `hut_local_mode`. With the switch on, a matching name resolves to the
-  mapped address without asking Windows. Matching is a pure function.
+  mapped address without asking Windows. Matching is a pure function. This applies to
+  the console resolver and to the HTTP client, which looks up names itself (R-002
+  section 4; amended 2026-11-28, owner approved). The redirector request is expected to
+  take the HTTP client path.
 - Verify: emulator unit tests pass for exact match, wildcard match, no match and
   case-insensitivity; build exits 0; PIN updated.
 
@@ -410,6 +414,10 @@ extracted assets in the repository; working files stay under `.local\research\`.
   127.0.0.1; `server.listeners` in `config\hut.jsonc` gets a raw listener on each port
   the game dials (found by iterating: run, read `[HutNet]` lines, add the port, run
   again); the raw listener records the first bytes of each connection.
+  From R-002 (amended 2026-11-28, owner approved): listen on port 42230 from the first
+  round and redirect all four redirector names (production, `.sdev`, `.stest`,
+  `.scert`). If the redirector request goes through the console HTTP functions, its
+  first bytes come from the emulator's TLS library, not the game's.
 - **Manual steps for the owner** (repeat as the agent asks, usually 2 or 3 rounds):
   1. `scripts\start.ps1`, then `scripts\run-game.ps1 -Network -Identity`.
   2. At the main menu, look for the signed-in user name on screen. Wait one minute.
@@ -433,6 +441,10 @@ extracted assets in the repository; working files stay under `.local\research\`.
   generated certificate using .NET and record the game's reaction (alert code); in the
   binary, locate the certificate verification routine by its strings and by the
   embedded authority certificates; design a memory patch only if needed.
+  Order (R-002, amended 2026-11-28, owner approved): test the console HTTP path first.
+  The emulator skips verification there only once the game has loaded a certificate
+  authority, so check that in the log. Examine ProtoSSL only for connections that do
+  not use that path.
 - Verified by: the finding states TLS version and suites; the result of the handshake
   attempt with evidence; one of three conclusions, (a) no change needed, (b) a patch
   with its address for 1.60, the bytes before and after, and the reasoning, or (c) not
