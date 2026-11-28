@@ -114,7 +114,7 @@
       "In a new shell, expect cmake --version, ninja --version and clang-cl --version (via the Visual Studio developer environment located by the script) to each print a version.",
       "Run the script a second time; expect it to install nothing and exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-011",

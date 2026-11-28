@@ -259,3 +259,22 @@ Entry template:
   about two hours mid-run (probably the PC slept); init and push both succeeded.
 - Next: T-010 (install emulator build tools; installs software, so confirm with the
   owner first). T-011 creates a GitHub repository (also confirm first).
+
+## 2026-11-28  T-010  Install emulator build tools
+- Changed: added `scripts/install-emu-tools.ps1`. Installed on this PC, with the
+  owner's go-ahead in the session: Visual Studio Build Tools 2022 (17.14) with the C++
+  workload and Clang components, CMake 4.4.4, Ninja 1.13.2.
+- Verified: (1) in a shell whose PATH was rebuilt from Windows' stored settings:
+  `cmake --version` 4.4.4, `ninja --version` 1.13.2, and in the Visual Studio developer
+  environment `clang-cl --version` 19.1.5. (2) second run of the script: three
+  "present" lines, nothing installed, exit 0. `scripts\init.ps1`: "init: OK".
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: no automated tests (the script's job is installing software; the task names no
+  test file). The branch that adds components to an existing Visual Studio install has
+  not been exercised. After the first run the script was edited to put the Visual
+  Studio Installer folder on its PATH, which silences a "vswhere.exe is not
+  recognized" message from VsDevCmd.bat; the second run used the edited script. Minimum
+  versions come from the emulator's documents/building-windows.md.
+- Next: T-011.
