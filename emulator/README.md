@@ -12,6 +12,23 @@ repository (ADR-0007). Its code is not part of this repository.
 | `upstream` | `HajDEO/nhl24pc`, fetch only (push address set to `DISABLED`) |
 | Pinned commit | `PIN` in this folder |
 
+## Build
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-emulator.ps1
+```
+
+Checks out the pinned commit, builds it with the emulator's own
+`tools\build_nhlport.ps1` (output in the clone's `build\` folder), and installs it into
+`.local\emu\`. The executable is `.local\emu\nhl24.exe`. The build needs Python 3 on
+the PATH in addition to the tools installed by `scripts\install-emu-tools.ps1`.
+A new `build\` folder is configured once before compiling, because CMake's second
+configure would otherwise make Ninja compile everything again.
+
+The first `user\config.json` and key bindings come from the clone's clean release
+template (`release\user\`), never from the installed game. An existing
+`.local\emu\user\` is kept; networking, shadNet and UPnP are switched off on every run.
+
 ## Recreate the local clone
 
 ```

@@ -138,7 +138,7 @@
       "Expect .local\\emu\\user\\config.json to contain connected_to_network false and shad_net_enabled false.",
       "Run build-emulator.ps1 again; expect exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-013",

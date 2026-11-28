@@ -300,3 +300,35 @@ Entry template:
   removed after confirming no git process was using the repository; cause not
   established.
 - Next: T-012 (`build-emulator.ps1`).
+
+## 2026-11-28  T-012  Emulator build script
+- Changed: added `scripts/build-emulator.ps1` and
+  `tests/scripts/build-emulator.Tests.ps1` (8 tests); build notes in
+  `emulator/README.md`.
+- Verified, from a deleted `build\` folder and `.local\emu`: (1) `build-emulator.ps1`
+  exit 0 in 4.8 minutes, `.local\emu\nhl24.exe` present. (2) `user\config.json`:
+  `connected_to_network` false, `shad_net_enabled` false. (3) second run exit 0 in 0.6
+  minutes, 2 build steps. The executable's Visual C++ runtime imports match the four
+  DLLs copied. `snapshot-game.ps1 -Compare`: exit 0. `scripts\init.ps1`: "init: OK".
+- Result: passes=true
+- Blockers: none.
+- Dead ends: calling the build script from this repository made the emulator's CMake
+  files record this repository's git URL (they ask git about the current folder); the
+  script now builds from inside the clone. Without a configure-only first pass, the
+  second run recompiled everything (16 minutes): CMake's second configure writes output
+  paths with `/` where the first wrote `\`. The first two real builds here predate both
+  fixes.
+- Notes: the build runs the emulator's own `tools\build_nhlport.ps1` (Release with
+  link-time optimisation, Discord and updater off), as its README's Windows section
+  says; `documents\building-windows.md` is the upstream emulator's older document.
+  Choices beyond the task text: the first `user\config.json` and key bindings come from
+  the clone's `release\user\` template (the code defaults differ, for example 720p
+  against the template's 1080p internal size); UPnP (asking the router to open a port)
+  is switched off too; an existing `user\` folder is kept. The build needs Python 3,
+  which `install-emu-tools.ps1` does not install or check (present on this PC), and it
+  used Visual Studio's bundled CMake 3.31.6, not the 4.4.4 installed in T-010:
+  follow-up proposed for both. Script and tests exceed the usual task size. An empty
+  `.git\index.lock` appeared in the emulator clone again (14:10, no git process
+  running; removed). Suspected, not proven: the agent tool's own background git calls
+  while its working folder was the clone, so do not `cd` there.
+- Next: T-013 (manual baseline match).
