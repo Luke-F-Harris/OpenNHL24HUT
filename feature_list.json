@@ -67,7 +67,7 @@
       "Run: dotnet test --filter ProtocolLog; expect all tests to pass.",
       "Tests must cover: each record is one valid JSON line; raw bytes round-trip exactly; concurrent writers do not interleave lines; UNHANDLED records can be filtered."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-007",

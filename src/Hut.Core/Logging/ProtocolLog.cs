@@ -1,0 +1,108 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Hut.Core.Logging;
+
+/// <summary>In: received by the server. Out: sent by it.</summary>
+public enum MessageDirection
+{
+    In,
+    Out,
+}
+
+/// <summary>One line of the protocol log (design section 3.12). Raw is stored as base64.</summary>
+public sealed record ProtocolRecord(
+    DateTimeOffset Time,
+    string Session,
+    long Connection,
+    MessageDirection Direction,
+    string Transport,
+    bool Handled,
+    byte[] Raw,
+    string? Decoded);
+
+/// <summary>
+/// Append-only JSON-lines log, one file per session (REQ-120, REQ-121). Safe to write
+/// from several threads; every record reaches the file before Write returns.
+/// </summary>
+public sealed class ProtocolLog : IDisposable
+{
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+    {
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
+    };
+
+    private readonly Lock _gate = new();
+    private readonly StreamWriter _writer;
+
+    private ProtocolLog(string session, string filePath)
+    {
+        Session = session;
+        FilePath = filePath;
+        // Other programs may read the file while it is being written.
+        var stream = new FileStream(filePath, FileMode.CreateNew, FileAccess.Write, FileShare.Read);
+        _writer = new StreamWriter(stream, new UTF8Encoding(false)) { NewLine = "\n", AutoFlush = true };
+    }
+
+    public string Session { get; }
+
+    public string FilePath { get; }
+
+    /// <summary>Starts a new session file under logs\protocol in the local data folder.</summary>
+    public static ProtocolLog Create(string localRoot)
+    {
+        var folder = Path.Combine(localRoot, "logs", "protocol");
+        Directory.CreateDirectory(folder);
+        var session = $"{DateTime.UtcNow:yyyyMMdd-HHmmss}Z-{Guid.NewGuid().ToString("N")[..6]}";
+        return new ProtocolLog(session, Path.Combine(folder, session + ".jsonl"));
+    }
+
+    public void Write(
+        long connection, MessageDirection direction, string transport, bool handled, byte[] raw, string? decoded = null)
+    {
+        lock (_gate)
+        {
+            var record = new ProtocolRecord(
+                DateTimeOffset.UtcNow, Session, connection, direction, transport, handled, raw, decoded);
+            _writer.WriteLine(JsonSerializer.Serialize(record, JsonOptions));
+        }
+    }
+
+    /// <summary>Reads a session file, also while it is open. Incomplete lines are skipped.</summary>
+    public static IEnumerable<ProtocolRecord> Read(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using var reader = new StreamReader(stream);
+        while (reader.ReadLine() is { } line)
+        {
+            ProtocolRecord? record;
+            try
+            {
+                record = JsonSerializer.Deserialize<ProtocolRecord>(line, JsonOptions);
+            }
+            catch (JsonException)
+            {
+                continue;
+            }
+
+            if (record is not null)
+            {
+                yield return record;
+            }
+        }
+    }
+
+    /// <summary>The records marked UNHANDLED: nothing in the server answered them.</summary>
+    public static IEnumerable<ProtocolRecord> Unhandled(IEnumerable<ProtocolRecord> records) =>
+        records.Where(r => !r.Handled);
+
+    public void Dispose()
+    {
+        lock (_gate)
+        {
+            _writer.Dispose();
+        }
+    }
+}

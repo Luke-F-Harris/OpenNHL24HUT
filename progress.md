@@ -182,3 +182,19 @@ Entry template:
   arbitrary placeholder; the game's ports are unknown. Unknown keys in the file are
   ignored. CI run for T-004's closing commit `bce6342` succeeded.
 - Next: T-006 (protocol log writer).
+
+## 2026-11-28  T-006  Protocol log writer
+- Changed: added `src/Hut.Core/Logging/ProtocolLog.cs` (writer, reader, unhandled
+  filter) and `tests/Hut.Core.Tests/Logging/ProtocolLogTests.cs`.
+- Verified: (1) `dotnet test Hut.sln --filter ProtocolLog`: 6 passed, 0 failed. (2) the
+  tests cover: each record is one valid JSON line; raw bytes (70,000, all values) round
+  trip exactly; 8 threads writing 200 records each do not interleave lines; UNHANDLED
+  records can be filtered. Written first; failed to compile until the code existed.
+  `scripts\init.ps1`: "init: OK".
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: fields are those of the task entry. Design 3.12 also names component, command
+  and message ID; those formats are unknown, so they are left for M3. `transport` is
+  free text (the listener name). Log files are not size-rotated; one per session.
+- Next: T-007 (TCP listener).
