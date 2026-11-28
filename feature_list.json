@@ -365,5 +365,17 @@
       "Extracted data is under .local\\research and not tracked by git; check-repo.ps1 exits 0; snapshot-game.ps1 -Compare exits 0."
     ],
     "passes": false
+  },
+  {
+    "id": "T-037",
+    "milestone": "M2",
+    "description": "Desktop launcher: scripts/play.ps1 runs start.ps1, the game, then stop.ps1 -KeepFirewall, so the firewall permission prompt appears only when the rules are missing. scripts/create-shortcut.ps1 puts a double-click shortcut on the desktop.",
+    "req_ids": ["REQ-141"],
+    "verification_steps": [
+      "Script tests pass for: the server runs while the game runs and is stopped afterwards, also when the game fails; the firewall rules stay after play.ps1 and a second run asks for no permission; stop.ps1 without -KeepFirewall still removes them; the game is not launched when start.ps1 fails; the shortcut points at play.ps1.",
+      "MANUAL: run create-shortcut.ps1, double-click the desktop shortcut and accept at most one permission prompt; the game opens; quit it; status.ps1 shows the server stopped and both rules applied.",
+      "MANUAL: double-click the shortcut again; no permission prompt appears and the game opens."
+    ],
+    "passes": false
   }
 ]

@@ -167,7 +167,8 @@ Layers, in order of preference:
 1. **Emulator redirect table and loopback guard** (section 3.1). Primary layer.
 2. **Windows firewall rules** blocking all traffic, outbound and inbound, between our
    emulator executable and any non-loopback address. Independent second layer; added by
-   the start script, removed by the stop script.
+   the start script, removed by the stop script. The desktop launcher leaves them in
+   place between sessions (ADR-0004).
 3. **Hosts-file entries**: fallback only, used if layer 1 turns out not to cover some
    path. Not planned.
 
@@ -533,6 +534,7 @@ Scripts (PowerShell):
 | `ci.ps1` | Format check, build, tests and the repository content check. Run by `init.ps1`, by the pre-push hook and by the hosted pipeline. |
 | `start.ps1` | Records current state, backs up `.local\emu\user\` saves and `club.db`, adds the firewall rules, starts the server, waits for readiness, prints how to launch the game. |
 | `stop.ps1` | Stops the server, removes the firewall rules and anything else recorded, verifies removal. Safe to run at any time, including after a crash. |
+| `play.ps1` | The desktop shortcut's target: `start.ps1`, the game, then `stop.ps1 -KeepFirewall`. `create-shortcut.ps1` makes the shortcut. |
 | `status.ps1` | Lists what is running and which system settings are currently applied. |
 | `net-report.ps1` | Lists every destination the game attempted in the last session; fails on any non-loopback one. |
 

@@ -287,6 +287,7 @@ the game files, so it starts as early as M1 allows and feeds M3 to M5.
 | T-034 | spike | Can message layouts be recovered from the binary? | 003, 150; U2 | T-001 |
 | T-035 | spike | HUT transport and the Squad Battles flow, from static analysis | 030, 041, 050; U3, U7 | T-034 |
 | T-036 | spike | Is card and player data in the local game files? | 014; U4 | T-001 |
+| T-037 | build (manual) | Desktop launcher and shortcut (added 2026-11-28, owner approved) | 141 | T-013, T-024 |
 
 Rules for all spikes that read the game binary or data: read-only access; notes in
 `docs/research/` describe what was found in our own words (names, offsets, field
@@ -375,7 +376,10 @@ extracted assets in the repository; working files stay under `.local\research\`.
 - Method: `start.ps1`; set `connected_to_network: true` and `hut_local_mode: true` in
   `EMU\user\config.json` (through a script parameter, not by hand); empty redirect
   table; `run-game.ps1 -Network` refuses to start unless `hut_local_mode` is true
-  (amended 2026-11-28, owner approved); owner runs the steps; `net-report.ps1 -AllowDenied`; `stop.ps1`.
+  (amended 2026-11-28, owner approved); `play.ps1` (T-037) launches offline only until
+  this task has passed, and any later change that lets it launch with networking on
+  must also run `net-report.ps1` and `snapshot-game.ps1 -Compare` after the game closes
+  and show a failure; owner runs the steps; `net-report.ps1 -AllowDenied`; `stop.ps1`.
 - **Manual steps for the owner**:
   1. Run `powershell -File scripts\start.ps1`, then `scripts\run-game.ps1 -Network`.
   2. At the main menu, wait one minute. Then select Hockey Ultimate Team.
@@ -535,6 +539,19 @@ extracted assets in the repository; working files stay under `.local\research\`.
   or only base rosters, and a recommended extraction method with effort estimate; or a
   documented negative result and the fallback from design section 3.9.
 
+### T-037 Build (manual): desktop launcher and shortcut
+Added 2026-11-28, owner approved.
+- Files: `scripts/play.ps1`, `scripts/create-shortcut.ps1`, `scripts/stop.ps1`, tests.
+- Do: `play.ps1` runs `start.ps1`, then `run-game.ps1`, and after the game closes (or
+  fails) `stop.ps1 -KeepFirewall`, which stops the server and leaves the firewall rules,
+  so Windows asks for permission only when they are missing. It refuses to run beside a
+  running game and keeps its window open after a failure. `stop.ps1` without the switch
+  removes the rules as before. `create-shortcut.ps1` puts "OpenNHL24 HUT" on the
+  desktop. Offline only: `run-game.ps1` refuses networking.
+- Follow-up: when the networked launch exists (T-026 onwards), propose how the launcher
+  uses it, under the condition recorded in T-026.
+- Verify: see `feature_list.json`.
+
 ## 5. Later milestones (outlines only)
 
 Tasks are written after the preceding gate, with owner approval.
@@ -654,7 +671,7 @@ requirement is first addressed in that milestone, whose tasks are not yet writte
 | 130 Fast responses | SHOULD | D5, D8, D16 | | M6 |
 | 131 No gameplay cost | SHOULD | D16 | | M6 |
 | 140 One-command setup | MUST | D17 | T-002, T-003, T-004 | init.ps1 (Phase 4) |
-| 141 Start and stop | MUST | D17 | T-008, T-024 | |
+| 141 Start and stop | MUST | D17 | T-008, T-024, T-037 | |
 | 142 Separate emulator build | MUST | D2, D17 | T-010, T-011, T-012, T-013 | |
 | 143 Tests without the game | SHOULD | D16 | T-002, T-003 | |
 | 150 Evidence-based protocol record | MUST | D14 | T-020, T-034 | protocol.md (Phase 4), M3 |

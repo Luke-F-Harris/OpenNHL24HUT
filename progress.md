@@ -571,3 +571,10 @@ Entry template:
   `shadps4_net_lib_test.exe` under `.local\emu-tests`; left as found. Size is well over
   the usual task size.
 - Next: T-025 (network report script).
+
+## 2026-11-28  Decision  Desktop launcher (new task T-037)
+- Changed: with the owner's approval in the session, added T-037 to `feature_list.json`
+  and `docs/tasks.md`; amended `docs/design.md`, ADR-0004 and T-026.
+- Result: a double-click launcher that leaves the firewall rules in place between
+  sessions; `stop.ps1` run by hand still removes them.
+- Next: T-037, ahead of T-025 (owner's choice).

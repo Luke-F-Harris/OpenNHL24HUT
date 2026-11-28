@@ -86,6 +86,8 @@ Run from REPO. Commands marked (T-xxx) exist only after that task is done.
 | Stop server only | `powershell -File scripts\stop-server.ps1` (T-008) |
 | Start everything (backup, firewall rules, server) | `powershell -File scripts\start.ps1` (T-024) |
 | Stop everything and restore settings | `powershell -File scripts\stop.ps1` (T-024) |
+| Play: start, game, stop, keeping the firewall rules | `powershell -File scripts\play.ps1` (T-037) |
+| Desktop shortcut for playing | `powershell -File scripts\create-shortcut.ps1` (T-037) |
 | What is running or applied | `powershell -File scripts\status.ps1` (T-008) |
 | Game folder unchanged? | `powershell -File scripts\snapshot-game.ps1 -Save` / `-Compare` (T-009) |
 | Install emulator build tools | `powershell -File scripts\install-emu-tools.ps1` (T-010) |

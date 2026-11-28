@@ -10,6 +10,8 @@
      administrator permission for this step alone), checks they are gone and deletes
      <Root>\state\applied.json. Rules with the project's names are removed even when
      the record is missing or unreadable.
+  With -KeepFirewall only step 1 is done: the rules stay, for the desktop launcher
+  (scripts\play.ps1, ADR-0004).
 
   Exit codes: 0 nothing is left running or applied, 1 something is (it says what).
   Compatible with Windows PowerShell 5.1.
@@ -21,6 +23,8 @@
 param(
     # Local data folder. Defaults to .local in the repository.
     [string]$Root,
+    # Stop the server only and leave the firewall rules in place.
+    [switch]$KeepFirewall,
     # For tests: a stand-in for lib\Firewall.ps1.
     [string]$FirewallScript
 )
@@ -35,6 +39,15 @@ if (-not $FirewallScript) { $FirewallScript = Join-Path $PSScriptRoot 'lib\Firew
 
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'stop-server.ps1') -Root $Root
 $serverStopped = $LASTEXITCODE -eq 0
+
+if ($KeepFirewall) {
+    if (-not $serverStopped) {
+        Write-Output 'stop: FAILED  the server is still running'
+        exit 1
+    }
+    Write-Output 'stop: OK. The firewall rules stay; scripts\stop.ps1 removes them.'
+    exit 0
+}
 
 try {
     try {

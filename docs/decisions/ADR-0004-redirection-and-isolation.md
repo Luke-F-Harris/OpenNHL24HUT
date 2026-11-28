@@ -69,6 +69,13 @@ the game listens on. So:
   executable and any non-loopback address.
 - The game is not launched with networking on unless `hut_local_mode` is on.
 
+## Amendment 2026-11-28, third (owner approved)
+
+So that playing from a desktop shortcut needs no permission prompt each time, the
+launcher stops with `stop.ps1 -KeepFirewall`: the two firewall rules stay between
+sessions. They affect only our emulator executable. `status.ps1` lists them, and
+`stop.ps1` without the switch removes them.
+
 ## Consequences
 
 - The firewall rule needs an elevated PowerShell for start and stop. The scripts ask
