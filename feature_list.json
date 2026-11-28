@@ -56,7 +56,7 @@
       "Run: dotnet test --filter Config; expect all tests to pass.",
       "Tests must cover: defaults load; 0.0.0.0, a LAN address and a host name are each rejected with a message naming REQ-110; 127.0.0.1 and ::1 are accepted; comments in the file do not break loading."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-006",

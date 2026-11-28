@@ -1,0 +1,20 @@
+// OpenNHL24HUT settings. Comments and trailing commas are allowed.
+// A key that is left out keeps the default shown here.
+{
+  "server": {
+    // REQ-110, ADR-0004: loopback only (127.0.0.1 or ::1). The server refuses anything else.
+    "bind_address": "127.0.0.1",
+
+    // TCP ports the server listens on, each with a unique name and port.
+    // "test" is a placeholder for checking that the server runs. Which ports the game
+    // dials is unknown (design section 4); T-029 adds them.
+    "listeners": [
+      { "name": "test", "port": 42100 }
+    ]
+  },
+  "paths": {
+    // REQ-112: folder for logs, state and other local data, never committed.
+    // A relative path starts at the repository folder.
+    "local_root": ".local"
+  }
+}

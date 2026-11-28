@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Rules only: no file, network or console code in this project. -->
+  <!-- Rules only: no network or console code in this project. The one file access is
+       reading config\hut.jsonc and writing the protocol log (plan tasks T-005, T-006). -->
 
 </Project>

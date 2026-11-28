@@ -160,3 +160,25 @@ Entry template:
   minutes per month (GitHub rounds each job up to a whole minute).
 - Next: T-005 (config file and loopback-only validation). T-009, T-010, T-011, T-020,
   T-034 and T-036 are also unblocked.
+
+## 2026-11-28  T-005  Configuration file and loopback-only validation
+- Changed: added `config/hut.jsonc`, `src/Hut.Core/Config/HutConfig.cs` and
+  `tests/Hut.Core.Tests/Config/HutConfigTests.cs`; updated the comment in
+  `Hut.Core.csproj`.
+- Verified: (1) `dotnet test Hut.sln --filter Config`: 28 passed, 0 failed. (2) the
+  tests cover: defaults load (empty object and the committed file); `0.0.0.0`, a LAN
+  address and host names rejected with a message naming REQ-110; `127.0.0.1` and `::1`
+  accepted; comments do not break loading. The tests were written first and failed to
+  compile until the code existed. `scripts\init.ps1`: "init: OK".
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: the owner asked for five tasks in this session (T-005 to T-009), replacing
+  AGENTS.md's one-task limit for it. SPEC CONFLICT, for the owner: AGENTS.md says
+  `Hut.Core` has no input or output code, but the approved plan puts config loading
+  (T-005) and the protocol log file writer (T-006) in `Hut.Core`. Followed the task
+  entries, kept file access to those two places, and propose amending the AGENTS.md
+  line to name them (not changed without approval). Port 42100 in the config is an
+  arbitrary placeholder; the game's ports are unknown. Unknown keys in the file are
+  ignored. CI run for T-004's closing commit `bce6342` succeeded.
+- Next: T-006 (protocol log writer).
