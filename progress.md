@@ -332,3 +332,25 @@ Entry template:
   running; removed). Suspected, not proven: the agent tool's own background git calls
   while its working folder was the clone, so do not `cd` there.
 - Next: T-013 (manual baseline match).
+
+## 2026-11-28  Rule change  File access in `Hut.Core` (owner approved)
+- Changed: `AGENTS.md` (conventions), `docs/design.md` section 3.5 and the comment in
+  `Hut.Core.csproj` now say: no network or console code in `Hut.Core`, file access only
+  in `Config\` and `Logging\`, rule code does no input or output.
+- Verified: those two folders hold the only file access found in `src/Hut.Core`.
+- Result: closes the SPEC CONFLICT noted under T-005. No code moved.
+- Next: T-013, waiting for the owner's manual run.
+
+## 2026-11-28  Decision  What `Hut.Core` may do
+- Changed: with the owner's approval in the session, reworded the `Hut.Core` rule in
+  `AGENTS.md` and design section 3.5, and the comment in `Hut.Core.csproj`.
+- Result: this settles the conflict raised in the T-005 entry. No network or console
+  code in `Hut.Core`; file access only in `Config\` and `Logging\`; rule code does no
+  input or output. No code moved.
+- Next: T-013 is still waiting for the owner's manual run.
+
+## 2026-11-28  Correction  Duplicate `Hut.Core` entry
+- The two entries above record the same single change. The session was moved to the
+  background mid-edit: the first copy made the `Hut.Core.csproj` comment change and the
+  "Rule change" entry; the continuation did not see that and added the "Decision" entry.
+  Both are accurate.

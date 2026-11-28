@@ -235,8 +235,10 @@ from live requests, then recorded in `docs/protocol.md`.
 
 Traces to: REQ-010, 011, 012, 013, 020, 021, 022, 024, 025, 114. Unknowns: U2, U4.
 
-Project `Hut.Core` holds rules with no input or output code, so it is testable without
-the game. Handlers in `Hut.Server` translate messages to these calls:
+Project `Hut.Core` holds the rules, which do no input or output of their own, so they
+are testable without the game. (The project also holds config loading and the protocol
+log, its only file access.) Handlers in `Hut.Server` translate messages to these
+calls:
 
 | Service | Responsibility | REQ |
 |---|---|---|

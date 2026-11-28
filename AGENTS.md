@@ -101,8 +101,12 @@ When a task adds or changes a command, update this table in the same commit.
   network beyond loopback.
 - **Task size**: about 100 changed lines. If a task grows well past that, stop and
   propose splitting it.
-- **C#**: nullable enabled, warnings are errors, `dotnet format` clean. `Hut.Core` has
-  no input or output code. One test project per source project.
+- **C#**: nullable enabled, warnings are errors, `dotnet format` clean. One test
+  project per source project.
+- **`Hut.Core`**: game rules and code shared by the programs. No network or console
+  code. File access only in `Config\` (reading the config file) and `Logging\` (the
+  protocol log). Rule code does no input or output of its own, so it can be tested
+  with plain values.
 - **Configuration**: every tunable value lives in `config\hut.jsonc` with a comment.
   Decisions that an ADR or the requirements record must be cited in that comment.
 - **Emulator changes**: small commits on `hut-local` in EMUSRC, following that
