@@ -213,7 +213,7 @@
       "Run start.ps1, kill the server process by hand, run stop.ps1; expect the rule removed.",
       "Expect a timestamped backup folder under .local\\backups."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-025",

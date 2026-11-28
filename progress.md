@@ -542,3 +542,32 @@ Entry template:
 - Result: T-024 also adds an inbound block rule, `OpenNHL24HUT-block-in`. T-026's
   `run-game.ps1 -Network` refuses to start unless `hut_local_mode` is on.
 - Next: T-024.
+
+## 2026-11-28  T-024  Firewall rules in the start and stop scripts
+- Changed: added `scripts/start.ps1`, `scripts/stop.ps1`, `scripts/lib/Applied.ps1`,
+  `FirewallSpec.ps1`, `Firewall.ps1`, `Set-FirewallRules.ps1` (the only elevated step)
+  and `tests/scripts/start-stop.Tests.ps1`; `status.ps1` now lists the firewall rules.
+- Verified: script tests 63 passed (17 new; they use a stand-in firewall, and the
+  elevated step runs with the firewall cmdlets mocked). On this PC, with the owner
+  accepting the four permission prompts: (1) `start.ps1` exit 0;
+  `OpenNHL24HUT-block` was one enabled outbound block rule for
+  `.local\emu\nhl24.exe` with every address but loopback, `-block-in` the same inbound;
+  `status.ps1` listed both as applied. (2) second `start.ps1`: exit 0, one of each, no
+  prompt. (3) `stop.ps1` exit 0, rules gone; again: exit 0. (4) `start.ps1`, server
+  process ended by hand, `stop.ps1`: exit 0, rules gone. (A check right after the kill
+  still saw the process; `stop.ps1` then found no server, and none was left.) (5)
+  three timestamped folders under `.local\backups\`; the files of the newest compared
+  equal to the originals.
+- Result: passes=true. Nothing left applied or running.
+- Blockers: none.
+- Dead ends: none.
+- Notes: a block on real traffic from the emulator has not been observed; T-026 is the
+  first chance. The backup holds `user\home`, `config.json` and `users.json`, not
+  caches; `club.db` does not exist yet and must be added when it does (design 7).
+  Backups are never pruned. `stop.ps1` refuses to remove the rules while `nhl24.exe`
+  runs. Only the new status test was seen failing first (it caught a wrong default
+  path); the other tests were written before the scripts but first run after them.
+  Windows already holds inbound allow rules for the emulator test program
+  `shadps4_net_lib_test.exe` under `.local\emu-tests`; left as found. Size is well over
+  the usual task size.
+- Next: T-025 (network report script).
