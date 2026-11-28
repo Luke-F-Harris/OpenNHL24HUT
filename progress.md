@@ -198,3 +198,23 @@ Entry template:
   and message ID; those formats are unknown, so they are left for M3. `transport` is
   free text (the listener name). Log files are not size-rotated; one per session.
 - Next: T-007 (TCP listener).
+
+## 2026-11-28  T-007  TCP listener that logs connection attempts
+- Changed: added `src/Hut.Server` (`RawListener.cs`, `Program.cs`) and
+  `tests/Hut.Server.Tests`; both added to `Hut.sln`.
+- Verified: (1) `dotnet test Hut.sln --filter RawListener`: 10 passed, 0 failed, three
+  runs in a row. Covered: bytes sent to a random loopback port appear in the protocol
+  log; 100 connections with random bytes (half reset abruptly) leave the server
+  running; (2) the listening socket's local address is loopback. Also: the built
+  server given `bind_address` 0.0.0.0 prints the REQ-110 message and exits 1.
+  `scripts\init.ps1`: "init: OK".
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: tests and code were written together, so unlike T-005 and T-006 the tests were
+  not seen to fail first. Each received chunk is logged as it arrives (up to 4,096 bytes
+  per connection), so a client that waits for a reply is still captured. Received bytes
+  are marked unhandled; open and close markers are marked handled. The server's start-up
+  and Ctrl+C paths have no automated test; T-008 runs the program. REQ-120's sent
+  direction does not arise yet: the listener never sends.
+- Next: T-008 (server start and stop scripts).

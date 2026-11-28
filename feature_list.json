@@ -78,7 +78,7 @@
       "Run: dotnet test --filter RawListener; expect all tests to pass.",
       "Tests must cover: bytes sent by a test client to a random loopback port appear in the protocol log; 100 connections sending random bytes leave the server running; the listening socket's local address is loopback."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-008",
