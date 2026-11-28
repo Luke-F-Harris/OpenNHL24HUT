@@ -534,3 +534,11 @@ Entry template:
   only). `np_handler.cpp` and shadNet are in no test target (compiled only). The change
   is about 270 source lines and 360 test lines, over the usual task size.
 - Next: T-024 (firewall rule in start and stop scripts).
+
+## 2026-11-28  Decision  Inbound firewall block and the networked launch
+- Changed: with the owner's approval in the session, amended `docs/design.md` (3.2 and
+  section 7), `docs/tasks.md` (T-024, T-026) and ADR-0004. No `feature_list.json` entry
+  and no code changed.
+- Result: T-024 also adds an inbound block rule, `OpenNHL24HUT-block-in`. T-026's
+  `run-game.ps1 -Network` refuses to start unless `hut_local_mode` is on.
+- Next: T-024.

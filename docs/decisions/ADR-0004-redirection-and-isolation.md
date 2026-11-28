@@ -60,6 +60,15 @@ DirtySDK's ProtoHttp, likely including the redirector request, goes through it. 
 - ProtoSSL is not the only certificate check in play. A memory patch is considered only
   for a connection that is shown to need it.
 
+## Amendment 2026-11-28, second (owner approved)
+
+The loopback guard (T-023) filters what the emulator sends, not who connects to a port
+the game listens on. So:
+
+- The second layer blocks inbound as well as outbound traffic between the emulator
+  executable and any non-loopback address.
+- The game is not launched with networking on unless `hut_local_mode` is on.
+
 ## Consequences
 
 - The firewall rule needs an elevated PowerShell for start and stop. The scripts ask

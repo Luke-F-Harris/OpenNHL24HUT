@@ -345,8 +345,9 @@ extracted assets in the repository; working files stay under `.local\research\`.
   `scripts/lib/Applied.ps1`, tests.
 - Do: `start.ps1` writes the intended change to `.local\state\applied.json`, then adds
   an outbound block rule named `OpenNHL24HUT-block` for the emulator executable in EMU
-  covering all remote addresses except loopback, backs up `EMU\user\` saves, then calls
-  `start-server.ps1`. `stop.ps1` reverses everything listed in `applied.json` and
+  covering all remote addresses except loopback, and an inbound block rule named
+  `OpenNHL24HUT-block-in` for the same executable and addresses (amended 2026-11-28,
+  owner approved), backs up `EMU\user\` saves, then calls `start-server.ps1`. `stop.ps1` reverses everything listed in `applied.json` and
   verifies. Elevation is requested only for the firewall step.
 - Verify, in order: `start.ps1` exits 0 and `Get-NetFirewallRule -DisplayName
   OpenNHL24HUT-block` returns one enabled outbound block rule bound to the EMU
@@ -373,7 +374,8 @@ extracted assets in the repository; working files stay under `.local\research\`.
   past the guard?
 - Method: `start.ps1`; set `connected_to_network: true` and `hut_local_mode: true` in
   `EMU\user\config.json` (through a script parameter, not by hand); empty redirect
-  table; owner runs the steps; `net-report.ps1 -AllowDenied`; `stop.ps1`.
+  table; `run-game.ps1 -Network` refuses to start unless `hut_local_mode` is true
+  (amended 2026-11-28, owner approved); owner runs the steps; `net-report.ps1 -AllowDenied`; `stop.ps1`.
 - **Manual steps for the owner**:
   1. Run `powershell -File scripts\start.ps1`, then `scripts\run-game.ps1 -Network`.
   2. At the main menu, wait one minute. Then select Hockey Ultimate Team.

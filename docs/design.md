@@ -165,9 +165,9 @@ Traces to: REQ-002, 110, 111, 114, 141. Unknowns: U6. Decision: ADR-0004.
 Layers, in order of preference:
 
 1. **Emulator redirect table and loopback guard** (section 3.1). Primary layer.
-2. **Windows firewall rule** blocking all outbound traffic from our emulator executable
-   except to 127.0.0.1. Independent second layer; added by the start script, removed by
-   the stop script.
+2. **Windows firewall rules** blocking all traffic, outbound and inbound, between our
+   emulator executable and any non-loopback address. Independent second layer; added by
+   the start script, removed by the stop script.
 3. **Hosts-file entries**: fallback only, used if layer 1 turns out not to cover some
    path. Not planned.
 
@@ -531,8 +531,8 @@ Scripts (PowerShell):
 | `install-emu-tools.ps1` | Installs the emulator build tools with winget (Visual Studio 2022 C++ build tools with Clang, CMake, Ninja). Run once. |
 | `build-emulator.ps1` | Clones or updates the emulator repository, checks out the commit in `emulator\PIN`, builds, copies the result and a fresh `user\` config into `.local\emu\`. |
 | `ci.ps1` | Format check, build, tests and the repository content check. Run by `init.ps1`, by the pre-push hook and by the hosted pipeline. |
-| `start.ps1` | Records current state, backs up `.local\emu\user\` saves and `club.db`, adds the firewall rule, starts the server, waits for readiness, prints how to launch the game. |
-| `stop.ps1` | Stops the server, removes the firewall rule and anything else recorded, verifies removal. Safe to run at any time, including after a crash. |
+| `start.ps1` | Records current state, backs up `.local\emu\user\` saves and `club.db`, adds the firewall rules, starts the server, waits for readiness, prints how to launch the game. |
+| `stop.ps1` | Stops the server, removes the firewall rules and anything else recorded, verifies removal. Safe to run at any time, including after a crash. |
 | `status.ps1` | Lists what is running and which system settings are currently applied. |
 | `net-report.ps1` | Lists every destination the game attempted in the last session; fails on any non-loopback one. |
 
