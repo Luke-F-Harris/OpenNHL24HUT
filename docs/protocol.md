@@ -47,20 +47,31 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 
 ### NP: authorization code and ID token
 - Status: unknown (what values the game and later steps accept)
-- Evidence: emulator returns signed-out errors today, `docs/design.md` E2.
-- Last updated: 2026-11-27 (planning)
+- Behavior: the game executable imports only the authorization-code request
+  (`sceNpAuthGetAuthorizationCodeA`). The ID token request is imported by the shipped
+  Toolkit module, whose functions the emulator currently stubs. Imports confirmed.
+- Evidence: emulator returns signed-out errors today, `docs/design.md` E2; R-002
+  section 1.
+- Last updated: 2026-11-28 (T-020)
 
 ### PSN WebApi: commerce and entitlement calls
-- Status: unknown (the game was seen calling them; required responses unknown)
-- Evidence: owner's initial log review; to be re-established in T-026 and T-029.
-- Last updated: 2026-11-27 (planning)
+- Status: unknown (required responses). Confirmed: the game sends them even offline.
+- Transport: NP call (console NP WebApi)
+- Identifiers: GET `/v1/users/me/entitlements` (types `service` and `unified`) and GET
+  `/v1/users/me/container/<product labels>`
+- Evidence: T-013 emulator log, R-002 section 2.
+- Last updated: 2026-11-28 (T-020)
 
 ## 2. EA account step
 
 ### AuthService::GetAuthForPs4BlazeServer and gRPC gateway hosts
 - Status: unknown (names exist in the binary; whether, when and how they are used is not established)
-- Evidence: owner's initial string review; `docs/design.md` E7.
-- Last updated: 2026-11-27 (planning)
+- Identifiers: gRPC path
+  `/eadp.nexus.connect.grpc.v1.AuthService/GetAuthForPs4BlazeServer`; built-in default
+  hosts include `gateway.grpc.ea.com` and `accounts.grpc.ea.com`, port 443. A template
+  `%s/connect/auth?response_type=code` sits beside the key name `nucleusConnect`.
+- Evidence: `docs/design.md` E7; R-002 sections 5 and 6.
+- Last updated: 2026-11-28 (T-020)
 
 ## 3. Redirector
 
@@ -68,21 +79,46 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Status: confirmed (name only)
 - Identifiers: `spring18.gosredirector.ea.com`; test variants with `.stest`, `.sdev`,
   `.scert` also appear.
-- Evidence: string scan of the 1.60 binary, `docs/design.md` E7.
-- Last updated: 2026-11-27 (planning)
+- Evidence: string scan of the 1.60 binary, `docs/design.md` E7. Table of the four
+  names, chosen by environment, at `0xa7c1440` (R-002 section 3).
+- Last updated: 2026-11-28 (T-020)
 
-### Redirector port, encryption, request and response
+### Redirector port and encryption
+- Status: confirmed (defaults in code), not yet observed on the wire
+- Direction: game to server
+- Transport: redirector
+- Identifiers: port 42230; secure (HTTPS) on by default. An override host can change
+  both.
+- Evidence: R-002 section 3; binary `0x775c250`.
+- Last updated: 2026-11-28 (T-020)
+
+### Redirector: getServerInstance request
+- Status: inferred (every link is in the code; not yet observed)
+- Direction: game to server
+- Transport: HTTPS, through DirtySDK ProtoHttp on the console `sceHttp` functions
+- Identifiers: POST `/redirector/getServerInstance`; component number 5
+- Layout: unknown. Inferred: XML body; the request names a connection profile such as
+  `standardSecure_v4`.
+- Our answer: none yet.
+- Evidence: R-002 sections 2 and 3; binary `0x7763360`, `0x775ae57`, `0xa7b7640`.
+- Last updated: 2026-11-28 (T-020)
+
+### Redirector response
 - Status: unknown
 - Last updated: 2026-11-27 (planning)
 
 ## 4. Transport security (ProtoSSL)
 
 ### Certificate verification
-- Status: unknown. Inferred: the game's own TLS code verifies the server certificate
-  against authorities built into the game.
-- Evidence: ProtoSSL and DirtySDK strings in the binary, `docs/design.md` E8. To be
-  established in T-030.
-- Last updated: 2026-11-27 (planning)
+- Status: unknown. Inferred: where the game's own TLS code is used, it verifies the
+  server certificate against authorities built into the game.
+- Behavior: not all traffic uses it. DirtySDK's ProtoHttp runs on the console
+  `sceHttp`/`sceHttps` functions (confirmed in code), and there the emulator turns
+  certificate checking off once the game has loaded its own authorities (confirmed in
+  emulator source; the loading call was seen in the T-013 log). Inferred: this covers
+  the redirector request; the gRPC services use ProtoSSL.
+- Evidence: `docs/design.md` E8; R-002 sections 2, 4 and 5. To be established in T-030.
+- Last updated: 2026-11-28 (T-020)
 
 ## 5. Blaze framing and encoding
 

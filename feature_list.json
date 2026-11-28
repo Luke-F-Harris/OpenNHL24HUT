@@ -164,7 +164,7 @@
       "It lists the imports actually present, a host table with an 'expected at login: yes, no, unknown' column, and the redirector port and TLS use or 'not determined' with what was tried.",
       "It lists the commands used so a later session can repeat them, and contains no decompiled listings."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-021",

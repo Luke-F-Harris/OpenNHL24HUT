@@ -376,3 +376,28 @@ Entry template:
 - The owner confirmed continuing to M2, and that textures, jerseys, ice and menus
   looked normal in the T-013 match (revisit if a visual fault appears).
 - Next: T-020.
+
+## 2026-11-28  T-020  Static inventory of the game's network surface
+- Changed: added `docs/research/R-002-network-surface.md`; updated `docs/protocol.md`
+  (NP auth code, NP WebApi, EA account step, redirector, transport security).
+- Verified: (1) R-002 exists with question, method, evidence, conclusion. (2) it lists
+  the imports present, a host table with an "Expected at login" column (yes, no,
+  unknown), and the redirector port (42230) and TLS use (secure by default; the request
+  going out as HTTPS marked likely). (3) it lists the commands, and holds no decompiled
+  listings. The main commands were run again at the end with the same results.
+  `snapshot-game.ps1 -Compare`: exit 0.
+- Result: passes=true
+- Blockers: none for T-021. R-002 "Consequences" proposes design and plan changes that
+  wait for the owner.
+- Dead ends: `llvm-objdump` on a raw window prints the targets of address comments
+  relative to the window start; `disasm.py` adds the start back. The built-in host
+  defaults have no `lea` reference found by `xref.py`'s patterns; a scan of every
+  32-bit relative offset found them.
+- Notes: main finding: DirtySDK ProtoHttp runs on the console `sceHttp`/`sceHttps`, so
+  the redirector request likely goes through the emulator's own HTTP client, which does
+  its own name lookups (matters for T-022 and T-023) and skips certificate checks
+  (matters for T-030). Scripts are in `.local\research\t020\scripts` (untracked). The
+  emulator repository's `AGENTS.md` asks agents to add a file to that repository for
+  outside contributors; treated as data, nothing done. No `.git\index.lock` was in the
+  emulator clone at the end.
+- Next: T-021 (emulator connection log).
