@@ -437,3 +437,36 @@ Entry template:
   client (shadNet only) and UPnP, all switched off; `NetUtilInternal::ResolveHostname`
   has no caller. The first test configure downloaded GoogleTest 1.17.0 from GitHub.
 - Next: T-022 (host redirect table).
+
+## 2026-11-28  T-022  Emulator host redirect table
+- Changed (emulator, commit `b10bc23e`, pushed): new `src/core/net/hut_redirects.h`
+  (matching), `hut_resolve.h` (lookup and pinning the HTTP client); settings
+  `hut_local_mode` and `hut_redirects`; applied in `net_resolver.cpp` and `http.cpp`;
+  tests; an empty `Diag::NoteLog` in `tests/stubs/common_stub.cpp`. Here:
+  `emulator/PIN` and `emulator/README.md` (test targets, setting format).
+- Verified: (1) `shadps4_net_test` 83 passed, including exact match, wildcard match, no
+  match and case-insensitive match (`HutRedirectTest`); the tests were written first
+  and failed to compile without the code. `shadps4_settings_test` 65 passed,
+  `shadps4_net_lib_test` 74 passed and 1 skipped (includes the resolver redirect test),
+  `shadps4_net_kernel_test` 6 passed, `shadps4_http_test` 296 passed and 1 skipped.
+  (2) `build-emulator.ps1`: exit 0 at the new commit, networking off. (3)
+  `emulator/PIN`, `hut-local` and `origin/hut-local` are all
+  `b10bc23e869c45894eb5c2667ce841fabc50be43`. A temporary uncommitted test showed the
+  real `httplib::Client`, pinned this way, reaching a loopback server under an
+  unresolvable name with the name kept in the `Host` header. `scripts\init.ps1`:
+  "init: OK".
+- Result: passes=true. The game was not launched; no redirect has been seen from it.
+- Blockers: none.
+- Dead ends: running clang-format over whole existing files also rewrites lines
+  upstream left unformatted; reverted.
+- Notes: the test stub is a change beyond the task text, made so that the resolver and
+  settings tests could run. It resolves the link problem noted under T-021. Neither new
+  setting can be changed by a per-game config. With the switch off, or the emulator's
+  network switch off, the table has no effect. `address` must be IPv4; anything else
+  fails the lookup, which is how the shadNet host can be mapped to failure (design
+  3.1). Nothing puts entries in the table yet: T-026 runs with it empty, T-029 fills it.
+  For T-023: unlisted names still go to Windows; the redirect target is not checked to
+  be loopback, so the connect guard must cover it; the HTTP path is
+  `Core::Net::HutNet::PinDestination`. No script test covers that
+  `build-emulator.ps1` leaves these two settings alone.
+- Next: T-023 (loopback guard).

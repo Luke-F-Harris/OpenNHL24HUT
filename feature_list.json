@@ -187,7 +187,7 @@
       "Emulator unit tests pass for exact match, wildcard match, no match and case-insensitive match.",
       "build-emulator.ps1 exits 0 and emulator\\PIN is updated to a commit that exists on origin."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-023",

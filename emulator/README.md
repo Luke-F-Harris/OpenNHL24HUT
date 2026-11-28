@@ -41,13 +41,35 @@ cmake --build C:\code\OpenNHL24HUT\.local\emu-tests --target shadps4_net_test
 C:\code\OpenNHL24HUT\.local\emu-tests\tests\shadps4_net_test.exe
 ```
 
-The first configure downloads GoogleTest from GitHub. Our tests are in
-`shadps4_net_test` (`HutNetLogTest`).
+The first configure downloads GoogleTest from GitHub.
 
-At the pinned commit, `shadps4_net_lib_test`, `shadps4_net_kernel_test` and
-`shadps4_http_test` do not link as upstream wrote them: `tests\CMakeLists.txt` leaves
-out the code behind `Diag::NoteLog`. They were run once for T-021 with a temporary,
-uncommitted empty version of that function.
+| Target | Our tests in it |
+|---|---|
+| `shadps4_net_test` | `HutNetLogTest`, `HutRedirectTest`, `HutPinTest` |
+| `shadps4_net_lib_test` | `NetLib.ResolverUsesTheRedirectTable` |
+| `shadps4_settings_test` | `EmulatorSettingsTest.*Hut*` |
+| `shadps4_net_kernel_test`, `shadps4_http_test` | none; run them after network changes |
+
+Upstream's test list left out the code behind `Diag::NoteLog`, so several targets did
+not link. `tests\stubs\common_stub.cpp` has an empty one since T-022.
+
+## Redirect settings
+
+In the emulator's `user\config.json`, under `Network` (T-022). A per-game config cannot
+change them.
+
+```
+"hut_local_mode": true,
+"hut_redirects": [
+  { "host": "*.ea.com", "address": "127.0.0.1" },
+  { "host": "srv.shadps4.net", "address": "" }
+]
+```
+
+`host` is a name, or `*` followed by the end of a name; upper and lower case match. The
+first matching entry wins. `address` is an IPv4 address; anything else makes the lookup
+fail. With the switch off the table is ignored. Names that match no entry are still
+looked up by Windows until the loopback guard exists (T-023).
 
 ## Recreate the local clone
 
