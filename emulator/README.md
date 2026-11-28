@@ -45,15 +45,16 @@ The first configure downloads GoogleTest from GitHub.
 
 | Target | Our tests in it |
 |---|---|
-| `shadps4_net_test` | `HutNetLogTest`, `HutRedirectTest`, `HutPinTest` |
+| `shadps4_net_test` | `HutNetLogTest`, `HutRedirectTest`, `HutPinTest`, `HutGuardTest`, `HutGuardSocketTest`, `NetP2PGuest.LocalModeRefusesAPeerElsewhere` |
 | `shadps4_net_lib_test` | `NetLib.ResolverUsesTheRedirectTable` |
 | `shadps4_settings_test` | `EmulatorSettingsTest.*Hut*` |
-| `shadps4_net_kernel_test`, `shadps4_http_test` | none; run them after network changes |
+| `shadps4_net_kernel_test` | `NetKernel.LocalModeStopsTheIpProbeAndUPnP` |
+| `shadps4_http_test` | none; run it after network changes |
 
 Upstream's test list left out the code behind `Diag::NoteLog`, so several targets did
 not link. `tests\stubs\common_stub.cpp` has an empty one since T-022.
 
-## Redirect settings
+## Redirect and loopback guard settings
 
 In the emulator's `user\config.json`, under `Network` (T-022). A per-game config cannot
 change them.
@@ -68,8 +69,20 @@ change them.
 
 `host` is a name, or `*` followed by the end of a name; upper and lower case match. The
 first matching entry wins. `address` is an IPv4 address; anything else makes the lookup
-fail. With the switch off the table is ignored. Names that match no entry are still
-looked up by Windows until the loopback guard exists (T-023).
+fail. With the switch off the table is ignored.
+
+With the switch on, the loopback guard (T-023) also applies:
+
+- A name that matches no entry fails to resolve; Windows is not asked. `localhost` and
+  addresses written as numbers still work. Reverse lookups fail.
+- A connect or send to anything but loopback (127.0.0.0/8, `::1`) fails as "network
+  unreachable" and logs `[HutNet] ... action=DENY`. A redirect to another address is
+  refused the same way.
+- shadNet and UPnP are off, whatever their own settings say.
+
+The switch is off in a new `user\config.json`, and `build-emulator.ps1` does not set it.
+The guard does not filter connections that come in from another machine to a socket the
+game is listening on.
 
 ## Recreate the local clone
 

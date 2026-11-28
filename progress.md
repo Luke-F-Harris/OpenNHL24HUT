@@ -470,3 +470,67 @@ Entry template:
   `Core::Net::HutNet::PinDestination`. No script test covers that
   `build-emulator.ps1` leaves these two settings alone.
 - Next: T-023 (loopback guard).
+
+## 2026-11-28  T-023  Emulator loopback guard
+- Changed (emulator, commit `4101565b`, pushed): new `src/core/net/hut_guard.h` (the
+  decision, and the one `getaddrinfo` wrapper), `hut_local_mode.h` (the socket layer
+  asks the settings for the switch) and `tests/network/test_hut_guard.cpp`; checks in
+  `host_net.cpp`, `guest_net.cpp` (peer-to-peer connect), `hut_resolve.h`, `http.cpp`,
+  `np_handler.cpp`, `net_resolver.cpp`, `net_util.cpp`, `net_upnp.cpp`,
+  `shadnet/client.cpp`, `shadnet/server_probe.cpp`, settings (shadNet and UPnP read as
+  off) and one startup log line. Here: `emulator/PIN`, `emulator/README.md`.
+- Verified: (1) `shadps4_net_test` 101 passed, including `HutGuardTest` (loopback IPv4,
+  `::1` and mapped loopback allowed; LAN, public, broadcast, multicast, `0.0.0.0`, `::`
+  and mapped non-loopback denied) and the socket refusals; the tests were written first
+  and that target failed to compile without the code. The other targets were first
+  built after the code. `shadps4_net_lib_test` 74 passed, 1 skipped;
+  `shadps4_net_kernel_test` 7 passed; `shadps4_settings_test` 67 passed;
+  `shadps4_http_test` 296 passed, 1 skipped. (2) `build-emulator.ps1`: exit 0, networking
+  off; `emulator/PIN`, `hut-local` and `origin/hut-local` are all
+  `4101565bcf975b33e716c82623147d5deec9f2a6`. (3) the call-site list below.
+- Call sites (emulator `src/` at `4101565b`, found by a text search for the socket and
+  lookup calls). "Check" is the allow or deny decision, applied with `hut_local_mode` on.
+  `getaddrinfo`, all through `HutNet::GetAddrInfo`, which accepts only numeric addresses
+  with the switch on (the one direct call is inside it, `hut_guard.h:78`). All covered:
+  - `net_resolver.cpp:105` game lookups. An unlisted name already fails just above.
+  - `hut_resolve.h:35` both HTTP clients.
+  - `net_util.cpp:400` `ResolveHostname`, no caller.
+  - `shadnet/client.cpp:302`, `shadnet/server_probe.cpp:60` shadNet.
+  - Also `getnameinfo`, `net_resolver.cpp:273` reverse lookup: returns before the call.
+  `connect`, all covered:
+  - `host_net.cpp:429` `Host::Connect`: checked. Callers: guest sockets
+    (`guest_net.cpp:701`, `:712`) and the peer-to-peer local-address probe
+    (`p2p_codec.cpp:253`).
+  - `host_net.cpp:311` socket pair, `:561` and `:565` wake handle: checked for loopback
+    whatever the switch says; their addresses are loopback by construction.
+  - `net_util.cpp:369` IP probe to 1.1.1.1:80: checked, so denied and logged.
+  - `shadnet/client.cpp:340`, `shadnet/server_probe.cpp:92`: checked.
+  `sendto`, all covered:
+  - `host_net.cpp:503` (Windows) and `:507` (other systems) `Host::SendTo`: checked
+    when an address is given. Callers: guest sockets (`guest_net.cpp:802`, `:815`) and
+    peer-to-peer (`p2p_transport.cpp:274`). Without an address it is a plain send to a
+    peer set by a checked `connect`, or accepted by a listening socket (see Notes).
+  Inside libraries, covered at the caller:
+  - cpp-httplib, console HTTP (`http.cpp:845`) and the shadNet web client
+    (`np_handler.cpp:643`): `PinDestination` checks the address and pins the client to
+    it, and refuses a client that read another host name from its URL.
+  - miniupnpc (`net_upnp.cpp`): `UPnPClient::Start` refuses; the other calls need a
+    router that discovery found.
+  - Peer-to-peer connect makes no host call: checked in `P2PSocketConnect`
+    (`guest_net.cpp:1176`).
+- Result: passes=true. The game was not launched.
+- Blockers: none.
+- Dead ends: none.
+- Notes: the guard works only with `hut_local_mode` on. It is off in `.local\emu` and
+  `build-emulator.ps1` does not set it; T-026 sets it through a script parameter.
+  Beyond the task text: `localhost` and numeric addresses still resolve; reverse
+  lookups fail; Windows certificate checking is switched off in both HTTP clients with
+  the switch on, because it can fetch over the network (T-030 should know). A denied
+  send is refused every time but logged once per destination. The IP probe will write
+  a DENY line to 1.1.1.1:80 when the game asks for its address with networking on,
+  which the strict report of T-025 and T-026 will flag. The game is still told its DNS
+  servers are 1.1.1.1. Not covered, outside the task: a socket the game listens on can
+  accept a connection from another machine and reply to it (T-024's rule is outbound
+  only). `np_handler.cpp` and shadNet are in no test target (compiled only). The change
+  is about 270 source lines and 360 test lines, over the usual task size.
+- Next: T-024 (firewall rule in start and stop scripts).

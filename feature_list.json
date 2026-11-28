@@ -199,7 +199,7 @@
       "build-emulator.ps1 exits 0 and emulator\\PIN is updated to a commit that exists on origin.",
       "progress.md lists every call site of connect, sendto and getaddrinfo in the emulator's network code and states that each is covered by the guard."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-024",
