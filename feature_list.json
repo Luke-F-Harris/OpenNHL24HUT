@@ -92,7 +92,7 @@
       "Run stop-server.ps1; expect exit 0 and status.ps1 to report stopped.",
       "Run stop-server.ps1 again; expect exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-009",

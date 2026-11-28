@@ -5,13 +5,27 @@ using Hut.Core.Config;
 using Hut.Core.Logging;
 using Hut.Server;
 
-// Usage: Hut.Server [path to hut.jsonc]   (default: config\hut.jsonc in the current folder)
+// Usage: Hut.Server [path to hut.jsonc [--log <file>]]
+// Default config: config\hut.jsonc in the current folder. --log sends output to a file.
 // Exit codes: 0 stopped normally, 1 could not start.
 var configPath = args.Length > 0 ? args[0] : Path.Combine("config", "hut.jsonc");
 var listeners = new List<RawListener>();
 ProtocolLog? log = null;
+StreamWriter? output = null;
 try
 {
+    if (args is [_, "--log", var logPath])
+    {
+        output = new StreamWriter(new FileStream(logPath, FileMode.Create, FileAccess.Write, FileShare.Read))
+        {
+            AutoFlush = true,
+        };
+        Console.SetOut(TextWriter.Synchronized(output));
+        Console.SetError(TextWriter.Synchronized(output));
+        // A crash would otherwise be printed to a window nobody sees.
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => Console.Error.WriteLine(e.ExceptionObject);
+    }
+
     var config = HutConfig.Load(configPath);
     if (config.Listeners.Count == 0)
     {
@@ -36,6 +50,8 @@ try
         }
     }
 
+    // scripts\start-server.ps1 waits for this line.
+    Console.WriteLine("Ready.");
     var stop = new TaskCompletionSource();
     void RequestStop(PosixSignalContext context)
     {
@@ -61,4 +77,5 @@ finally
     }
 
     log?.Dispose();
+    output?.Flush();
 }

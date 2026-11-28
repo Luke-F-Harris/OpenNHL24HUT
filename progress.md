@@ -218,3 +218,24 @@ Entry template:
   and Ctrl+C paths have no automated test; T-008 runs the program. REQ-120's sent
   direction does not arise yet: the listener never sends.
 - Next: T-008 (server start and stop scripts).
+
+## 2026-11-28  T-008  Server start and stop scripts
+- Changed: added `scripts/start-server.ps1`, `stop-server.ps1`, `status.ps1`,
+  `scripts/lib/Server.ps1` and `tests/scripts/server-scripts.Tests.ps1` (10 tests);
+  `Program.cs` gained `--log <file>`, a "Ready." line and crash output to that file.
+- Verified, on the real config: (1) `start-server.ps1` exit 0, `status.ps1`: running,
+  test 127.0.0.1:42100. (2) `Test-NetConnection 127.0.0.1 -Port 42100` succeeded; the
+  protocol log went from 2 to 4 lines (the 2 earlier ones are start-server's own check
+  connection). (3) second `start-server.ps1`: exit 0, "already running", 1 process.
+  (4) `stop-server.ps1` exit 0, `status.ps1`: stopped. (5) second `stop-server.ps1`:
+  exit 0. Script tests for this file: 10 passed. `scripts\init.ps1`: "init: OK".
+- Result: passes=true
+- Blockers: none.
+- Dead ends: `Start-Process` with output redirection was not used: it hands the
+  caller's output handles to the server, so a caller capturing output would hang. The
+  server writes its own log instead.
+- Notes: the scripts publish a Release build to `.local\server\` so a running server
+  does not lock the files `ci.ps1` builds. `-Root` and `-Config` let tests run beside a
+  real server. Every start leaves one empty check connection per port in the protocol
+  log. No system setting is changed. No server is left running.
+- Next: T-009 (game-folder snapshot and compare).
