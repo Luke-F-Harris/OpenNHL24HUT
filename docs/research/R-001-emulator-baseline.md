@@ -29,6 +29,8 @@ Owner's report, 2026-11-28 (frame rate judged by eye with the on-screen counter)
   probably normal. Some frame drops, but played at 60 fps for a lot of it." No crash,
   hang, black screen or visual fault was mentioned.
 - Frame rate against 0.9.2b: "About same, maybe higher? It was sitting at 60 for a lot."
+- Asked afterwards about textures, jerseys, ice and menus: "Everything looked
+  normal. We can revist that in the future if I notice anything."
 - `run-game.ps1` printed "the emulator ended with exit code 0" (screenshot).
 
 Emulator log `.local\emu\user\log\shad_log.txt` (run started 15:02, last write 15:11):
@@ -76,7 +78,7 @@ and what was played in it is not known, so counts cannot be compared directly.
 - U10, plays an offline match as well as 0.9.2b: **confirmed** for one match, by the
   owner's judgment. Frame rate was not measured.
 - Emulator commit: `035d65c9d0eed56275c8775a105df61298aa1835`.
-- Gate after M1: **continue** proposed (all M1 tasks pass); the owner confirms.
+- Gate after M1: **continue** (all M1 tasks pass); confirmed by the owner 2026-11-28.
 
 ## Consequences
 

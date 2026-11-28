@@ -371,3 +371,8 @@ Entry template:
   networking on) were tried by hand. Our log has more graphics error lines than the
   last 0.9.2b log, with no reported visual fault (see R-001).
 - Next: T-020 (static network inventory) is the lowest unblocked ID.
+
+## 2026-11-28  Gate  After M1: continue
+- The owner confirmed continuing to M2, and that textures, jerseys, ice and menus
+  looked normal in the T-013 match (revisit if a visual fault appears).
+- Next: T-020.
