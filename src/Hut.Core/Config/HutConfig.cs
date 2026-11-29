@@ -3,8 +3,8 @@ using System.Text.Json;
 
 namespace Hut.Core.Config;
 
-/// <summary>One TCP port the server listens on.</summary>
-public sealed record ListenerConfig(string Name, int Port);
+/// <summary>One TCP port the server listens on. With Tls, connections are encrypted.</summary>
+public sealed record ListenerConfig(string Name, int Port, bool Tls = false);
 
 /// <summary>The configuration file is missing, unreadable or invalid.</summary>
 public sealed class ConfigException(string message) : Exception(message);
@@ -73,7 +73,7 @@ public sealed record HutConfig(IPAddress BindAddress, IReadOnlyList<ListenerConf
     {
         if (server is not { } section || !section.TryGetProperty("listeners", out var array))
         {
-            return [new ListenerConfig("test", 42100), new ListenerConfig("redirector", 42230)];
+            return [new ListenerConfig("test", 42100), new ListenerConfig("redirector", 42230, Tls: true)];
         }
 
         var listeners = new List<ListenerConfig>();
@@ -97,7 +97,15 @@ public sealed record HutConfig(IPAddress BindAddress, IReadOnlyList<ListenerConf
                 throw new ConfigException($"Listener '{name}' (port {port}) repeats another listener's name or port.");
             }
 
-            listeners.Add(new ListenerConfig(name, port));
+            var tls = false;
+            if (entry.TryGetProperty("tls", out var flag))
+            {
+                tls = flag.ValueKind is JsonValueKind.True or JsonValueKind.False
+                    ? flag.GetBoolean()
+                    : throw new ConfigException($"Listener '{name}': tls must be true or false.");
+            }
+
+            listeners.Add(new ListenerConfig(name, port, tls));
         }
 
         return listeners;

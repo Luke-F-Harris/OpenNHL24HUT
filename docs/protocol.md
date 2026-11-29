@@ -156,10 +156,12 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   requests were identical. No authorization code is in it (confirmed). With no answer the
   game gives a connection 35 seconds (R-004). Answered with HTTP 503, it shows "NETWORK
   CONNECTION ISSUE" (R-005; that the message follows from the answer is inferred).
-- Our answer: none yet; the listener records the hello and the handshake fails (T-031).
+- Our answer: none yet. Since T-031 the listener completes the TLS handshake (TLS 1.2
+  or 1.3, certificate from `scripts\make-certs.ps1`) and records the decrypted request;
+  it sends no reply. Tried with test clients, not yet with the game (T-033).
 - Evidence: R-002 sections 2 and 3; binary `0x7763360`, `0x775ae57`, `0xa7b7640`; R-004;
-  R-005.
-- Last updated: 2026-11-28 (T-030)
+  R-005; `TlsListenerTests`.
+- Last updated: 2026-11-28 (T-031)
 
 ### Redirector response
 - Status: unknown

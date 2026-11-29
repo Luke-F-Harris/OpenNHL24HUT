@@ -4,7 +4,8 @@
 
 .DESCRIPTION
   Ends the process recorded in <Root>\state\server.json, only if both its number and
-  start time match the record, then removes the record. The process is ended outright;
+  start time match the record, then removes the record and the server's stored TLS key.
+  The process is ended outright;
   the logs are written to disk as they happen, but connections open at that moment get
   no "connection closed" line.
 
@@ -38,5 +39,11 @@ if ($running) {
 }
 
 $statePath = Get-ServerStatePath $Root
-if (Test-Path -LiteralPath $statePath) { Remove-Item -LiteralPath $statePath }
+if (Test-Path -LiteralPath $statePath) {
+    # Also when the server had already ended: its key may still be there.
+    try { Remove-ServerTlsKey (Get-Content -Raw -LiteralPath $statePath | ConvertFrom-Json).tlsKey } catch {
+        Write-Output "stop-server: the TLS key could not be removed ($($_.Exception.Message))"
+    }
+    Remove-Item -LiteralPath $statePath
+}
 exit 0

@@ -11,6 +11,7 @@ using Hut.Server;
 var configPath = args.Length > 0 ? args[0] : Path.Combine("config", "hut.jsonc");
 var listeners = new List<RawListener>();
 ProtocolLog? log = null;
+TlsCertificate? certificate = null;
 StreamWriter? output = null;
 try
 {
@@ -35,13 +36,22 @@ try
 
     log = ProtocolLog.Create(config.LocalRoot);
     Console.WriteLine($"Hut.Server {ProductInfo.Version}; protocol log {log.FilePath}");
+    if (config.Listeners.Any(l => l.Tls))
+    {
+        certificate = TlsCertificate.Load(Path.Combine(config.LocalRoot, "certs", "server.pfx"));
+        // scripts\start-server.ps1 records this name, so that stopping can remove the key.
+        Console.WriteLine($"TLS key: {certificate.KeyName}");
+    }
+
     foreach (var wanted in config.Listeners)
     {
         try
         {
-            var listener = RawListener.Start(config.BindAddress, wanted.Port, wanted.Name, log);
+            var listener = wanted.Tls
+                ? TlsListener.Start(config.BindAddress, wanted.Port, wanted.Name, log, certificate!)
+                : RawListener.Start(config.BindAddress, wanted.Port, wanted.Name, log);
             listeners.Add(listener);
-            Console.WriteLine($"Listening: {wanted.Name} on {listener.LocalEndPoint}");
+            Console.WriteLine($"Listening: {wanted.Name} on {listener.LocalEndPoint}{(wanted.Tls ? " (TLS)" : "")}");
         }
         catch (SocketException e)
         {
@@ -64,7 +74,8 @@ try
     await stop.Task;
     return 0;
 }
-catch (Exception e) when (e is ConfigException or IOException or UnauthorizedAccessException)
+catch (Exception e) when (e is ConfigException or IOException or UnauthorizedAccessException
+    or System.Security.Cryptography.CryptographicException)
 {
     Console.Error.WriteLine(e.Message);
     return 1;
@@ -76,6 +87,7 @@ finally
         await listener.DisposeAsync();
     }
 
+    certificate?.Dispose();
     log?.Dispose();
     output?.Flush();
 }

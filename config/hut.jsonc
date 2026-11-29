@@ -9,9 +9,12 @@
     // "test" is for checking that the server runs. "redirector" is the port the game
     // dials first (R-002: found in the binary, not yet seen on the wire). T-029 adds
     // further ports as the game is seen dialing them.
+    // "tls": true encrypts the connection with the certificate that
+    // scripts\make-certs.ps1 makes (start-server.ps1 runs it); the log then holds the
+    // decrypted bytes. The redirector connection is TLS (R-005).
     "listeners": [
       { "name": "test", "port": 42100 },
-      { "name": "redirector", "port": 42230 }
+      { "name": "redirector", "port": 42230, "tls": true }
     ]
   },
   "paths": {

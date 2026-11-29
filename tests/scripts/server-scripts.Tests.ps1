@@ -106,6 +106,43 @@ Describe 'server scripts, in order' {
     }
 }
 
+Describe 'server scripts, a TLS listener' {
+    It 'makes the certificate, answers a handshake, logs the plaintext and removes the key when stopped' {
+        $tlsPort = Get-FreePort
+        $path = Join-Path $script:work 'config\tls.jsonc'
+        [IO.File]::WriteAllText($path, '{ "server": { "listeners": [ { "name": "secure", "port": ' + $tlsPort +
+            ', "tls": true } ] }, "paths": { "local_root": "data" }, "emulator": { "redirects": [ ' +
+            '{ "host": "redirector.invalid", "address": "127.0.0.1" } ] } }')
+        $r = Invoke-Script 'start-server.ps1' $path
+        $r.Code | Should -Be 0 -Because $r.Text
+        Join-Path $script:root 'certs\server.pfx' | Should -Exist
+        $key = (Get-Content -Raw $state | ConvertFrom-Json).tlsKey
+        [Security.Cryptography.CngKey]::Exists($key) | Should -BeTrue
+
+        $client = New-Object Net.Sockets.TcpClient('127.0.0.1', $tlsPort)
+        try {
+            $tls = New-Object Net.Security.SslStream($client.GetStream(), $false,
+                [Net.Security.RemoteCertificateValidationCallback] { $true })
+            $tls.AuthenticateAsClient('redirector.invalid', $null, [Security.Authentication.SslProtocols]::Tls12, $false)
+            $bytes = [Text.Encoding]::ASCII.GetBytes('over tls')
+            $tls.Write($bytes)
+            $tls.Flush()
+        } finally {
+            $client.Close()
+        }
+        $wanted = [Convert]::ToBase64String($bytes)
+        $deadline = (Get-Date).AddSeconds(10)
+        do {
+            $found = Select-String -Path (Join-Path $script:root 'logs\protocol\*.jsonl') -SimpleMatch $wanted -Quiet
+            if (-not $found) { Start-Sleep -Milliseconds 100 }
+        } while (-not $found -and (Get-Date) -lt $deadline)
+        $found | Should -BeTrue
+
+        (Invoke-Script 'stop-server.ps1').Code | Should -Be 0
+        [Security.Cryptography.CngKey]::Exists($key) | Should -BeFalse
+    }
+}
+
 Describe 'server scripts, failures' {
     It 'never stops another program that has taken over the recorded process number' {
         New-Item -ItemType Directory -Force (Split-Path $state) | Out-Null

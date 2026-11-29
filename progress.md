@@ -896,3 +896,36 @@ Entry template:
   still marks the TLS versions as unknown for ProtoSSL and .NET together: R-005 settles
   them for the emulator's client and .NET, not for ProtoSSL.
 - Next: T-031 (local certificates and TLS on the listener).
+
+## 2026-11-28  T-031  Local certificate generation and TLS on the listener
+- Changed: `scripts\make-certs.ps1` (authority and server certificate for the redirected
+  names, into `.local\certs`); `src\Hut.Server\TlsListener.cs`; `RawListener` takes an
+  optional handshake; listeners accept `"tls": true` (the redirector now has it, also in
+  the code default); `start-server.ps1` makes missing certificates and records the
+  server's TLS key name; `stop-server.ps1` removes that key; command table in AGENTS.md;
+  `docs/protocol.md`.
+- Verified: the new tests were seen failing first. `dotnet test --filter Tls`: 7 pass
+  (handshake on TLS 1.2 and 1.3 with the client checking authority and name, plaintext
+  in the protocol log), 20 repeated runs without a failure. With `.local\certs` filled,
+  `check-repo.ps1` exit 0 and `git status` shows no certificate or key file.
+  `make-certs.ps1` twice: "already there, kept", same file hashes. With the real
+  settings, `openssl s_client` verified the chain and name on both versions and its
+  request appeared decrypted in the log. Key count under the user's `Crypto\Keys` and
+  certificate store count the same afterwards, also after ending the server by force and
+  running `stop-server.ps1`. `scripts\init.ps1`: "init: OK" before the commit.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: storing the key from its PKCS#8 form, and exporting that form straight
+  from the loaded certificate, both fail on Windows with "The requested operation is not
+  supported"; the key goes through a second object and is stored as RSAFULLPRIVATEBLOB.
+  One test failed now and then because its client hung up with data unread (reset); the
+  client now reads to the end.
+- Notes: larger than the 100-line guide (about 300 lines outside the tests), mostly the
+  certificate script and the key handling; not split. Beyond the task text, so that
+  `start.ps1` needs no extra step: `start-server.ps1` runs `make-certs.ps1`. After a
+  name is added to `emulator.redirects`, `make-certs.ps1 -Force` is needed for the
+  certificate to list it. The start script's port check logs one "TLS handshake failed"
+  record per TLS listener. A server ended without `stop.ps1` (power loss) leaves one key,
+  replaced at the next start. The game has not been run against this listener (T-033).
+  `.local\research\t030\` (the throwaway responder) is no longer needed.
+- Next: T-033 (the M2 gate, manual); T-034 to T-036 are also unblocked.

@@ -5,7 +5,8 @@
 .DESCRIPTION
   1. If the server is already running, says so and exits 0.
   2. Publishes src\Hut.Server (Release) into <Root>\server, so a running server never
-     locks the files the normal build writes.
+     locks the files the normal build writes. If a listener uses TLS, makes the
+     certificate it needs, unless it is there (scripts\make-certs.ps1).
   3. Starts it hidden, records its process number and start time in
      <Root>\state\server.json, and waits until it reports ready and every port
      accepts a connection (these check connections appear in the protocol log).
@@ -33,6 +34,7 @@ if (-not $Root) { $Root = Join-Path $repo '.local' }
 $Config = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Config)
 $Root = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Root)
 . (Join-Path $PSScriptRoot 'lib\Server.ps1')
+. (Join-Path $PSScriptRoot 'lib\EmulatorConfig.ps1')
 
 $running = Get-RunningServer $Root
 if ($running) {
@@ -50,6 +52,17 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
+# A file that cannot be read here is left for the server to report.
+$tls = $false
+try { $tls = [bool]@((Read-HutProjectConfig $Config).server.listeners | Where-Object { $_.tls -eq $true }) } catch { }
+if ($tls) {
+    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'make-certs.ps1') -Config $Config
+    if ($LASTEXITCODE -ne 0) {
+        Write-Output 'start-server: FAILED  there is no TLS certificate'
+        exit 1
+    }
+}
+
 $logFolder = Join-Path $Root 'logs\server'
 New-Item -ItemType Directory -Force $logFolder, (Join-Path $Root 'state') | Out-Null
 $log = Join-Path $logFolder ((Get-Date).ToUniversalTime().ToString('yyyyMMdd-HHmmss-fff') + 'Z.log')
@@ -62,6 +75,7 @@ $process = Start-Process -FilePath (Join-Path $binaries 'Hut.Server.exe') -Argum
 
 $ready = $false
 $listeners = @()
+$tlsKey = $null
 try {
     $state = [ordered]@{
         pid        = $process.Id
@@ -80,7 +94,8 @@ try {
 
     if ($ready) {
         foreach ($line in Get-Content -LiteralPath $log) {
-            if ($line -match '^Listening: (?<name>.+) on \[?(?<address>[^\]\s]+?)\]?:(?<port>\d+)$') {
+            if ($line -match '^TLS key: (\S+)$') { $tlsKey = $Matches[1] }
+            if ($line -match '^Listening: (?<name>.+) on \[?(?<address>[^\]\s]+?)\]?:(?<port>\d+)( \(TLS\))?$') {
                 $listeners += [ordered]@{ name = $Matches.name; address = $Matches.address; port = [int]$Matches.port }
             }
         }
@@ -90,6 +105,7 @@ try {
             try { $client.Connect($address, $listener.port) } finally { $client.Close() }
         }
         $state.listeners = $listeners
+        if ($tlsKey) { $state.tlsKey = $tlsKey }
         $state | ConvertTo-Json -Depth 3 | Out-File -LiteralPath $statePath -Encoding utf8
     }
 } catch {
@@ -102,7 +118,11 @@ if (-not $ready) {
         $process.Kill()
         $process.WaitForExit(10000) | Out-Null
     }
-    if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log | Write-Output }
+    if (Test-Path -LiteralPath $log) {
+        Get-Content -LiteralPath $log | Write-Output
+        Get-Content -LiteralPath $log | Where-Object { $_ -match '^TLS key: (\S+)$' } |
+            ForEach-Object { Remove-ServerTlsKey $Matches[1] }
+    }
     Remove-Item -LiteralPath $statePath -ErrorAction SilentlyContinue
     Write-Output "start-server: FAILED  the server did not become ready (log: $log)"
     exit 1

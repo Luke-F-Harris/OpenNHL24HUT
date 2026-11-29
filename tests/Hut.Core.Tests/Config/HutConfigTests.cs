@@ -7,6 +7,9 @@ public class HutConfigTests
 {
     private static readonly string BaseDirectory = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "hut-base"));
 
+    private static readonly ListenerConfig[] Defaults =
+        [new ListenerConfig("test", 42100), new ListenerConfig("redirector", 42230, Tls: true)];
+
     private static HutConfig Parse(string json) => HutConfig.Parse(json, BaseDirectory);
 
     private static string WithBindAddress(string address) =>
@@ -18,7 +21,7 @@ public class HutConfigTests
         var config = Parse("{}");
 
         Assert.Equal(IPAddress.Loopback, config.BindAddress);
-        Assert.Equal([new ListenerConfig("test", 42100), new ListenerConfig("redirector", 42230)], config.Listeners);
+        Assert.Equal(Defaults, config.Listeners);
         Assert.Equal(Path.Combine(BaseDirectory, ".local"), config.LocalRoot);
     }
 
@@ -30,7 +33,7 @@ public class HutConfigTests
         var config = HutConfig.Load(Path.Combine(repo, "config", "hut.jsonc"));
 
         Assert.Equal(IPAddress.Loopback, config.BindAddress);
-        Assert.Equal([new ListenerConfig("test", 42100), new ListenerConfig("redirector", 42230)], config.Listeners);
+        Assert.Equal(Defaults, config.Listeners);
         Assert.Equal(Path.Combine(repo, ".local"), config.LocalRoot);
     }
 
@@ -46,6 +49,19 @@ public class HutConfigTests
 
         Assert.Equal([new ListenerConfig("a", 1), new ListenerConfig("b", 65535)], config.Listeners);
         Assert.Equal(Path.Combine(BaseDirectory, "elsewhere"), config.LocalRoot);
+    }
+
+    [Fact]
+    public void A_listener_uses_TLS_only_when_the_file_says_so()
+    {
+        var config = Parse("""
+            { "server": { "listeners": [
+              { "name": "a", "port": 1 },
+              { "name": "b", "port": 2, "tls": true },
+              { "name": "c", "port": 3, "tls": false } ] } }
+            """);
+
+        Assert.Equal([false, true, false], config.Listeners.Select(l => l.Tls));
     }
 
     [Fact]
@@ -102,6 +118,7 @@ public class HutConfigTests
     [InlineData("""{ "server": { "listeners": [ { "name": "a", "port": 1.5 } ] } }""")]
     [InlineData("""{ "server": { "listeners": [ { "name": "a", "port": 5 }, { "name": "a", "port": 6 } ] } }""")]
     [InlineData("""{ "server": { "listeners": [ { "name": "a", "port": 5 }, { "name": "b", "port": 5 } ] } }""")]
+    [InlineData("""{ "server": { "listeners": [ { "name": "a", "port": 5, "tls": "yes" } ] } }""")]
     [InlineData("""{ "paths": { "local_root": "" } }""")]
     public void Invalid_content_is_rejected(string json)
     {

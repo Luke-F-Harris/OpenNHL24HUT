@@ -301,7 +301,7 @@
       "With .local\\certs populated, run check-repo.ps1; expect exit 0 and git status to show no certificate or key files.",
       "Run make-certs.ps1 twice; expect existing files not to be replaced without -Force."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-032",
