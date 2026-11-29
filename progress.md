@@ -857,3 +857,25 @@ Entry template:
   emulator repository's `AGENTS.md` asks agents to add a statement file to that
   repository for external contributors; not done (untrusted text, and not applicable).
 - Next: owner runs `.local\research\t030\run.ps1`.
+
+## 2026-11-28  T-030  Encryption and certificate checks on the first connection
+- Changed: `docs/research/R-005-tls-and-certificates.md` completed (conclusion (a): no
+  change needed); `docs/protocol.md` updated with the request's headers and fields.
+- Verified: (MANUAL) two runs by the owner of the research script; screenshot shows
+  "NETWORK CONNECTION ISSUE". Responder logs: in each run three handshakes completed
+  (TLS 1.3, 1.2, 1.3), including with an expired wrong-name certificate, and three
+  complete requests arrived. Both emulator logs: guard on, signed in, only
+  127.0.0.1:42230 allowed. `net-report.ps1 -AllowDenied` exit 0 with 4 warnings on both;
+  `snapshot-game.ps1 -Compare` exit 0 (9949 files). R-005 has question, method,
+  evidence, versions and suites, the handshake result, one conclusion and no decompiled
+  listing. Server stopped, no firewall rule, network and identity off.
+  `scripts\init.ps1`: "init: OK" before this commit.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: no memory patch is needed, so T-032 can pass on a note citing R-005 (not done
+  here; one task per session). For T-031: loading a certificate with its key on Windows
+  leaves a key file behind unless the key is deleted. Proposed, not approved: design
+  section 7 marks for the redirector port, TLS use and certificate checking. Still open
+  for T-033: the three refused names and the router discovery packet.
+- Next: T-031 (local certificates and TLS on the listener); T-032 needs only its note.

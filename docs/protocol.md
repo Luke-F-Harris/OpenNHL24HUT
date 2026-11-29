@@ -118,21 +118,48 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Identifiers: port 42230; secure (HTTPS) on by default. An override host can change
   both. Observed: a TLS client hello offering TLS 1.3 and 1.2, server name set to the
   redirector, sent by the emulator's TLS library.
-- Evidence: R-002 section 3; binary `0x775c250`; R-004.
-- Last updated: 2026-11-28 (T-029)
+  A server completes the handshake on TLS 1.3 and on TLS 1.2 (confirmed, R-005).
+- Evidence: R-002 section 3; binary `0x775c250`; R-004; R-005.
+- Last updated: 2026-11-28 (T-030)
 
 ### Redirector: getServerInstance request
-- Status: confirmed (method and URL, from the emulator log). Body and headers unseen.
+- Status: confirmed (headers, body and element names, as received). Meanings marked
+  inferred come from the names.
 - Direction: game to server
 - Transport: HTTPS, through DirtySDK ProtoHttp on the console `sceHttp` functions
 - Identifiers: POST `/redirector/getServerInstance`; component number 5
-- Layout: unknown. Inferred: XML body; the request names a connection profile such as
-  `standardSecure_v4`.
-- Behavior: sent at startup and again later; the game gives a connection 35 seconds, then
-  shows "NETWORK CONNECTION ISSUE" (that the message follows from this is inferred).
-- Our answer: none yet; the listener records the hello and the handshake fails.
-- Evidence: R-002 sections 2 and 3; binary `0x7763360`, `0x775ae57`, `0xa7b7640`; R-004.
-- Last updated: 2026-11-28 (T-029)
+- Headers: Host (name and port); User-Agent naming ProtoHttp 1.3, DirtySDK 16.1.1,
+  PlayStation4; Content-Type `application/xml` (sent twice); Content-Length (779 here);
+  Accept; Accept-Encoding gzip and deflate; Connection close.
+- Layout: XML, root element `serverinstancerequest`; children in the order sent:
+
+| Element | Seen | Meaning | Meaning status |
+|---|---|---|---|
+| `blazesdkversion` | `16.1.0` | Blaze library version | inferred |
+| `blazesdkbuilddate` | date and time as text | its build date | inferred |
+| `clientname` | `NHL2024` | title | inferred |
+| `clienttype` | `CLIENT_TYPE_GAMEPLAY_USER` | kind of client | inferred |
+| `clientplatform` | `ps4` | platform | inferred |
+| `clientskuid` | a number | product variant | inferred |
+| `clientversion` | `1.60_` and a number | game version and build | inferred |
+| `dirtysdkversion` | `16.1.1` | network library version | inferred |
+| `environment` | `prod` | server environment | inferred |
+| `firstpartyid` | attribute `member="2"`, child `valu` | holds the signed-in online ID (confirmed, equals `hut_online_id`); what `member` means | unknown |
+| `clientlocale` | a number | locale as four characters; the bytes spell `enUS` | inferred |
+| `name` | `nhl-2024-ps4-gen4` | service name to look up | inferred |
+| `platform` | `PS4` | platform | inferred |
+| `connectionprofile` | `standardSecure_v4` | kind of connection wanted | inferred |
+| `istrial` | `0` | trial copy or not | inferred |
+| `timezoneoffset` | a negative number | offset from UTC, probably in seconds | inferred |
+
+- Behavior: sent at startup and again later, three times in each T-030 run; all six
+  requests were identical. No authorization code is in it (confirmed). With no answer the
+  game gives a connection 35 seconds (R-004). Answered with HTTP 503, it shows "NETWORK
+  CONNECTION ISSUE" (R-005; that the message follows from the answer is inferred).
+- Our answer: none yet; the listener records the hello and the handshake fails (T-031).
+- Evidence: R-002 sections 2 and 3; binary `0x7763360`, `0x775ae57`, `0xa7b7640`; R-004;
+  R-005.
+- Last updated: 2026-11-28 (T-030)
 
 ### Redirector response
 - Status: unknown
@@ -141,15 +168,17 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 ## 4. Transport security (ProtoSSL)
 
 ### Certificate verification
-- Status: unknown. Inferred: where the game's own TLS code is used, it verifies the
-  server certificate against authorities built into the game.
+- Status: confirmed for the redirector: no check takes effect in our emulator build.
+  Unknown for any connection made by the game's own TLS code; inferred that it verifies
+  against authorities built into the game.
 - Behavior: not all traffic uses it. DirtySDK's ProtoHttp runs on the console
   `sceHttp`/`sceHttps` functions (confirmed in code), and there the emulator turns
   certificate checking off once the game has loaded its own authorities (confirmed in
-  emulator source; the loading call was seen in the T-013 log). Inferred: this covers
-  the redirector request; the gRPC services use ProtoSSL.
-- Evidence: `docs/design.md` E8; R-002 sections 2, 4 and 5. To be established in T-030.
-- Last updated: 2026-11-28 (T-020)
+  emulator source). This covers the redirector request: a certificate with an unknown
+  authority, and an expired one with a wrong name, were accepted (confirmed, R-005).
+  Inferred: the gRPC services use ProtoSSL.
+- Evidence: `docs/design.md` E8; R-002 sections 2, 4 and 5; R-005.
+- Last updated: 2026-11-28 (T-030)
 
 ## 5. Blaze framing and encoding
 

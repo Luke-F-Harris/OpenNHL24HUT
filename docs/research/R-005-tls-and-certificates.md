@@ -80,10 +80,76 @@ the same before and after (106). Windows keeps a temporary key file for a certif
 use; the responder deletes both when it stops (key folder count unchanged).
 
 ### Handshake with the game
-Pending: MANUAL run.
+MANUAL, two runs by the owner of `.local\research\t030\run.ps1` (it starts the server
+without port 42230, runs the responder, then `run-game.ps1 -Network -Identity` and
+`stop.ps1`). On screen (owner's screenshot): "NETWORK CONNECTION ISSUE", as in T-029.
+
+| | First run | Second run |
+|---|---|---|
+| Responder log, in `.local\research\t030\runs\` | `20261129-025400Z` | `20261129-025819Z` |
+| Emulator log, in `.local\logs\emulator\` | `20261129-025416-037Z.log` | `20261129-025833-817Z.log` |
+
+Each run made three connections, with the same results in both:
+
+| Connection | Certificate presented | Handshake | Negotiated | Request received |
+|---|---|---|---|---|
+| 1 | A: right name, our own authority | completed | TLS 1.3, `1302` | 1068 bytes, complete |
+| 2 | B: self-signed, wrong name, expired | completed | TLS 1.2, `c030` | the same |
+| 3 | A | completed | TLS 1.3, `1302` | the same |
+
+- The server name received was `spring18.gosredirector.ea.com` each time.
+- No alert (TLS's refusal message, with a reason code) interrupted a handshake. The only
+  closing records followed our answer, and the responder read them as an ordinary close.
+- After each request the responder answered HTTP 503 with an empty body.
+- Both emulator logs: guard on, signed in, three `[HutNet] connect` lines to
+  127.0.0.1:42230 allowed, no "SSL connection failed", no `Critical` line.
+- Checked again on both kept logs: `net-report.ps1 -AllowDenied` exit 0 with the same
+  4 warnings as T-029. `snapshot-game.ps1 -Compare`: unchanged (9949 files). Afterwards
+  the server was stopped, no firewall rule was applied, network and identity were off,
+  and no temporary key file was left.
+
+### The request
+All six were byte-for-byte the same: `POST /redirector/getServerInstance` over HTTP/1.1,
+sent by DirtySDK's ProtoHttp (its User-Agent says so), asking for the connection to be
+closed afterwards, with a 779-byte XML body. The root element is
+`serverinstancerequest`. Its fields identify the client (title, platform, versions,
+SKU), its locale and time zone offset, the signed-in online ID, the environment
+(`prod`), a service name and a connection profile (`standardSecure_v4`). The
+authorization code is not in it. Headers and fields are listed in `docs/protocol.md`,
+section 3.
 
 ## Conclusion
+- The redirector connection uses TLS: confirmed.
+- Offered: TLS 1.3 and 1.2 with the 45 suites above: confirmed. A .NET server completes
+  both versions: confirmed.
+- Certificate verification: none takes effect on this connection in our emulator build.
+  A certificate from an unknown authority and an expired one with a wrong name were both
+  accepted: confirmed. The reason is that the game loads its own authorities and the
+  emulator then switches checking off: confirmed from source and log.
+- What the game means to check against: the authorities it passes to
+  `sceHttpsLoadCert`. Their contents were not examined: unknown.
+- **(a) No change needed.** No memory patch and no emulator change: the local server only
+  has to speak TLS with a certificate.
 
 ## Consequences
+- U6: for the redirector, redirection in the emulator alone is enough. Confirmed for
+  this connection only.
+- T-032: not needed (its entry passes on a note in `progress.md` citing this finding).
+- T-031: TLS 1.2 and 1.3 both work, so .NET's defaults will do. The game does not check
+  the certificate; the local authority T-031 specifies is still what a stricter client
+  would need. On Windows, a certificate loaded with its key leaves a key file under the
+  user's `AppData\Roaming\Microsoft\Crypto\Keys` unless the program deletes the key.
+- This rests on emulator behavior: if a later emulator version really loads the game's
+  authorities, our certificate will be refused and this question reopens.
+  `emulator\PIN` fixes the version.
+- The game would accept any server that receives this traffic. The redirect to
+  127.0.0.1, the loopback guard and the firewall keep it on this PC.
+- `docs/protocol.md` updated.
+- Design section 7: propose marking the redirector's port and TLS use confirmed (as in
+  R-004), and certificate checking on it as not enforced.
 
 ## Not done
+- The game's own TLS code (ProtoSSL) and its built-in authorities were not located in
+  the binary: the method examines them only for connections off the console HTTP path,
+  and none was seen. How later connections (Blaze, gRPC services) are secured: unknown.
+- What the game does with a valid redirector response: no response format is known.

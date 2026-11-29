@@ -289,7 +289,7 @@
       "It concludes exactly one of: (a) no change needed; (b) a memory patch with its 1.60 address, bytes before and after, and reasoning; (c) not solved within the time box, with what was tried.",
       "It contains no decompiled listings beyond the short byte patterns needed to locate a patch."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-031",
