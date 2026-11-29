@@ -143,7 +143,8 @@ T-024 (firewall rule) and T-025 (network report) all have `passes: true`. T-026 
 first run with networking on. shadNet stays disabled always. After every run of the
 game with networking on: `scripts\net-report.ps1` and `scripts\snapshot-game.ps1
 -Compare`. A non-loopback attempt, even a refused one, is a failure to investigate
-before anything else.
+before anything else. The one exception is the refused router search that
+`net-report.ps1` shows as KNOWN (REQ-111, amended 2026-11-28).
 
 ## Definition of done
 

@@ -104,6 +104,47 @@ Describe 'net-report.ps1' {
         $r.Code | Should -Be 1 -Because $r.Text
     }
 
+    # REQ-111 as amended: the game's router search, refused, is the one accepted attempt.
+    It 'passes the refused router discovery packet and still shows it' {
+        $line = 'connect addr=239.255.255.250 port=1900 proto=udp action=DENY'
+        foreach ($allow in $false, $true) {
+            $r = Invoke-Report ($clean + $line) -AllowDenied:$allow
+            $r.Code | Should -Be 0 -Because $r.Text
+            $r.Text | Should -MatchExactly '(?m)^KNOWN\s+.*239\.255\.255\.250 port 1900 \(udp\)'
+            $r.Text | Should -Not -MatchExactly '(?m)^(WARN|FAIL)\s'
+            $r.Text | Should -Match 'net-report: OK'
+        }
+    }
+
+    It 'still fails for another attempt beside the accepted one: <line>' -ForEach @(
+        @{ line = 'connect addr=239.255.255.250 port=1901 proto=udp action=DENY' }
+        @{ line = 'connect addr=239.255.255.250 port=1900 proto=tcp action=DENY' }
+        @{ line = 'connect addr=239.255.255.251 port=1900 proto=udp action=DENY' }
+        @{ line = 'connect addr=203.0.113.5 port=1900 proto=udp action=DENY' }
+    ) {
+        $r = Invoke-Report ($clean + 'connect addr=239.255.255.250 port=1900 proto=udp action=DENY' + $line)
+        $r.Code | Should -Be 1 -Because $r.Text
+    }
+
+    It 'always fails when the router discovery packet was allowed out' {
+        $r = Invoke-Report ($clean + 'connect addr=239.255.255.250 port=1900 proto=udp action=ALLOW') -AllowDenied
+        $r.Code | Should -Be 1 -Because $r.Text
+    }
+
+    It 'passes the names the project settings list as unreachable, through the emulator settings' {
+        $repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+        . (Join-Path $repo 'scripts\lib\EmulatorConfig.ps1')
+        $emulator = Join-Path $work 'emulator.json'
+        Set-Content -LiteralPath $emulator '{}'
+        Set-HutEmulatorNetwork $emulator -On -Redirects @(Read-HutRedirects (Join-Path $repo 'config\hut.jsonc'))
+        $names = 'collector.errors.ea.com', 'gcs.ea.com', 'freeform-river.data.ea.com'
+        Invoke-Report ($names | ForEach-Object { "resolve host=$_ result=FAIL" }) | Out-Null
+        $out = & powershell -NoProfile -ExecutionPolicy Bypass -File $report -Log $log -Config $emulator
+        $LASTEXITCODE | Should -Be 0 -Because ($out -join "`n")
+        $table = @(Read-HutRedirects (Join-Path $repo 'config\hut.jsonc'))
+        foreach ($name in $names) { ($table | Where-Object { $_.host -eq $name }).address | Should -BeExactly '' }
+    }
+
     It 'says "no data" with its own exit code for a log without [HutNet] lines' {
         $r = Invoke-Report @()
         $r.Code | Should -Be 3

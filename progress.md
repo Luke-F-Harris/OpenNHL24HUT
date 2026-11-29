@@ -929,3 +929,23 @@ Entry template:
   replaced at the next start. The game has not been run against this listener (T-033).
   `.local\research\t030\` (the throwaway responder) is no longer needed.
 - Next: T-033 (the M2 gate, manual); T-034 to T-036 are also unblocked.
+
+## 2026-11-28  T-041  Strict network report: expected refusals
+- Changed: new task, added with the owner's approval. `config\hut.jsonc` lists
+  `collector.errors.ea.com`, `gcs.ea.com` and `freeform-river.data.ea.com` with an empty
+  address; `net-report.ps1` shows the refused router search (UDP 239.255.255.250:1900)
+  as KNOWN instead of failing. Amended to match: REQ-111, design 3.2 and 7, `tasks.md`,
+  the safety paragraph of AGENTS.md.
+- Verified: two new tests were seen failing first; 28 net-report tests pass, including:
+  another port, protocol or address still fails, and the same packet allowed out fails
+  even with -AllowDenied; the three names pass strict mode through settings written from
+  `config\hut.jsonc`. Strict `net-report.ps1` on both kept T-030 logs, with a copy of
+  the emulator settings given the new list: exit 0, one KNOWN line.
+  `scripts\init.ps1`: "init: OK".
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: the exception is written into the script, not a setting. Any other EA name the
+  game looks up later still fails strict mode. The emulator settings get the new list at
+  the next networked run.
+- Next: T-033 (the M2 gate, manual).

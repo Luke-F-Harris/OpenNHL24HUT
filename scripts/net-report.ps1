@@ -9,7 +9,8 @@
 
   A problem is a destination that is not loopback, a refused destination, or a name that
   is not in the emulator's redirect table (hut_redirects in its settings) and did not
-  resolve. -AllowDenied turns these into warnings, for exploration runs. Some problems
+  resolve. One refused destination is accepted and shown as KNOWN: the game's router
+  search, UDP to 239.255.255.250 port 1900 (REQ-111, amended). -AllowDenied turns these into warnings, for exploration runs. Some problems
   stay failures even then, because something left this PC or the report cannot tell: an
   allowed destination that is not loopback, an unlisted name or a reverse lookup that got
   an outside answer, and a [HutNet] line the report does not understand.
@@ -91,6 +92,7 @@ $lookups = New-Object Collections.Generic.List[object]
 $connections = New-Object Collections.Generic.List[object]
 $failures = New-Object Collections.Generic.List[string]
 $warnings = New-Object Collections.Generic.List[string]
+$known = New-Object Collections.Generic.List[string]
 function Add-Problem([string]$Text, [switch]$Always) {
     # Not "$list = if ...": that would copy the list instead of naming it.
     $list = $failures
@@ -131,6 +133,11 @@ foreach ($match in $found) {
         $local = Test-Loopback $to.Address
         if ($to.Action -ceq 'ALLOW') {
             if (-not $local) { Add-Problem "connection to $where was ALLOWED and is not this PC" -Always }
+        } elseif ($to.Address -ceq '239.255.255.250' -and $to.Port -ceq '1900' -and $to.Protocol -ceq 'udp') {
+            # The owner accepted exactly this refused attempt (2026-11-28). Not a setting,
+            # so that no configuration can widen it.
+            $note = "connection to $where was refused: the game's router search, accepted"
+            if (-not $known.Contains($note)) { $known.Add($note) }
         } elseif ($local) {
             Add-Problem "connection to $where was refused although it is this PC"
         } else {
@@ -161,6 +168,7 @@ if ($connections.Count) {
 }
 
 Write-Output ''
+foreach ($note in $known) { Write-Output "KNOWN $note" }
 foreach ($warning in $warnings) { Write-Output "WARN  $warning" }
 foreach ($failure in $failures) { Write-Output "FAIL  $failure" }
 if ($failures.Count) {

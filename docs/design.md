@@ -198,7 +198,9 @@ TLS:
 Verification of isolation (REQ-111): after each session, `scripts\net-report.ps1`
 reads the emulator connection log and lists every destination; any non-loopback
 attempt is a failure even though it was refused, and names a host to add to the
-redirect table.
+redirect table (with an empty address if it should stay unreachable). The one accepted
+attempt is the refused router search to 239.255.255.250 port 1900 (REQ-111, amended
+2026-11-28).
 
 ### 3.3 Sign-in and authentication stubs (D4)
 
@@ -539,7 +541,7 @@ Scripts (PowerShell):
 | `stop.ps1` | Stops the server, removes the firewall rules and anything else recorded, verifies removal. Safe to run at any time, including after a crash. |
 | `play.ps1` | The desktop shortcut's target: `start.ps1`, the game, then `stop.ps1 -KeepFirewall`. `create-shortcut.ps1` makes the shortcut. |
 | `status.ps1` | Lists what is running and which system settings are currently applied. |
-| `net-report.ps1` | Lists every destination the game attempted in the last session; fails on any non-loopback one. |
+| `net-report.ps1` | Lists every destination the game attempted in the last session; fails on any non-loopback one, except the refused router search (REQ-111). |
 
 Every system change `start.ps1` makes is written to `.local\state\applied.json` before
 it is made, so `stop.ps1` can undo it even after a crash (REQ-141).

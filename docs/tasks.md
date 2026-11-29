@@ -290,6 +290,7 @@ the game files, so it starts as early as M1 allows and feeds M3 to M5.
 | T-037 | build (manual) | Desktop launcher and shortcut (added 2026-11-28, owner approved) | 141 | T-013, T-024 |
 | T-038 | build (emulator) | Connection log survives the release log filter (added 2026-11-28, owner approved; before T-026) | 111, 120 | T-021 |
 | T-039 | build (emulator) | Local IP address without the outside probe (added 2026-11-28, owner approved; before T-029) | 111 | T-023 |
+| T-041 | build | Strict network report: expected refusals (added 2026-11-28, owner approved; before T-033) | 111 | T-025 |
 
 Rules for all spikes that read the game binary or data: read-only access; notes in
 `docs/research/` describe what was found in our own words (names, offsets, field
@@ -569,6 +570,16 @@ Added 2026-11-28, owner approved.
   connecting to 1.1.1.1:80, which the guard refuses and the strict report flags.
 - Verify: see `feature_list.json`.
 
+### T-041 Build: strict network report, expected refusals
+Added 2026-11-28, owner approved.
+- Files: `config/hut.jsonc`, `scripts/net-report.ps1`, tests.
+- Do: list `collector.errors.ea.com`, `gcs.ea.com` and `freeform-river.data.ea.com` in
+  `emulator.redirects` with an empty address, so they stay unreachable and their failed
+  lookups are expected. In strict mode, `net-report.ps1` accepts exactly one refused
+  destination, the game's router search (UDP, 239.255.255.250, port 1900), and shows it.
+  REQ-111 and design 3.2 are amended to match.
+- Verify: see `feature_list.json`.
+
 ## 5. Later milestones (outlines only)
 
 Tasks are written after the preceding gate, with owner approval.
@@ -678,7 +689,7 @@ requirement is first addressed in that milestone, whose tasks are not yet writte
 | 102 Database backup and reset | MUST | D11, D12 | | M4 |
 | 103 Robust server | MUST | D5, D15 | T-007 | M3 |
 | 110 Loopback only | MUST | D3 | T-005, T-007 | |
-| 111 No external game traffic | MUST | D2, D3 | T-021, T-023, T-024, T-025, T-026, T-033 | every manual run |
+| 111 No external game traffic | MUST | D2, D3 | T-021, T-023, T-024, T-025, T-026, T-033, T-039, T-041 | every manual run |
 | 112 Clean repository | MUST | D17 | T-001, T-003, T-011, T-031 | |
 | 113 Untrusted data | MUST | Design section 1 note | | AGENTS.md (Phase 4) |
 | 114 No real money | MUST | D3, D6 | | M5 |

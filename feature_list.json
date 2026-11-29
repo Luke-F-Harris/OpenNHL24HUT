@@ -399,5 +399,17 @@
       "build-emulator.ps1 exits 0 and emulator\\PIN is updated to a commit that exists on origin."
     ],
     "passes": true
+  },
+  {
+    "id": "T-041",
+    "milestone": "M2",
+    "description": "The three EA names the game looks up beside the redirector are listed as unreachable in the project settings, and the strict network report accepts exactly the refused router search (UDP to 239.255.255.250 port 1900).",
+    "req_ids": ["REQ-111"],
+    "verification_steps": [
+      "Run the net-report script tests; expect: the refused router search passes strict mode and is shown; another port, protocol or address still fails; the same packet allowed out fails even with -AllowDenied.",
+      "A script test passes the redirect list of config\\hut.jsonc through the emulator settings into a strict report of failed lookups of the three names; expect exit 0.",
+      "Run net-report.ps1 in strict mode on a kept signed-in run log (T-030) with emulator settings written from config\\hut.jsonc; expect exit 0."
+    ],
+    "passes": true
   }
 ]

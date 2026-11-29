@@ -26,12 +26,17 @@
     // REQ-002, ADR-0004: host names the emulator answers itself on a networked run
     // (scripts\run-game.ps1 -Network). "host" is a name, or * followed by the end of
     // one; "address" is 127.x.x.x, or "" to make the lookup fail. Names not listed fail.
-    // These are the four redirector names of R-002.
+    // The first four are the redirector names of R-002. The last three are other EA
+    // names the game looks up (R-003, R-004): deliberately unreachable. Listing them
+    // tells scripts\net-report.ps1 that their failure is expected.
     "redirects": [
       { "host": "spring18.gosredirector.ea.com", "address": "127.0.0.1" },
       { "host": "spring18.gosredirector.sdev.ea.com", "address": "127.0.0.1" },
       { "host": "spring18.gosredirector.stest.ea.com", "address": "127.0.0.1" },
-      { "host": "spring18.gosredirector.scert.ea.com", "address": "127.0.0.1" }
+      { "host": "spring18.gosredirector.scert.ea.com", "address": "127.0.0.1" },
+      { "host": "collector.errors.ea.com", "address": "" },
+      { "host": "gcs.ea.com", "address": "" },
+      { "host": "freeform-river.data.ea.com", "address": "" }
     ]
   }
 }

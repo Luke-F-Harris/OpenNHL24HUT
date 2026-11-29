@@ -344,7 +344,9 @@ that it feels like the original mode.
   non-loopback address, using at least two independent layers (for example emulator-level
   redirection plus a firewall rule).
 - WHEN a session ends, THE SYSTEM SHALL provide a report of every destination the game
-  attempted, and any non-loopback attempt SHALL be flagged as a failure.
+  attempted, and any non-loopback attempt SHALL be flagged as a failure. One exception
+  (amended 2026-11-28, owner approved): a refused UDP send to 239.255.255.250 port 1900,
+  the game's search for a router, is listed but not flagged. Allowed out, it is a failure.
 - WHEN project tools or tests run, THE SYSTEM SHALL NOT contact EA or PSN hosts.
 
 **REQ-112 (MUST): Clean repository.**
