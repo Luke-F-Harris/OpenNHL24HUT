@@ -339,7 +339,7 @@
       "It concludes yes, partly or no. If yes or partly: the table layout is described in our own words and three example types are listed field by field. If no: the evidence and the next-best method are stated.",
       "Any extraction tool and its output are under .local\\research and not tracked by git; check-repo.ps1 exits 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-035",

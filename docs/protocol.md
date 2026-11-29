@@ -131,7 +131,11 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Headers: Host (name and port); User-Agent naming ProtoHttp 1.3, DirtySDK 16.1.1,
   PlayStation4; Content-Type `application/xml` (sent twice); Content-Length (779 here);
   Accept; Accept-Encoding gzip and deflate; Connection close.
-- Layout: XML, root element `serverinstancerequest`; children in the order sent:
+- Layout: XML, root element `serverinstancerequest`; children in the order sent. The
+  names, types and tags of all 16 are described in the binary as
+  `Blaze::Redirector::ServerInstanceRequest` and match what was sent (confirmed, R-007;
+  field table there). Element names are the field names in lower case. A choice field is
+  written with `member="<index>"` and a child `valu`.
 
 | Element | Seen | Meaning | Meaning status |
 |---|---|---|---|
@@ -144,7 +148,7 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 | `clientversion` | `1.60_` and a number | game version and build | inferred |
 | `dirtysdkversion` | `16.1.1` | network library version | inferred |
 | `environment` | `prod` | server environment | inferred |
-| `firstpartyid` | attribute `member="2"`, child `valu` | holds the signed-in online ID (confirmed, equals `hut_online_id`); what `member` means | unknown |
+| `firstpartyid` | attribute `member="2"`, child `valu` | choice entry 2, `persona`: the signed-in online ID (equals `hut_online_id`) | confirmed (R-007) |
 | `clientlocale` | a number | locale as four characters; the bytes spell `enUS` | inferred |
 | `name` | `nhl-2024-ps4-gen4` | service name to look up | inferred |
 | `platform` | `PS4` | platform | inferred |
@@ -165,8 +169,15 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Last updated: 2026-11-28 (T-033)
 
 ### Redirector response
-- Status: unknown
-- Last updated: 2026-11-27 (planning)
+- Status: unknown (what the game accepts). Inferred: the type
+  `Blaze::Redirector::ServerInstanceInfo`, written as XML like the request.
+- Direction: server to game
+- Layout: field names, tags and types of that type are confirmed from the binary (R-007):
+  `address` (choice; entry 0 `ipAddress` with `hostname`, `ip`, `port`),
+  `addressRemaps`, `certificateList`, `messages`, `nameRemaps`, `secure`,
+  `trialServiceName`, `defaultDnsAddress`.
+- Evidence: R-007.
+- Last updated: 2026-11-29 (T-034)
 
 ## 4. Transport security (ProtoSSL)
 
@@ -188,9 +199,23 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 ### Frame header
 - Status: unknown
 ### TDF encoding variant
-- Status: unknown. Older variants are publicly documented; applicability not checked.
+- Status: unknown (how values are written as bytes). Older variants are publicly
+  documented; applicability not checked.
+### Message type descriptions
+- Status: confirmed (R-007). The binary gives each message's fields (four-character tag,
+  name, type, order, text size limits) and each enumeration's values. Layouts are read
+  with the local tool of R-007.
+- Not given: which type a command takes and returns (inferred from the names).
+- Last updated: 2026-11-29 (T-034)
 ### Component and command numbers
-- Status: unknown. T-034 investigates whether tables can be read from the binary.
+- Status: confirmed (names and numbers in the binary; not yet seen on a connection,
+  except the redirector path). Redirector 5, Authentication 1, Util 9, GameManager 4,
+  CardHouse 2148, HutGameModes 2188; 35 components and 573 commands in all.
+- Examples: Redirector 1 `getServerInstance`, 17 `getServerInstanceHttp` (the HTTP path
+  `redirector/getServerInstance` is recorded under 17); Authentication 10 `login`;
+  Util 7 `preAuth`, 8 `postAuth`; CardHouse 4000 to 4005, the Squad Battles commands.
+- Evidence: R-007.
+- Last updated: 2026-11-29 (T-034)
 
 ## 6. Blaze login and session
 

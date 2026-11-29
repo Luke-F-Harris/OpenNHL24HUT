@@ -981,3 +981,24 @@ Entry template:
 - Notes: gate outcome **continue**, decided by the owner. M3 tasks are not yet written;
   they need the owner's approval. T-034 to T-036 remain in M2.
 - Next: T-034 (can message layouts be recovered from the binary?).
+
+## 2026-11-29  T-034  Message layouts can be read from the binary
+- Changed: `docs/research/R-007-type-metadata.md` (conclusion: yes);
+  `docs/protocol.md` (redirector request and reply, message descriptions, component and
+  command numbers). Untracked, under `.local\research\t034\`: `find.py`, `extract.py`,
+  `compare.py` and their output.
+- Verified: R-007 has question, method, evidence and conclusion, the table layouts in
+  our own words and three example types field by field. The extracted redirector request
+  matches the T-030 message: 16 names, same order (`compare.py`). Survey: 1427 of 1473
+  message descriptions complete; 35 components, 573 commands. Game read only, not run.
+  Tool and output untracked; `check-repo.ps1` exit 0; `scripts\init.ps1`: "init: OK".
+- Result: passes=true
+- Blockers: none.
+- Dead ends: looking for ready-made tables in the file: the descriptions are built by
+  start-up code, which the tool therefore follows.
+- Notes: not recovered: which types a command uses (names suggest it) and the byte
+  encoding on the Blaze connection. Proposed, not approved: design mark for U2. M3 tasks
+  still to be written for the owner's approval. `extract.py` was written for a spike and
+  has no tests; make it a tested tool (`hut-extract` or similar) only if later work
+  needs it repeatedly.
+- Next: T-035 (HUT transport and the Squad Battles flow).
