@@ -4,7 +4,8 @@
   run at any time, also after a crash.
 
 .DESCRIPTION
-  1. Stops the server (scripts\stop-server.ps1).
+  1. Stops the server (scripts\stop-server.ps1) and switches the emulator's network off if
+     a networked run left it on.
   2. If anything is applied: refuses to remove the block while the game is still
      running; otherwise removes the project's firewall rules (Windows asks for
      administrator permission for this step alone), checks they are gone and deletes
@@ -35,10 +36,19 @@ $Root = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath(
 if (-not $FirewallScript) { $FirewallScript = Join-Path $PSScriptRoot 'lib\Firewall.ps1' }
 . (Join-Path $PSScriptRoot 'lib\FirewallSpec.ps1')
 . (Join-Path $PSScriptRoot 'lib\Applied.ps1')
+. (Join-Path $PSScriptRoot 'lib\EmulatorConfig.ps1')
 . $FirewallScript
 
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'stop-server.ps1') -Root $Root
 $serverStopped = $LASTEXITCODE -eq 0
+
+# Also with -KeepFirewall: a networked run that was cut short leaves the network on.
+try {
+    Disable-HutLeftoverNetwork (Join-Path $Root 'emu\user\config.json') | ForEach-Object { Write-Output "stop: $_" }
+} catch {
+    Write-Output "stop: FAILED  the emulator settings could not be changed ($($_.Exception.Message))"
+    exit 1
+}
 
 if ($KeepFirewall) {
     if (-not $serverStopped) {

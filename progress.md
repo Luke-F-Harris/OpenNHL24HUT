@@ -641,3 +641,18 @@ Entry template:
 - Notes: no `[HutNet]` line has yet been seen from the running game; T-026 will be the
   first. The emulator's diagnostic log will count these lines as warnings.
 - Next: T-026.
+
+## 2026-11-28  T-026  Preparation (not yet run)
+- Changed: `run-game.ps1 -Network` (new `scripts/lib/EmulatorConfig.ps1`); `start.ps1`
+  and `stop.ps1` switch a left-over network setting off; tests in
+  `tests/scripts/run-game.Tests.ps1`; R-003 with question and method.
+- Verified: script tests 107 passed (the new ones were seen failing first; one was then
+  corrected, since an old-style shadNet "on" setting is refused, not switched off). The
+  settings change, tried on a copy of the real config, altered only `hut_local_mode`
+  after on and off. The game has not been run with networking on.
+- Result: passes=false. Waiting for the owner's manual run.
+- Blockers: the manual run.
+- Notes: `run-game.ps1 -Network` refuses without both firewall rules. If the game looks
+  up no name, the log has no `[HutNet] resolve` line and the T-026 verification step
+  asking for one cannot be met; that would be a finding to raise, not to work around.
+- Next: owner runs T-026.

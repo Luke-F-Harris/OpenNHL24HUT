@@ -80,7 +80,8 @@ With the switch on, the loopback guard (T-023) also applies:
   refused the same way.
 - shadNet and UPnP are off, whatever their own settings say.
 
-The switch is off in a new `user\config.json`, and `build-emulator.ps1` does not set it.
+The switch is off in a new `user\config.json`, and `build-emulator.ps1` does not set it;
+`scripts\run-game.ps1 -Network` switches it on.
 The guard does not filter connections that come in from another machine to a socket the
 game is listening on.
 

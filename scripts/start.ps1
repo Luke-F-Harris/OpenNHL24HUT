@@ -4,6 +4,7 @@
   and starts the server. Undone by scripts\stop.ps1. Safe to run again.
 
 .DESCRIPTION
+  First switches the emulator's network off if a networked run left it on.
   1. Copies the emulator's saves and settings (user\home, config.json, users.json) to
      <Root>\backups\<time>. Stops here if that fails (REQ-101).
   2. Unless they are already in place: records two firewall rules in
@@ -40,9 +41,11 @@ $EmulatorDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFrom
 if (-not $FirewallScript) { $FirewallScript = Join-Path $PSScriptRoot 'lib\Firewall.ps1' }
 . (Join-Path $PSScriptRoot 'lib\FirewallSpec.ps1')
 . (Join-Path $PSScriptRoot 'lib\Applied.ps1')
+. (Join-Path $PSScriptRoot 'lib\EmulatorConfig.ps1')
 . $FirewallScript
 
 try {
+    Disable-HutLeftoverNetwork (Join-Path $EmulatorDir 'user\config.json') | ForEach-Object { Write-Output "start: $_" }
     $program = Join-Path $EmulatorDir 'nhl24.exe'
     if (-not (Test-Path -LiteralPath $program)) { throw "no emulator at $program; run scripts\build-emulator.ps1" }
     $off = @(Get-HutDisabledFirewallProfiles)
