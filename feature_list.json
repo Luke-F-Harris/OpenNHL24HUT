@@ -376,6 +376,6 @@
       "MANUAL: run create-shortcut.ps1, double-click the desktop shortcut and accept at most one permission prompt; the game opens; quit it; status.ps1 shows the server stopped and both rules applied.",
       "MANUAL: double-click the shortcut again; no permission prompt appears and the game opens."
     ],
-    "passes": false
+    "passes": true
   }
 ]

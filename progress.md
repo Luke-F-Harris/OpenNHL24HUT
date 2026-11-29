@@ -578,3 +578,21 @@ Entry template:
 - Result: a double-click launcher that leaves the firewall rules in place between
   sessions; `stop.ps1` run by hand still removes them.
 - Next: T-037, ahead of T-025 (owner's choice).
+
+## 2026-11-28  T-037  Desktop launcher and shortcut
+- Changed: added `scripts/play.ps1`, `scripts/create-shortcut.ps1` and
+  `tests/scripts/play.Tests.ps1`; `stop.ps1` takes `-KeepFirewall`; two rows in the
+  AGENTS.md command table.
+- Verified: (1) script tests 70 passed, 7 of them new and seen failing first. (2) and
+  (3) MANUAL: the shortcut was created with `create-shortcut.ps1`; asked to double-click
+  it twice (one permission prompt, then none), the owner reported "It works great". On
+  the PC afterwards: two new backups and server logs (00:05 and 00:06 UTC), server
+  stopped, both rules applied, game not running, `snapshot-game.ps1 -Compare` exit 0;
+  the emulator log shows app version 01.60, networking off and no `Critical`.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: the shortcut is `OpenNHL24 HUT.lnk` on the owner's desktop. `play.ps1` does
+  not use networking; T-026 records the condition for adding it. `hut_local_mode` is
+  still off in `.local\emu`.
+- Next: T-025 (network report script).
