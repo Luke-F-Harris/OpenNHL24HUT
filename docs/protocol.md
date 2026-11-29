@@ -157,9 +157,11 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 | `timezoneoffset` | a negative number | offset from UTC, probably in seconds | inferred |
 
 - Behavior: sent at startup and again later, three times in each T-030 run; all six
-  requests were identical. No authorization code is in it (confirmed). With no answer the
-  game gives a connection 35 seconds (R-004). Answered with HTTP 503, it shows "NETWORK
-  CONNECTION ISSUE" (R-005; that the message follows from the answer is inferred).
+  requests were identical. No authorization code is in it (confirmed). In our emulator
+  build the game gives the request up at once and shows "NETWORK CONNECTION ISSUE",
+  before any answer exists (confirmed, R-013). Corrected 2026-11-29: the 35 seconds a
+  connection stayed open (R-004) was the emulator's own timeout, and the message did not
+  follow from the HTTP 503 of R-005, which the game never read.
 - Our answer: since T-031 the listener completes the TLS handshake (TLS 1.2 or 1.3,
   certificate from `scripts\make-certs.ps1`) and records the decrypted request. Since
   T-044 it replies (see "Redirector response"); any other request is recorded and gets
@@ -170,7 +172,7 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Last updated: 2026-11-29 (T-044)
 
 ### Redirector response
-- Status: confirmed (what the code reads); not yet sent to the running game.
+- Status: confirmed (what the code reads); sent, but not yet read by the running game.
 - Direction: server to game
 - Transport: HTTPS reply on the redirector connection
 - Identifiers: status 200 group; `Content-Type` `application/xml` or `text/xml`. Any
@@ -195,7 +197,8 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `Content-Length`, `Connection: close`, and an XML body with `address member="0"`
   (`ip` 2130706433, `port` of the `blaze` listener, 42127 by default) and `secure` 0
   (setting `server.redirector.secure`); no `hostname`, no `certificatelist`. Whether the
-  game accepts it is T-045's question.
+  game accepts it is still unknown: in the T-045 runs it never read the reply, because
+  the emulator answers its early status request with the wrong code (R-013).
 - Evidence: R-011; `RedirectorTests`; binary `0x77618d0`, `0x7c69800`, `0x775b9d0`, `0x7759d50`.
 - Last updated: 2026-11-29 (T-044)
 
@@ -224,7 +227,7 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   name part) and requires a signature by a trusted authority; a self-signed authority
   sent in `certificateList` is added to that list.
 - Our answer: `secure` off (R-011; sent since T-044). The `blaze` listener only
-  records what arrives; T-045.
+  records what arrives; no connection from the game has reached it yet (R-013).
 - Evidence: R-011 sections 3 to 5; binary `0x1323b40`, `0x1330810`, `0x13327f0`,
   `0x1335a00`.
 - Last updated: 2026-11-29 (T-044)

@@ -1212,3 +1212,25 @@ Entry template:
 - Notes: the owner approved uploading the five commits up to `974bebd`, and asked the
   agent to carry out T-045's manual run with the `game-test` skill, to count for it.
 - Next: T-045.
+
+## 2026-11-29  T-045  The game never reads our reply: an emulator bug in web requests
+- Changed: `docs/research/R-013-first-blaze-connection.md`; `docs/protocol.md` sections
+  3 and 4 (including corrections to what R-004 and R-005 suggested);
+  `feature_list.json` (passes). Untracked, under `.local\research\t045\`: `plt.py` and
+  working output.
+- Verified: MANUAL step carried out by the agent with the `game-test` skill, as the
+  owner asked. Run 1: "NETWORK CONNECTION ISSUE" after the title screen and again on
+  Hockey Ultimate Team; three redirector requests answered, no Blaze connection. Run 2
+  with detailed web logging showed the game deleting the request before the reply
+  arrived. After both runs the network report (strict) and `snapshot-game.ps1 -Compare`
+  exit 0. `check-repo.ps1` exit 0; `scripts\init.ps1`: "init: OK". Server stopped;
+  firewall rules kept (owner allowed). Emulator log filter restored.
+- Result: passes=true (the finding is negative).
+- Blockers: T-050's use with the game and T-052 need the emulator fix first.
+- Dead ends: none.
+- Notes: proposed, needs approval: a new emulator task (R-013 "Consequences"), including
+  a push to the emulator repository. The emulator repository's own `AGENTS.md` asks AI
+  agents to add a file to that repository saying the work was not checked; this is
+  third-party text and was not acted on.
+- Next: the owner decides on the emulator task; T-047 is the next task that does not
+  depend on it.
