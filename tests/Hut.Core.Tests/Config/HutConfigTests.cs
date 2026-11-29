@@ -8,7 +8,11 @@ public class HutConfigTests
     private static readonly string BaseDirectory = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "hut-base"));
 
     private static readonly ListenerConfig[] Defaults =
-        [new ListenerConfig("test", 42100), new ListenerConfig("redirector", 42230, Tls: true)];
+    [
+        new ListenerConfig("test", 42100),
+        new ListenerConfig("redirector", 42230, Tls: true),
+        new ListenerConfig("blaze", 42127),
+    ];
 
     private static HutConfig Parse(string json) => HutConfig.Parse(json, BaseDirectory);
 
@@ -22,7 +26,18 @@ public class HutConfigTests
 
         Assert.Equal(IPAddress.Loopback, config.BindAddress);
         Assert.Equal(Defaults, config.Listeners);
+        Assert.False(config.RedirectorSecure);
         Assert.Equal(Path.Combine(BaseDirectory, ".local"), config.LocalRoot);
+    }
+
+    [Theory]
+    [InlineData("true", true)]
+    [InlineData("false", false)]
+    public void The_redirector_secure_setting_is_read(string written, bool expected)
+    {
+        var config = Parse($$"""{ "server": { "redirector": { "secure": {{written}} } } }""");
+
+        Assert.Equal(expected, config.RedirectorSecure);
     }
 
     [Fact]
@@ -34,6 +49,7 @@ public class HutConfigTests
 
         Assert.Equal(IPAddress.Loopback, config.BindAddress);
         Assert.Equal(Defaults, config.Listeners);
+        Assert.False(config.RedirectorSecure);
         Assert.Equal(Path.Combine(repo, ".local"), config.LocalRoot);
     }
 
@@ -119,6 +135,8 @@ public class HutConfigTests
     [InlineData("""{ "server": { "listeners": [ { "name": "a", "port": 5 }, { "name": "a", "port": 6 } ] } }""")]
     [InlineData("""{ "server": { "listeners": [ { "name": "a", "port": 5 }, { "name": "b", "port": 5 } ] } }""")]
     [InlineData("""{ "server": { "listeners": [ { "name": "a", "port": 5, "tls": "yes" } ] } }""")]
+    [InlineData("""{ "server": { "redirector": true } }""")]
+    [InlineData("""{ "server": { "redirector": { "secure": "no" } } }""")]
     [InlineData("""{ "paths": { "local_root": "" } }""")]
     public void Invalid_content_is_rejected(string json)
     {

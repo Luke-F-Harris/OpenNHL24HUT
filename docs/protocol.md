@@ -160,13 +160,14 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   requests were identical. No authorization code is in it (confirmed). With no answer the
   game gives a connection 35 seconds (R-004). Answered with HTTP 503, it shows "NETWORK
   CONNECTION ISSUE" (R-005; that the message follows from the answer is inferred).
-- Our answer: none yet. Since T-031 the listener completes the TLS handshake (TLS 1.2
-  or 1.3, certificate from `scripts\make-certs.ps1`) and records the decrypted request;
-  it sends no reply. Confirmed with the game: three requests recorded, each connection
-  open 35 seconds unless the game quit first (R-006).
+- Our answer: since T-031 the listener completes the TLS handshake (TLS 1.2 or 1.3,
+  certificate from `scripts\make-certs.ps1`) and records the decrypted request. Since
+  T-044 it replies (see "Redirector response"); any other request is recorded and gets
+  no reply. Before T-044, with the game: three requests recorded, each connection open
+  35 seconds unless the game quit first (R-006).
 - Evidence: R-002 sections 2 and 3; binary `0x7763360`, `0x775ae57`, `0xa7b7640`; R-004;
   R-005; R-006; `TlsListenerTests`.
-- Last updated: 2026-11-28 (T-033)
+- Last updated: 2026-11-29 (T-044)
 
 ### Redirector response
 - Status: confirmed (what the code reads); not yet sent to the running game.
@@ -190,9 +191,13 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 | other fields | not used on this path | unknown elsewhere |
 
 - Behavior: the game then opens the Blaze connection to that host and port.
-- Our answer: none yet (T-044).
-- Evidence: R-011; binary `0x77618d0`, `0x7c69800`, `0x775b9d0`, `0x7759d50`.
-- Last updated: 2026-11-29 (T-042)
+- Our answer: since T-044, status 200, `Content-Type: application/xml`,
+  `Content-Length`, `Connection: close`, and an XML body with `address member="0"`
+  (`ip` 2130706433, `port` of the `blaze` listener, 42127 by default) and `secure` 0
+  (setting `server.redirector.secure`); no `hostname`, no `certificatelist`. Whether the
+  game accepts it is T-045's question.
+- Evidence: R-011; `RedirectorTests`; binary `0x77618d0`, `0x7c69800`, `0x775b9d0`, `0x7759d50`.
+- Last updated: 2026-11-29 (T-044)
 
 ## 4. Transport security (ProtoSSL)
 
@@ -218,10 +223,11 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   certificate's dates, matches its name with the host connected to (`*` stands for one
   name part) and requires a signature by a trusted authority; a self-signed authority
   sent in `certificateList` is added to that list.
-- Our answer: `secure` off is recommended (R-011); T-044, T-045.
+- Our answer: `secure` off (R-011; sent since T-044). The `blaze` listener only
+  records what arrives; T-045.
 - Evidence: R-011 sections 3 to 5; binary `0x1323b40`, `0x1330810`, `0x13327f0`,
   `0x1335a00`.
-- Last updated: 2026-11-29 (T-042)
+- Last updated: 2026-11-29 (T-044)
 
 ## 5. Blaze framing and encoding
 

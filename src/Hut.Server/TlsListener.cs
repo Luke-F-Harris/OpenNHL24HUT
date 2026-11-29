@@ -12,8 +12,13 @@ namespace Hut.Server;
 public static class TlsListener
 {
     public static RawListener Start(
-        IPAddress address, int port, string name, ProtocolLog log, TlsCertificate certificate) =>
-        RawListener.Start(address, port, name, log, certificate.AuthenticateAsync);
+        IPAddress address,
+        int port,
+        string name,
+        ProtocolLog log,
+        TlsCertificate certificate,
+        Responder? respond = null) =>
+        RawListener.Start(address, port, name, log, certificate.AuthenticateAsync, respond);
 }
 
 /// <summary>

@@ -461,7 +461,7 @@
       "A test shows the request and the reply in the protocol log.",
       "config\\hut.jsonc holds the Blaze listener and the 'secure' setting with comments, and a non-loopback value is refused."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-045",

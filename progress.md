@@ -1176,3 +1176,28 @@ Entry template:
   folder, read only, nothing copied. Proposed, not made: design 3.4 edit (R-012
   "Consequences"). No text that asked an agent to do anything was acted on.
 - Next: T-044 (the owner allowed two tasks in this session).
+
+## 2026-11-29  T-044  The redirector answers with our Blaze address
+- Changed: new `src/Hut.Server/Redirector.cs` and `RedirectorTests.cs`;
+  `RawListener.cs`, `TlsListener.cs`, `Program.cs` (a listener can reply once);
+  `HutConfig.cs` and `config/hut.jsonc` (listener `blaze` on 42127, setting
+  `server.redirector.secure`, default false); tests; `docs/protocol.md` sections 3 and
+  4; the "as of" note in the `game-test` skill; `feature_list.json` (passes).
+- Verified: `dotnet test Hut.sln --filter Redirector` passes (the new tests failed to
+  build before the code existed): the reply names the configured address and port; wrong
+  paths, malformed requests and random bytes get no reply and the server carries on; the
+  request and reply are in the protocol log; a non-loopback address is refused.
+  `scripts\init.ps1`: "init: OK". Real server on this PC, without the game: a `curl`
+  POST to port 42230 got the reply of R-011, bytes sent to 42127 were recorded, then
+  `stop-server.ps1`. `snapshot-game.ps1 -Compare` exit 0.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: the reply is not proven on the game (T-045). The server now refuses to start
+  with a `redirector` listener but no `blaze` listener, with `bind_address` `::1`, or
+  when `secure` and the `blaze` listener's `tls` differ. The `blaze` listener logs the
+  first 4,096 bytes of a connection. Larger than the usual task size (about 100 lines).
+  The two firewall rules were found applied during this session; the session did not
+  run any step that adds them, and they were left in place (AGENTS.md "Agent game
+  tests").
+- Next: T-045 (manual: the owner runs the game). Not started, as the owner asked.

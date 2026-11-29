@@ -34,6 +34,7 @@ try
         return 1;
     }
 
+    var redirector = Redirector.FromConfig(config);
     log = ProtocolLog.Create(config.LocalRoot);
     Console.WriteLine($"Hut.Server {ProductInfo.Version}; protocol log {log.FilePath}");
     if (config.Listeners.Any(l => l.Tls))
@@ -47,9 +48,12 @@ try
     {
         try
         {
+            Responder? respond = redirector is not null && wanted.Name == Redirector.ListenerName
+                ? redirector.Respond
+                : null;
             var listener = wanted.Tls
-                ? TlsListener.Start(config.BindAddress, wanted.Port, wanted.Name, log, certificate!)
-                : RawListener.Start(config.BindAddress, wanted.Port, wanted.Name, log);
+                ? TlsListener.Start(config.BindAddress, wanted.Port, wanted.Name, log, certificate!, respond)
+                : RawListener.Start(config.BindAddress, wanted.Port, wanted.Name, log, respond: respond);
             listeners.Add(listener);
             Console.WriteLine($"Listening: {wanted.Name} on {listener.LocalEndPoint}{(wanted.Tls ? " (TLS)" : "")}");
         }
@@ -58,6 +62,11 @@ try
             Console.Error.WriteLine($"Cannot listen on port {wanted.Port} ({wanted.Name}): {e.Message}");
             return 1;
         }
+    }
+
+    if (redirector is not null)
+    {
+        Console.WriteLine($"Redirector reply: {redirector.Description}");
     }
 
     // scripts\start-server.ps1 waits for this line.

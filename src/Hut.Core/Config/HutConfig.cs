@@ -10,7 +10,11 @@ public sealed record ListenerConfig(string Name, int Port, bool Tls = false);
 public sealed class ConfigException(string message) : Exception(message);
 
 /// <summary>Settings from config\hut.jsonc. A key that is absent keeps its default.</summary>
-public sealed record HutConfig(IPAddress BindAddress, IReadOnlyList<ListenerConfig> Listeners, string LocalRoot)
+public sealed record HutConfig(
+    IPAddress BindAddress,
+    IReadOnlyList<ListenerConfig> Listeners,
+    string LocalRoot,
+    bool RedirectorSecure)
 {
     private static readonly JsonDocumentOptions JsonOptions = new()
     {
@@ -48,13 +52,15 @@ public sealed record HutConfig(IPAddress BindAddress, IReadOnlyList<ListenerConf
 
             var bindAddress = ParseBindAddress(Text(server, "bind_address", "127.0.0.1", "server.bind_address"));
             var listeners = ParseListeners(server);
+            var redirector = server is { } s ? Section(s, "redirector", "server.redirector") : null;
+            var secure = Flag(redirector, "secure", "server.redirector.secure");
             var localRoot = Text(paths, "local_root", ".local", "paths.local_root");
             if (string.IsNullOrWhiteSpace(localRoot))
             {
                 throw new ConfigException("paths.local_root must not be empty.");
             }
 
-            return new HutConfig(bindAddress, listeners, Path.GetFullPath(localRoot, baseDirectory));
+            return new HutConfig(bindAddress, listeners, Path.GetFullPath(localRoot, baseDirectory), secure);
         }
         catch (JsonException e)
         {
@@ -73,7 +79,12 @@ public sealed record HutConfig(IPAddress BindAddress, IReadOnlyList<ListenerConf
     {
         if (server is not { } section || !section.TryGetProperty("listeners", out var array))
         {
-            return [new ListenerConfig("test", 42100), new ListenerConfig("redirector", 42230, Tls: true)];
+            return
+            [
+                new ListenerConfig("test", 42100),
+                new ListenerConfig("redirector", 42230, Tls: true),
+                new ListenerConfig("blaze", 42127),
+            ];
         }
 
         var listeners = new List<ListenerConfig>();
@@ -97,22 +108,22 @@ public sealed record HutConfig(IPAddress BindAddress, IReadOnlyList<ListenerConf
                 throw new ConfigException($"Listener '{name}' (port {port}) repeats another listener's name or port.");
             }
 
-            var tls = false;
-            if (entry.TryGetProperty("tls", out var flag))
-            {
-                tls = flag.ValueKind is JsonValueKind.True or JsonValueKind.False
-                    ? flag.GetBoolean()
-                    : throw new ConfigException($"Listener '{name}': tls must be true or false.");
-            }
-
+            var tls = Flag(entry, "tls", $"Listener '{name}': tls");
             listeners.Add(new ListenerConfig(name, port, tls));
         }
 
         return listeners;
     }
 
-    private static JsonElement? Section(JsonElement root, string name) =>
-        root.TryGetProperty(name, out var section) ? Require(section, JsonValueKind.Object, name) : null;
+    private static JsonElement? Section(JsonElement root, string name, string? label = null) =>
+        root.TryGetProperty(name, out var section) ? Require(section, JsonValueKind.Object, label ?? name) : null;
+
+    // False when the key is absent.
+    private static bool Flag(JsonElement? section, string key, string label) =>
+        section is { } s && s.TryGetProperty(key, out var value)
+        && (value.ValueKind is JsonValueKind.True or JsonValueKind.False
+            ? value.GetBoolean()
+            : throw new ConfigException($"{label} must be true or false."));
 
     private static string Text(JsonElement? section, string key, string fallback, string label) =>
         section is { } s && s.TryGetProperty(key, out var value)

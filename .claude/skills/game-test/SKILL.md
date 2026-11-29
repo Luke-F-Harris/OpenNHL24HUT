@@ -62,6 +62,6 @@ For each expectation: pass, fail or could not tell, with the screenshot path and
 one exists, the log line. A screenshot shows only what was on screen; do not infer
 server behavior from it. Report the Close result, including any FAILED or WARN line.
 
-As of 2026-11-29, opening Hockey Ultimate Team shows "NETWORK CONNECTION ISSUE" (the
-server does not answer the game's first request yet). Check `progress.md` for newer
-behavior.
+Before the server answered the game's first request (T-044), opening Hockey Ultimate
+Team showed "NETWORK CONNECTION ISSUE". What appears since has not been recorded yet
+(T-045). Check `progress.md` for newer behavior.

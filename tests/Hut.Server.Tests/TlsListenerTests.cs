@@ -119,7 +119,7 @@ public sealed class TlsListenerTests : IAsyncLifetime
     private static bool KeyExists(string name) => OperatingSystem.IsWindows() && CngKey.Exists(name);
 
     // A local authority and a server certificate for Host, as scripts\make-certs.ps1 makes them.
-    private static X509Certificate2 WriteCertificate(string path)
+    internal static X509Certificate2 WriteCertificate(string path)
     {
         var now = DateTimeOffset.UtcNow;
         using var caKey = RSA.Create(2048);
@@ -138,8 +138,12 @@ public sealed class TlsListenerTests : IAsyncLifetime
         return X509CertificateLoader.LoadCertificate(authority.RawData);
     }
 
+    private Task<SslStream> AuthenticateAsync(TcpClient client, SslProtocols version) =>
+        AuthenticateAsync(client, _authority, version);
+
     // A client that trusts only the test authority and checks the server's name.
-    private async Task<SslStream> AuthenticateAsync(TcpClient client, SslProtocols version)
+    internal static async Task<SslStream> AuthenticateAsync(
+        TcpClient client, X509Certificate2 authority, SslProtocols version = SslProtocols.None)
     {
         var tls = new SslStream(client.GetStream());
         var policy = new X509ChainPolicy
@@ -147,7 +151,7 @@ public sealed class TlsListenerTests : IAsyncLifetime
             TrustMode = X509ChainTrustMode.CustomRootTrust,
             RevocationMode = X509RevocationMode.NoCheck,
         };
-        policy.CustomTrustStore.Add(_authority);
+        policy.CustomTrustStore.Add(authority);
         await tls.AuthenticateAsClientAsync(new SslClientAuthenticationOptions
         {
             TargetHost = Host,

@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Net;
+using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Authentication;
 using Hut.Core.Logging;
@@ -8,7 +9,8 @@ namespace Hut.Server;
 
 /// <summary>
 /// Accepts TCP connections on a loopback port and records them in the protocol log:
-/// opened, the first bytes received, closed. It never answers and has no protocol logic.
+/// opened, the first bytes received, closed. It has no protocol logic of its own: it
+/// answers only through a <see cref="Responder"/>, once, and then ends the connection.
 /// With a handshake (see <see cref="TlsListener"/>), the bytes logged are those after it.
 /// </summary>
 public sealed class RawListener : IAsyncDisposable
@@ -16,12 +18,16 @@ public sealed class RawListener : IAsyncDisposable
     /// <summary>How many bytes of each connection are logged; the rest is read and dropped.</summary>
     public const int MaxLoggedBytes = 4096;
 
+    // How long the client gets to hang up after a reply before the server does.
+    private static readonly TimeSpan Linger = TimeSpan.FromSeconds(5);
+
     private static long _lastConnection;
 
     private readonly TcpListener _listener;
     private readonly string _name;
     private readonly ProtocolLog _log;
     private readonly Func<Stream, CancellationToken, Task<(Stream Stream, string Note)>>? _handshake;
+    private readonly Responder? _respond;
     private readonly CancellationTokenSource _stop = new();
     private readonly ConcurrentDictionary<long, Task> _connections = new();
     private Task _accepting = Task.CompletedTask;
@@ -30,9 +36,11 @@ public sealed class RawListener : IAsyncDisposable
         TcpListener listener,
         string name,
         ProtocolLog log,
-        Func<Stream, CancellationToken, Task<(Stream Stream, string Note)>>? handshake)
+        Func<Stream, CancellationToken, Task<(Stream Stream, string Note)>>? handshake,
+        Responder? respond)
     {
         _handshake = handshake;
+        _respond = respond;
         _listener = listener;
         _name = name;
         _log = log;
@@ -46,7 +54,8 @@ public sealed class RawListener : IAsyncDisposable
         int port,
         string name,
         ProtocolLog log,
-        Func<Stream, CancellationToken, Task<(Stream Stream, string Note)>>? handshake = null)
+        Func<Stream, CancellationToken, Task<(Stream Stream, string Note)>>? handshake = null,
+        Responder? respond = null)
     {
         if (!IPAddress.IsLoopback(address))
         {
@@ -56,7 +65,7 @@ public sealed class RawListener : IAsyncDisposable
         // Exclusive: no other program may share the port.
         var listener = new TcpListener(address, port) { ExclusiveAddressUse = true };
         listener.Start();
-        var result = new RawListener(listener, name, log, handshake);
+        var result = new RawListener(listener, name, log, handshake, respond);
         result._accepting = result.AcceptAsync();
         return result;
     }
@@ -106,6 +115,8 @@ public sealed class RawListener : IAsyncDisposable
     private async Task HandleAsync(Socket socket, long id)
     {
         var ending = "connection closed";
+        // With a responder: the bytes received until it has decided what they are.
+        var undecided = _respond is null ? null : new MemoryStream();
         try
         {
             await using (var network = new NetworkStream(socket, ownsSocket: true))
@@ -130,8 +141,31 @@ public sealed class RawListener : IAsyncDisposable
                 var buffer = new byte[MaxLoggedBytes];
                 var logged = 0;
                 int count;
-                while ((count = await stream.ReadAsync(buffer, _stop.Token)) > 0)
+                using var reading = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
+                while ((count = await stream.ReadAsync(buffer, reading.Token)) > 0)
                 {
+                    if (undecided is not null)
+                    {
+                        undecided.Write(buffer, 0, count);
+                        var received = undecided.ToArray();
+                        if (_respond!(received) is not { } verdict)
+                        {
+                            continue;
+                        }
+
+                        undecided = null;
+                        logged = received.Length;
+                        Log(id, handled: verdict.Reply is not null, received, verdict.RequestNote);
+                        if (verdict.Reply is not null)
+                        {
+                            await SendAsync(socket, stream, verdict.Reply);
+                            _log.Write(id, MessageDirection.Out, _name, true, verdict.Reply, verdict.ReplyNote);
+                            reading.CancelAfter(Linger);
+                        }
+
+                        continue;
+                    }
+
                     var keep = Math.Min(count, MaxLoggedBytes - logged);
                     if (keep > 0)
                     {
@@ -143,7 +177,7 @@ public sealed class RawListener : IAsyncDisposable
         }
         catch (OperationCanceledException)
         {
-            ending = "connection closed: server stopping";
+            ending = _stop.IsCancellationRequested ? "connection closed: server stopping" : "connection closed";
         }
         catch (IOException e) when (e.InnerException is SocketException socketError)
         {
@@ -157,6 +191,11 @@ public sealed class RawListener : IAsyncDisposable
 
         try
         {
+            if (undecided is { Length: > 0 })
+            {
+                Log(id, handled: false, undecided.ToArray(), "no reply: the request did not arrive whole");
+            }
+
             Log(id, handled: true, [], ending);
         }
         catch (IOException e)
@@ -165,7 +204,19 @@ public sealed class RawListener : IAsyncDisposable
         }
     }
 
-    // "Handled" is false for received bytes: nothing in the server answers them yet.
+    // Sends the reply and says that nothing more will come.
+    private async Task SendAsync(Socket socket, Stream stream, byte[] reply)
+    {
+        await stream.WriteAsync(reply, _stop.Token);
+        if (stream is SslStream tls)
+        {
+            await tls.ShutdownAsync();
+        }
+
+        socket.Shutdown(SocketShutdown.Send);
+    }
+
+    // "Handled" is false for received bytes that got no answer.
     private void Log(long id, bool handled, byte[] raw, string? note = null) =>
         _log.Write(id, MessageDirection.In, _name, handled, raw, note);
 }

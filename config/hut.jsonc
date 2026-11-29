@@ -3,6 +3,7 @@
 {
   "server": {
     // REQ-110, ADR-0004: loopback only (127.0.0.1 or ::1). The server refuses anything else.
+    // With a "redirector" listener it must be IPv4: the redirector reply cannot name ::1.
     "bind_address": "127.0.0.1",
 
     // TCP ports the server listens on, each with a unique name and port.
@@ -12,10 +13,22 @@
     // "tls": true encrypts the connection with the certificate that
     // scripts\make-certs.ps1 makes (start-server.ps1 runs it); the log then holds the
     // decrypted bytes. The redirector connection is TLS (R-005).
+    // "blaze" is the server the redirector sends the game to: it listens on
+    // bind_address, so on this PC only. For now it only records what arrives (T-044).
+    // Its port is our own choice (R-011).
     "listeners": [
       { "name": "test", "port": 42100 },
-      { "name": "redirector", "port": 42230, "tls": true }
-    ]
+      { "name": "redirector", "port": 42230, "tls": true },
+      { "name": "blaze", "port": 42127 }
+    ],
+
+    // The listener named "redirector" answers the game's getServerInstance request with
+    // the address and port of the "blaze" listener (R-011).
+    // "secure" is sent in that reply: false, the game connects to Blaze without
+    // encryption; true, with TLS, and then the "blaze" listener needs "tls": true.
+    // R-011 recommends false. With true the game is not expected to accept our
+    // certificate: handing it our authority is not built.
+    "redirector": { "secure": false }
   },
   "paths": {
     // REQ-112: folder for logs, state and other local data, never committed.
