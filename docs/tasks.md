@@ -544,8 +544,8 @@ extracted assets in the repository; working files stay under `.local\research\`.
   documented negative result and the fallback from design section 3.9.
 
 ### T-070 Spike: can the Rivals screen start a CPU match?
-Moved forward from M7+ on 2026-11-29 (owner approved, ADR-0009). Wording below awaits
-the owner's approval; its `feature_list.json` entry is added once approved.
+Moved forward from M7+ on 2026-11-29 (owner approved, ADR-0009). Wording and its
+`feature_list.json` entry approved by the owner 2026-11-29.
 - Output: `docs/research/R-010-rivals-cpu-match.md`. Time box: 4 sessions.
 - Question: what does the game do between "play" on the Rivals screen and the start of a
   match, and can that path be taken to a CPU match against a server-supplied opponent?

@@ -364,7 +364,7 @@
       "It recommends an extraction method with an effort estimate and names the license of any third-party reader considered.",
       "Extracted data is under .local\\research and not tracked by git; check-repo.ps1 exits 0; snapshot-game.ps1 -Compare exits 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-037",
@@ -411,5 +411,18 @@
       "Run net-report.ps1 in strict mode on a kept signed-in run log (T-030) with emulator settings written from config\\hut.jsonc; expect exit 0."
     ],
     "passes": true
+  },
+  {
+    "id": "T-070",
+    "milestone": "M2",
+    "description": "Spike: determine from static analysis what the game does between 'play' on the Rivals screen and the start of a match, and whether that path can be taken to a CPU match against a server-supplied opponent (U9), without imitating a human opponent or match traffic. Finding in docs/research/R-010-rivals-cpu-match.md.",
+    "req_ids": ["REQ-050", "REQ-054"],
+    "verification_steps": [
+      "docs/research/R-010-rivals-cpu-match.md exists with question, method, evidence, conclusion.",
+      "It lists the steps and requests from 'play' to match start, each marked confirmed, likely or unknown, and concludes possible, likely possible, likely not possible or unknown.",
+      "For each candidate change (server replies alone, an emulator change, a memory patch) it gives the place, what else it would affect including Squad Battles and offline play, the effort and how to prove it with the game running, and it recommends the next step.",
+      "Working files are under .local\\research and not tracked by git; check-repo.ps1 exits 0; snapshot-game.ps1 -Compare exits 0."
+    ],
+    "passes": false
   }
 ]

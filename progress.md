@@ -1049,3 +1049,23 @@ Entry template:
   `gamemodes/database/t3db/nhl_game.db`. T-070 wording and the push of local commits
   still await the owner.
 - Next: finish T-036 with the chosen decompressor.
+
+## 2026-11-29  T-036  Player data is in the game files; HUT card definitions are not found
+- Changed: `docs/research/R-009-card-data-in-files.md` completed. Untracked, under
+  `.local\research\t036\`: `toc.py`, `cas.py`, `files.py`, `t3db.py`, `list.py`,
+  `get.py`, `stats.py`, `stats2.py`, `scan.py`, and about 1 GB of unpacked files.
+- Verified: from a clean working folder `list.py`, `get.py` and `stats.py` rebuilt the
+  results: 149,902 bundles read, 3,225 loose files unpacked, 9,067 players with 8,109
+  skater and 958 goalie rating records. R-009 states data, format, counts, method,
+  effort and reader licenses. `snapshot-game.ps1 -Compare` exit 0; `check-repo.ps1`
+  exit 0; `scripts\init.ps1`: "init: OK".
+- Result: passes=true
+- Blockers: none.
+- Dead ends: searching the data files for an uncompressed database.
+- Notes: with the owner's agreement ("do whatever you recommend") the PC was searched
+  for an Oodle library; the one in the owner's Steam EA SPORTS FC 27 install is loaded
+  in place. Taking the same answer as approval, the T-070 wording was recorded as
+  approved with a new `feature_list.json` entry, and the local commits pushed. Not
+  approved: design marks (R-007 U2, R-008, R-009 3.9). The game's screen definitions
+  (`gamemodes/service-defs/`, unpacked) are a lead for T-070.
+- Next: T-070 (can the Rivals screen start a CPU match?).
