@@ -1035,3 +1035,17 @@ Entry template:
   entry. The R-008 and R-007 design marks are still not approved or made. Squad Battles
   support needs a requirement and priority. R-008's ADR-0005 recommendation is superseded.
 - Next: T-036 (card and player data in the local files), then T-070.
+
+## 2026-11-29  T-036  Card and player data (in progress: needs a decompressor)
+- Changed: `docs/research/R-009-card-data-in-files.md` (interim). Untracked, under
+  `.local\research\t036\`: `toc.py`, `list.py`, `scan.py` and their output.
+- Verified: our reader listed 876,446 asset entries from 149,902 bundles with no
+  failure; `snapshot-game.ps1 -Compare` exit 0; `check-repo.ps1` exit 0.
+- Result: passes=false.
+- Blockers: the data is Oodle-compressed; the owner chooses how to unpack it (R-009,
+  "Blocked on").
+- Dead ends: searching the data files for an uncompressed database or player name.
+- Notes: public notes (unlicensed, unverified) place the roster in
+  `gamemodes/database/t3db/nhl_game.db`. T-070 wording and the push of local commits
+  still await the owner.
+- Next: finish T-036 with the chosen decompressor.
