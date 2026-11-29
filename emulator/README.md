@@ -106,9 +106,13 @@ server.
   `hut_account_id`: any number but 0. With unusable values nobody is signed in, and the
   log says why.
 - The first local user to log in holds the identity. Other local users stay signed out.
-- The log shows `[HutNp]` lines: the sign-in, the first state query, and each state
-  callback with the number of functions that received it.
-- Authorization codes (T-028) and PSN web requests still answer "signed out".
+- Authorization-code and ID-token requests succeed, synchronous and asynchronous, with
+  a random placeholder starting `HUTLOCAL-` (T-028). For any other user they answer
+  "signed out".
+- The log shows `[HutNp]` lines: the sign-in, the first state query, each state callback
+  with the number of functions that received it, and each code or token request with its
+  placeholder.
+- PSN web requests still answer "not signed in".
 
 The switch is off in a new `user\config.json`; no script sets it yet.
 

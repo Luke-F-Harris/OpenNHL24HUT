@@ -262,7 +262,7 @@
       "Any further NP functions on the login path found in R-002 are listed in progress.md with proposed follow-up tasks rather than implemented here.",
       "Behavioral verification is recorded under T-029; this entry passes on the checks above."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-029",

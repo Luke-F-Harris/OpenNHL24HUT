@@ -54,9 +54,12 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Behavior: the game executable imports only the authorization-code request
   (`sceNpAuthGetAuthorizationCodeA`). The ID token request is imported by the shipped
   Toolkit module, whose functions the emulator currently stubs. Imports confirmed.
-- Evidence: emulator returns signed-out errors today, `docs/design.md` E2; R-002
-  section 1.
-- Last updated: 2026-11-28 (T-020)
+- Our answer: with `hut_local_identity`, a random placeholder starting `HUTLOCAL-` for
+  the signed-in user (since T-028). Our own stand-in, not the real format; not yet seen
+  with the game (T-029).
+- Evidence: unchanged upstream, signed-out errors without shadNet, `docs/design.md` E2;
+  R-002 section 1; `emulator/README.md`.
+- Last updated: 2026-11-28 (T-028)
 
 ### PSN WebApi: commerce and entitlement calls
 - Status: unknown (required responses). Confirmed: the game sends them even offline.

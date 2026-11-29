@@ -742,3 +742,41 @@ Entry template:
   the PC's own network address, as before the guard, or 127.0.0.1 without an adapter
   that has a gateway. Not yet seen with the game (T-029).
 - Next: T-028.
+
+## 2026-11-28  T-028  Local identity: placeholder authorization code and ID token
+- Changed (emulator, commit `7077d55f`, pushed): `np_auth.cpp` answers both requests
+  under `hut_local_identity`; `MakePlaceholder` in `hut_identity.h` and two tests. Here:
+  `emulator/PIN`, `emulator/README.md`, `docs/protocol.md`.
+- Verified: (1) `build-emulator.ps1` exit 0, networking off; `PIN`, `hut-local` and
+  `origin/hut-local` are all `7077d55fc6e5a707efb3e0df286ba24b48a9cce3`. (2) the list of
+  further NP functions is below. (3) behavior is recorded under T-029; nothing was run
+  with the game. Also: the two placeholder tests were seen failing to compile first;
+  `shadps4_net_test` 108 passed, `shadps4_settings_test` 72, `shadps4_net_lib_test` 75
+  passed and 1 skipped, `shadps4_net_kernel_test` 7, `shadps4_http_test` 296 passed and
+  1 skipped (two lines of `np_auth.cpp` were rewrapped to clang-format's layout after
+  that run, before the build). `scripts\init.ps1`: "init: OK".
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: `np_auth.cpp` is in no test target (compiled only). A reused request slot kept
+  its old result for ID tokens upstream; the local answer always sets it. A request that
+  fails before it is performed (bad argument, unknown or aborted request) writes no
+  `[HutNp]` line. The code answers issuer ID 0x100, as upstream's placeholder did.
+  NP functions on the login path (R-002, consequence 5), as the emulator now answers
+  them with the local identity, read from the source:
+  - Covered by T-027: `sceNpGetState`, `RegisterStateCallbackA`, `CheckCallback`,
+    `CheckNpAvailabilityA`, `CheckPlus` (says the user has PS Plus), `GetAccountIdA`,
+    `GetOnlineId`, `GetNpId`, `GetUserIdByAccountId`.
+  - Answered from the emulator's local user profile: `GetAccountCountryA` ("us"),
+    `GetAccountLanguageA` ("en"), `GetParentalControlInfoA` (age 30, no restrictions).
+  - Already handled upstream: `NotifyPlusFeature`, `SetContentRestriction`, the NP
+    request create, poll, abort and delete functions.
+  - Covered here: `sceNpAuthGetAuthorizationCodeA`; the Toolkit module's ID token
+    request goes through the same code.
+  No further NP function needs a task on this evidence. Proposed follow-up, not
+  numbered (T-040 is reserved): answer the PSN WebApi commerce and entitlement requests
+  inside the emulator (item 1 under T-027), once T-029 shows what the game does with
+  "not signed in".
+  This session did T-039 and T-028 at the owner's request, instead of one task.
+- Next: T-029 (manual): needs `run-game.ps1 -Identity`, the redirect table and the raw
+  listeners.
