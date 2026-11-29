@@ -31,8 +31,9 @@ protocol and reverse-engineering terms in plain language when reporting.
    succeeded in this session; commit with the task ID in the message (for example
    `T-005: config file and loopback validation`); append an entry to `progress.md`.
 8. **End clean**: the repository builds, tests pass, nothing half-applied on the PC
-   (run `scripts\stop.ps1` and `scripts\status.ps1` once they exist), and the work is
-   committed. Complete exactly one task, then stop and report.
+   (run `scripts\stop.ps1` and `scripts\status.ps1` once they exist; see "Agent game
+   tests" for the one exception), and the work is committed. Complete exactly one task,
+   then stop and report.
 
 ## Project in one paragraph
 
@@ -98,6 +99,8 @@ Run from REPO. Commands marked (T-xxx) exist only after that task is done.
 | Launch with networking on (after `start.ps1`; checks afterwards) | `powershell -File scripts\run-game.ps1 -Network` (T-026) |
 | Launch signed in with the local identity (as above) | `powershell -File scripts\run-game.ps1 -Network -Identity` (T-029) |
 | Network report | `powershell -File scripts\net-report.ps1` (T-025) |
+| Agent game test: one-time setup (owner accepts one prompt) | skill `game-test-setup` |
+| Agent game test: launch, press buttons, screenshots, close | skill `game-test`; `powershell -File .claude\skills\game-test\game.ps1 -Action Launch` / `Press` / `Screenshot` / `Status` / `Close` |
 
 When a task adds or changes a command, update this table in the same commit.
 
@@ -146,6 +149,16 @@ game with networking on: `scripts\net-report.ps1` and `scripts\snapshot-game.ps1
 before anything else. The one exception is the refused router search that
 `net-report.ps1` shows as KNOWN (REQ-111, amended 2026-11-28).
 
+## Agent game tests
+
+Agents may test the real game with the `game-test` skill (owner approved,
+2026-11-29). So that later runs need no permission prompt, the two firewall rules
+(`OpenNHL24HUT-block`, `OpenNHL24HUT-block-in`) may stay applied after a session: this
+is the one exception to "nothing applied". Do not remove them with `scripts\stop.ps1`
+unless the owner asks; use `scripts\stop.ps1 -KeepFirewall`. The game and the server
+must still be stopped. A game the owner is running is never touched. An agent's test
+run does not satisfy a MANUAL verification step unless the owner says so.
+
 ## Definition of done
 
 A task is done when all of these are true:
@@ -157,7 +170,8 @@ A task is done when all of these are true:
    `docs/research/` for spikes, the command table above for new commands.
 4. `passes` is set to `true` for that entry and nothing else in the entry changed.
 5. The change is committed with the task ID, and `progress.md` has a new entry.
-6. Nothing is left running or applied on the PC that the task started.
+6. Nothing is left running or applied on the PC that the task started (firewall rules:
+   see "Agent game tests").
 
 ## Forbidden actions
 

@@ -1139,3 +1139,23 @@ Entry template:
   (R-011 "Consequences"). The owner asked for work to continue past one task in this
   session. No text that asked an agent to do anything was acted on.
 - Next: T-043 (Blaze frame header and TDF byte encoding).
+
+## 2026-11-29  Agent game-test skills (owner requested; no task closed)
+- Changed: new skills `.claude/skills/game-test-setup` and `game-test` (with
+  `game.ps1`); AGENTS.md: two command rows, section "Agent game tests" and the firewall
+  rule exception in the end-clean and done rules (owner approved).
+- Verified, running the skills' commands directly: setup applied both rules (owner
+  accepted the prompt). Launch, screenshots and button presses worked; one check showed
+  another program in the foreground while the game still took the press. Screenshots
+  showed title screen, "NETWORK CONNECTION ISSUE", main menu with `HUTPlayer`, D-pad
+  movement, and the same message on opening Hockey Ultimate Team. Close: emulator exit
+  code 0, network report OK, game folder unchanged (9949 files), server stopped, rules
+  kept. Press without a test game is refused.
+- Result: no passes change.
+- Blockers: none.
+- Dead ends: long foreground sleeps are blocked in the agent tool; wait in a background
+  command.
+- Notes: not tried: loading either skill by name in a new session, a match, analog
+  sticks, a minimized window or locked PC, a frozen or crashed game. `game.ps1` has no
+  automated tests. It reads only the keyboard bindings of `input_config\default.ini`.
+- Next: T-043 (unchanged).
