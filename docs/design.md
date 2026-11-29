@@ -174,10 +174,11 @@ Layers, in order of preference:
 
 TLS:
 
-- **[C]** DirtySDK's ProtoHttp uses the console HTTP functions (E8). **[H]** The
-  redirector request goes this way, as HTTPS to port 42230. If so, the emulator's HTTP
-  client makes the TLS connection and, with its verification bypass (E6), accepts our
-  certificate without a game patch. T-030 tests this first.
+- **[C]** DirtySDK's ProtoHttp uses the console HTTP functions (E8). The redirector
+  request goes this way, as HTTPS to port 42230 (R-004). The emulator's HTTP client
+  makes the TLS connection and, with its verification bypass (E6), accepts our
+  certificate without a game patch: no certificate check is enforced on this connection
+  (R-005, 2026-11-28).
 - **[H]** The gRPC services are encrypted by ProtoSSL inside the game, over ordinary
   sockets. Where ProtoSSL is used, the bypass of E6 is not involved, and ProtoSSL will
   check our server's certificate against certificate authorities built into the game.
@@ -447,8 +448,10 @@ Traces to: REQ-150. This table is the honest state of knowledge. `docs/protocol.
 | PSN WebApi commerce and entitlement calls | Called [C]; required responses [U] | Spike in M2 |
 | EA account step (gRPC or HTTPS) | Names [C]; whether used, order, formats [U] | Spike in M2 or M3 |
 | Redirector host | [C] `spring18.gosredirector.ea.com` appears in the binary | |
-| Redirector port, TLS use, request and response | [U] | Spike in M2 |
-| ProtoSSL certificate verification behavior | [U] | Spike in M2 |
+| Redirector port and TLS use | [C] port 42230, TLS 1.3 and 1.2 offered (R-004, R-005, 2026-11-28) | |
+| Redirector certificate check | [C] not enforced in our emulator build (R-005, 2026-11-28) | |
+| Redirector request and response | Request [C] (`docs/protocol.md`); response [U] | Response: M3 |
+| ProtoSSL certificate verification behavior | [U] | When a connection that uses it is seen |
 | Blaze frame header | [U] | Spike in M3 |
 | TDF encoding variant | [U]; older variants documented publicly | Spike in M3 |
 | Component and command IDs | [U] | Recovered from binary, M3 onward |

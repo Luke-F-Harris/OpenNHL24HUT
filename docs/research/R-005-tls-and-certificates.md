@@ -145,8 +145,9 @@ section 3.
 - The game would accept any server that receives this traffic. The redirect to
   127.0.0.1, the loopback guard and the firewall keep it on this PC.
 - `docs/protocol.md` updated.
-- Design section 7: propose marking the redirector's port and TLS use confirmed (as in
-  R-004), and certificate checking on it as not enforced.
+- `docs/design.md` marks the redirector's port and TLS use confirmed and its
+  certificate check as not enforced (approved by the owner, 2026-11-28; the table is in
+  section 4, not section 7 as R-004 says).
 
 ## Not done
 - The game's own TLS code (ProtoSSL) and its built-in authorities were not located in
