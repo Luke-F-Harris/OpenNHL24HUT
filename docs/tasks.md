@@ -289,6 +289,7 @@ the game files, so it starts as early as M1 allows and feeds M3 to M5.
 | T-036 | spike | Is card and player data in the local game files? | 014; U4 | T-001 |
 | T-037 | build (manual) | Desktop launcher and shortcut (added 2026-11-28, owner approved) | 141 | T-013, T-024 |
 | T-038 | build (emulator) | Connection log survives the release log filter (added 2026-11-28, owner approved; before T-026) | 111, 120 | T-021 |
+| T-039 | build (emulator) | Local IP address without the outside probe (added 2026-11-28, owner approved; before T-029) | 111 | T-023 |
 
 Rules for all spikes that read the game binary or data: read-only access; notes in
 `docs/research/` describe what was found in our own words (names, offsets, field
@@ -558,6 +559,14 @@ Added 2026-11-28, owner approved.
 - Files (EMUSRC): `src/core/net/hut_log_sink.h`, `libs.cpp`, test.
 - Do: the `[HutNet]` sink logs at Warning level; the release template filters `Lib.Net`
   below that.
+- Verify: see `feature_list.json`.
+
+### T-039 Build (emulator): local IP address without the outside probe
+Added 2026-11-28, owner approved.
+- Files (EMUSRC): `src/core/libraries/net/net_util.cpp`, test.
+- Do: with `hut_local_mode` on, answer the local IP address from the network adapter
+  list (the adapter with a gateway and the lowest metric, else 127.0.0.1) instead of
+  connecting to 1.1.1.1:80, which the guard refuses and the strict report flags.
 - Verify: see `feature_list.json`.
 
 ## 5. Later milestones (outlines only)

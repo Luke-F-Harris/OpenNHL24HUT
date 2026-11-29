@@ -48,7 +48,7 @@ The first configure downloads GoogleTest from GitHub.
 | `shadps4_net_test` | `HutIdentityTest`, `HutNetLogTest`, `HutRedirectTest`, `HutPinTest`, `HutGuardTest`, `HutGuardSocketTest`, `NetP2PGuest.LocalModeRefusesAPeerElsewhere` |
 | `shadps4_net_lib_test` | `NetLib.ResolverUsesTheRedirectTable`, `HutLogSinkTest` |
 | `shadps4_settings_test` | `EmulatorSettingsTest.*Hut*` |
-| `shadps4_net_kernel_test` | `NetKernel.LocalModeStopsTheIpProbeAndUPnP` |
+| `shadps4_net_kernel_test` | `NetKernel.LocalModeAnswersTheIpWithoutAProbeAndStopsUPnP` |
 | `shadps4_http_test` | none; run it after network changes |
 
 Upstream's test list left out the code behind `Diag::NoteLog`, so several targets did
@@ -79,6 +79,8 @@ With the switch on, the loopback guard (T-023) also applies:
   unreachable" and logs `[HutNet] ... action=DENY`. A redirect to another address is
   refused the same way.
 - shadNet and UPnP are off, whatever their own settings say.
+- The local IP address comes from the PC's network adapter list, without the usual
+  connection to 1.1.1.1 (T-039).
 
 The switch is off in a new `user\config.json`, and `build-emulator.ps1` does not set it;
 `scripts\run-game.ps1 -Network` switches it on.

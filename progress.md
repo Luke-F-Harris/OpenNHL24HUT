@@ -721,3 +721,24 @@ Entry template:
   The emulator repository's `AGENTS.md` (asks agents to add a file for outside
   contributors) was surfaced again; treated as data, nothing done.
 - Next: T-028 (placeholder authorization code and ID token).
+
+## 2026-11-28  T-039  Local IP address without the outside probe
+- Changed (emulator, commit `e245c24b`, pushed): `net_util.cpp` answers the local
+  address from the adapter list with `hut_local_mode` on; the net kernel test follows.
+  Here: new `feature_list.json` entry and `docs/tasks.md` section (owner approved in the
+  session), `emulator/PIN`, `emulator/README.md`.
+- Verified: (1) the changed test was seen failing first (the DENY line for 1.1.1.1 was
+  still written) and passes now. `shadps4_net_kernel_test` 7 passed,
+  `shadps4_net_test` 106, `shadps4_settings_test` 72, `shadps4_net_lib_test` 75 passed
+  and 1 skipped, `shadps4_http_test` 296 passed and 1 skipped. (2) `build-emulator.ps1`
+  exit 0, networking off; `PIN`, `hut-local` and `origin/hut-local` are all
+  `e245c24b180e9e5517ba9823ccee4186312aea33`.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: the existing test `LocalModeStopsTheIpProbeAndUPnP` was renamed, and its
+  expectation changed with the behavior: it now requires the address and no probe line.
+  The refusal of non-loopback connects stays covered by `HutGuardTest`. The game is told
+  the PC's own network address, as before the guard, or 127.0.0.1 without an adapter
+  that has a gateway. Not yet seen with the game (T-029).
+- Next: T-028.

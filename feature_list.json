@@ -388,5 +388,16 @@
       "build-emulator.ps1 exits 0 and emulator\\PIN is updated to a commit that exists on origin."
     ],
     "passes": true
+  },
+  {
+    "id": "T-039",
+    "milestone": "M2",
+    "description": "Emulator change: with hut_local_mode on, answer the local IP address from the PC's network adapter list, without the connection probe to 1.1.1.1.",
+    "req_ids": ["REQ-111"],
+    "verification_steps": [
+      "An emulator unit test asks for the local IP address with hut_local_mode on and gets an address of this PC, with no [HutNet] connect line for it.",
+      "build-emulator.ps1 exits 0 and emulator\\PIN is updated to a commit that exists on origin."
+    ],
+    "passes": true
   }
 ]

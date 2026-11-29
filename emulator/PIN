@@ -2,4 +2,4 @@
 # After every emulator commit: push it, then update "commit" here in the same task.
 repository=https://github.com/Luke-F-Harris/nhl24pc-hut.git
 branch=hut-local
-commit=e9102a3b2b8208c393cc3e36f4d9c98f4b629e74
+commit=e245c24b180e9e5517ba9823ccee4186312aea33
