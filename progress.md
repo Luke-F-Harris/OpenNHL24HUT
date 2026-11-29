@@ -1069,3 +1069,15 @@ Entry template:
   approved: design marks (R-007 U2, R-008, R-009 3.9). The game's screen definitions
   (`gamemodes/service-defs/`, unpacked) are a lead for T-070.
 - Next: T-070 (can the Rivals screen start a CPU match?).
+
+## 2026-11-29  Design records R-007 to R-009 (owner approved; no task closed)
+- Changed: `docs/design.md`: meaning of the confirmed mark; evidence E15 to E19; E9 and
+  E10 notes; sections 3.4, 3.5, 3.6, 3.7, 3.9 and the contract table in 4.
+- Verified: `check-repo.ps1` exit 0; `scripts\init.ps1`: "init: OK". Documents only.
+- Result: no feature_list change.
+- Blockers: none.
+- Dead ends: none.
+- Notes: "confirmed" findings from static reading are labeled so; none of them has been
+  seen with the game running. Handoff for the next session written to
+  `.local\handoff.md`.
+- Next: T-070 (can the Rivals screen start a CPU match?).

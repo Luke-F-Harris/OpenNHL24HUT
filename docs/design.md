@@ -2,15 +2,18 @@
 
 Status: Approved by the owner 2026-11-27. Amended with the owner's approval 2026-11-28
 after R-002 (E6, E8, sections 3.1 and 3.2), and 2026-11-29: local Rivals on the Rivals
-screen (section 3.8, ADR-0009).
+screen (section 3.8, ADR-0009), and the findings of R-007, R-008 and R-009 (sections 0,
+1, 3.4 to 3.7, 3.9 and 4).
 Reads with: `docs/requirements.md` (REQ and U IDs), `docs/decisions/` (ADRs).
 
 ## 0. How to read this document
 
 Every statement about the game, the protocol or the emulator carries one of three marks:
 
-- **[C] Confirmed**: seen directly on 2026-11-27 in the emulator source, the emulator
-  log, or as text inside the game binary. The evidence is listed in section 1.
+- **[C] Confirmed**: seen directly in the emulator source, the emulator log, the game
+  binary or the game files. The evidence is listed in section 1 or in the research
+  finding cited. "Static" means read from the binary or files and not yet seen while the
+  game runs.
 - **[H] Hypothesis**: a reasoned guess, usually from names or from how older EA games
   worked. Not to be built on until a spike confirms it.
 - **[U] Unknown**: no basis yet. Stays unknown until a spike establishes it.
@@ -34,7 +37,7 @@ Short glossary for terms used below:
 
 ## 1. Evidence gathered so far
 
-All read-only. Collected 2026-11-27.
+All read-only. Collected 2026-11-27; E15 to E19 added 2026-11-29.
 
 | # | Finding | Source | Mark |
 |---|---|---|---|
@@ -52,13 +55,18 @@ All read-only. Collected 2026-11-27.
 | E12 | nhl24pc builds on Windows with Visual Studio 2022 (C++ workload plus Clang) or LLVM 19, CMake and Ninja. The repo has a `tests/` folder and a CI workflow. | nhl24pc `documents/building-windows.md` | C |
 | E13 | .NET SDK 10.0.302 is installed on this PC. CMake is not on the path. | local check | C |
 | E14 | ZamboniDevelopment publishes MIT-licensed C# code: Blaze servers for NHL 10 and 11, a redirector (`TheDirector`), and `ZamboniUltimateTeam`, which implements a CardHouse component (packs, cards, trades, tournaments) for those older games. `BlazeSDK` (MIT) covers Blaze generations 2 and 3. | GitHub listing | C |
+| E15 | The 1.60 binary describes each Blaze message type field by field (tag, name, type, order), enumeration values, and each component's command numbers and names. The redirector request matches real traffic. | R-007 | C (static; request: traffic) |
+| E16 | The game's Ultimate Team actions are Blaze commands: 97 read from the client code, of CardHouse (2148), HutGameModes (2188) and Objectives. The `ut/hut/...` strings are usage-analytics labels. | R-008 section 1 | C (static) |
+| E17 | Choosing a Squad Battles opponent sends CardHouse `SquadLoad` with that opponent's user ID and squad ID. A match is registered with HutGameModes `matchRegisterStart` and `matchRegisterFinish`. | R-008 sections 3 and 4 | C (static) |
+| E18 | The game files are Frostbite archives, Oodle-compressed. Loose "t3db" databases inside them hold the base rosters: 9,067 players with names, positions, teams and ratings in `nhl_game.db`. | R-009 | C (files) |
+| E19 | No HUT card, pack, rarity or price table was found in the databases or loose files. Asset contents beyond those were not searched. | R-009 | C (that none was found there) |
 
 What the evidence suggests, without proving:
 
-- E9 suggests Squad Battles opponents and match information are fetched from the server
-  (bears on U3, U7). **[H]**
+- E9's suggestion that Squad Battles opponents are fetched from the server is borne out
+  by the code (E17); that a match accepts a lineup we send is **[U]** (U3).
 - E10 suggests the server can send game settings, including difficulty, for an event
-  (bears on U8). **[H]**
+  (bears on U8). The fields exist **[C]** (R-008 section 5); their effect is **[U]**.
 - E11 suggests HUT Rush has a solo (CPU) form, which would make local Rush more
   feasible than first assumed (bears on U7). **[H]**
 - E14 does not mean NHL 24 can reuse that code: NHL 24's Blaze generation is far newer
@@ -237,10 +245,14 @@ Project `Hut.Blaze`, pure library, no game logic:
 - **Notifications**: server-initiated messages; needed if the game waits for them
   after login **[H]**.
 - **Redirector**: answers the server-lookup request with 127.0.0.1 and our Blaze port.
-  Request and response layouts **[U]**; port the game dials **[U]**.
+  Request layout **[C]**; the reply type is **[H]** `ServerInstanceInfo`, its fields
+  known from the binary (E15), not yet accepted by the game. The game reaches the
+  redirector on port 42230 **[C]** (R-004).
 
-Component and command numbers are **[U]** and will be recovered from the binary and
-from live requests, then recorded in `docs/protocol.md`.
+Message layouts, enumeration values and component and command numbers can be read from
+the binary **[C]** (E15, static). Which types a command takes and returns is inferred
+from names **[H]**. How values are written as bytes on the Blaze connection is **[U]**.
+What is learned is recorded in `docs/protocol.md`.
 
 ### 3.5 HUT services (D6)
 
@@ -262,22 +274,27 @@ calls:
 | ObjectiveService | later | 024 |
 | AuctionStub | always empty or unavailable | 025 |
 
-- **[C]** A `CardHouse` namespace with about 100 request types exists in the binary,
-  and strings such as `ut/hut/lineup` exist.
-- **[U]** Which of the two carries HUT data in NHL 24: Blaze CardHouse commands, an
-  HTTPS service under `ut/hut/...`, or both. The HTTPS listener in the diagram exists
-  only if needed.
-- **[U]** Every HUT message layout.
+- **[C]** HUT data travels as Blaze commands of CardHouse, HutGameModes and Objectives
+  (E16, static). The `ut/hut/...` strings are analytics labels, so HUT needs no HTTPS
+  listener on current evidence. Whether pictures or other content are downloaded over
+  the web is **[U]**.
+- **[C]** HUT message layouts can be read from the binary (E15). Which of them each
+  command uses, which fields the game requires and what values mean are **[U]** until
+  tried.
 
 ### 3.6 Match flow and results (D7)
 
 Traces to: REQ-030, 031, 054. Unknowns: U2, U5, U7.
 
-- **[H]** For a CPU match in a HUT mode, the game asks the server for match information
-  (opponent, settings), plays the match locally, then reports a result.
-- **[U]** Whether a CPU match still creates a Blaze game session (GameManager), and
-  what the result report looks like (GameReporting or a mode-specific request such as
-  those in E9 and E10).
+- **[C]** (static, E17) The game registers a match with HutGameModes
+  `matchRegisterStart`, then sends CardHouse `playGame`; at the end it sends
+  `matchRegisterFinish` and `changePlayers`, then asks for rewards. The start request
+  has no opponent field and the finish request no score field (R-008 section 4).
+- **[H]** The opponent is loaded with `SquadLoad` before the match. Shown for Squad
+  Battles; whether the Rivals screen can use the same path is spike T-070.
+- **[U]** Whether a CPU match also creates a Blaze game session (GameManager), whether a
+  GameReporting offline report follows, and which message the score should be taken
+  from.
 
 Result handling rules, independent of the wire format:
 
@@ -329,15 +346,17 @@ division bonus from 0.0 (lowest division) to 2.5 (highest). All configurable.
    is a look-alike until they are known.
 5. Repair pass: swap single cards up or down until weighted strength is within 1.0 of
    the target, or stop after a bounded number of swaps and log the miss.
-6. Name and logo: pick from a local list (REQ-042). Whether the game displays a
-   server-supplied name and logo is **[U]** (U11).
+6. Name and logo: pick from a local list (REQ-042). Fields for a server-supplied name
+   and logo exist **[C]** (R-008 section 6); that the screens show them is **[H]** (U11).
 
-**Difficulty** (REQ-043): a division-to-difficulty table in config. Whether the server
-can set difficulty is **[H]** yes (E10), **[U]** how.
+**Difficulty** (REQ-043): a division-to-difficulty table in config. Difficulty fields
+exist **[C]** (R-008 section 5). Whether the server can set it is **[H]** for events that
+send game settings and **[U]** otherwise; in Squad Battles the player probably chooses.
 
-If U3 resolves the wrong way (opponent lineups come from game files, not the server),
-the fallback is to choose the closest pre-built opponent the game offers, and
-REQ-041's "random lineup" criterion is renegotiated with the owner.
+The game asks the server for an opponent's lineup (E17), so U3 looks favorable. If a
+match will not take a server-supplied lineup, the fallback is to choose the closest
+pre-built opponent the game offers, and REQ-041's "random lineup" criterion is
+renegotiated with the owner.
 
 ### 3.8 Local modes (D9)
 
@@ -367,14 +386,19 @@ Traces to: REQ-014, 112. Unknowns: U4.
 Tool `hut-extract`: reads the installed game folder (read-only) and writes
 `.local\catalog\catalog.db`, which is never committed.
 
-- **[C]** The game data is in Frostbite-style archives under `game\Data\` (about 33 GB)
-  with an update layer under `game-UPDATE\`.
-- **[U]** Whether player and card data (identity, position, ratings) is stored there in
-  a readable table, in what format, and whether HUT card definitions are local at all
-  or were only ever sent by the server.
-- Fallback if card definitions are not local: build cards from the base roster data
-  (players and ratings used by offline modes), with locally assigned rarity. If even
-  that is not extractable, the owner is asked before any alternative source is used.
+- **[C]** The game data is in Frostbite archives under `game\Data\` with an update layer
+  under `game-UPDATE\Patch\`; the data is Oodle-compressed (E18, R-009).
+- **[C]** Player data is local: names, positions, teams, overall and attribute ratings,
+  in the "t3db" database `gamemodes/database/t3db/nhl_game.db` (E18). Which of the
+  roster databases the game itself uses in a given mode is **[U]**.
+- HUT card definitions were **not found** (E19); likely they only came from the server.
+  The fallback therefore applies: cards are built from the base roster, with rarity,
+  prices and packs assigned by us.
+- Method: read the archive index, the loose-file list and the database tables with our
+  own code (R-009, "Recommended extraction method").
+- Unpacking needs an Oodle library the owner already has. Its path is set in
+  `config\hut.jsonc`; the library is loaded where it is and never copied into the
+  repository or shipped. The tool stops with a clear message if it is missing.
 
 Values the files cannot supply (pack contents and odds, prices, quick-sell values,
 reward tables) live in `config\` as our own documented files.
@@ -454,16 +478,17 @@ Traces to: REQ-150. This table is the honest state of knowledge. `docs/protocol.
 | Redirector host | [C] `spring18.gosredirector.ea.com` appears in the binary | |
 | Redirector port and TLS use | [C] port 42230, TLS 1.3 and 1.2 offered (R-004, R-005, 2026-11-28) | |
 | Redirector certificate check | [C] not enforced in our emulator build (R-005, 2026-11-28) | |
-| Redirector request and response | Request [C] (`docs/protocol.md`); response [U] | Response: M3 |
+| Redirector request and response | Request [C] (`docs/protocol.md`); response type [H] (R-007) | Response: M3 |
 | ProtoSSL certificate verification behavior | [U] | When a connection that uses it is seen |
 | Blaze frame header | [U] | Spike in M3 |
 | TDF encoding variant | [U]; older variants documented publicly | Spike in M3 |
-| Component and command IDs | [U] | Recovered from binary, M3 onward |
+| Component and command IDs | [C] static (R-007) | Seen on a connection from M3 |
+| Message layouts | [C] static: readable from the binary (R-007); use per command [H] | Tried from M3 |
 | Login, post-login and keep-alive sequence | [U] | M3 |
-| HUT transport (CardHouse over Blaze, or HTTPS `ut/hut/...`) | [U] | Spike before M4 |
-| Club, collection, lineup, pack messages | [U] | M4, M5 |
-| Squad Battles opponent, match info, result messages | Names [C]; layouts [U] | Spike before M5 |
-| Game settings and difficulty for an event | Names [C]; layouts and effect [U] | Spike before M6 |
+| HUT transport | [C] static: Blaze (R-008) | Seen on a connection in M4 |
+| Club, collection, lineup, pack messages | Command numbers and layouts [C] static; required values [U] | M4, M5 |
+| Opponent lineup, match registration and result | Commands and layouts [C] static; score source [U] (R-008) | M5 |
+| Game settings and difficulty for an event | Layouts [C] static; effect [U] | M6 |
 | Admin endpoint (ours) | Defined by us in M4 | |
 | Status page (ours) | Defined by us in M6 | |
 
