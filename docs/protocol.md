@@ -226,10 +226,58 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 ## 5. Blaze framing and encoding
 
 ### Frame header
-- Status: unknown
-### TDF encoding variant
-- Status: unknown (how values are written as bytes). Older variants are publicly
-  documented; applicability not checked.
+- Status: confirmed (code), except where marked; not yet seen on a connection.
+- Direction: both
+- Transport: Blaze (`Fire2Connection`)
+- Layout: 16-byte header, then `M` bytes of metadata, then `N` bytes of body. Header
+  numbers are big-endian.
+
+| Offset | Size | Field | Status |
+|---|---|---|---|
+| 0 | 4 | `N`, body length | confirmed |
+| 4 | 2 | `M`, metadata length | confirmed |
+| 6 | 2 | component | confirmed |
+| 8 | 2 | command (notification number in a notification: inferred) | confirmed |
+| 10 | 3 | message number | confirmed |
+| 13 | 1 | top 3 bits kind: 0 request (inferred), 1 reply, 2 notification, 3 error reply, 4 ping, 5 ping reply; low 5 bits user index | confirmed |
+| 14 | 2 | zero when the game writes it; assumed ignored | confirmed (written) |
+
+- Behavior: replies are matched by message number. Metadata is a `Blaze::Fire2Metadata`
+  message (`ERRC` error code, `SKEY` session key and others); a non-zero `ERRC` makes a
+  reply an error. Ping: component 0, command 0, empty, answered with kind 5 (confirmed);
+  built-in times 15 s quiet, 20 s wait (inferred).
+- Unknown: error numbers, largest packet size, when the session key is sent.
+- Our answer: none yet (T-047, T-050).
+- Evidence: R-012 section 1; binary `0x775cab0`, `0x775cf50`, `0x775f210`, `0x775ebf0`.
+- Last updated: 2026-11-29 (T-043)
+
+### TDF encoding
+- Status: confirmed (code), except variable and generic contents (inferred); not yet
+  seen on a connection.
+- Direction: both
+- Transport: Blaze body and metadata (the game's `Heat2Encoder` and `Heat2Decoder`)
+- Layout: fields in rising tag order, each 3 bytes tag, 1 byte wire type, value; no end
+  byte at the top level.
+
+| Wire type | Kind | Value |
+|---|---|---|
+| 0 | integers, bool, enumeration, bit set, time value | number: first byte bit 7 more, bit 6 sign, 6 bits; then 7 bits per byte, low bits first |
+| 1 | text | number (length with final zero), UTF-8, `00` |
+| 2 | blob | number (length), bytes |
+| 3 | message | fields, `00` |
+| 4 | list | element type, number (count), elements |
+| 5 | map | key type, value type, number (count), pairs |
+| 6 | choice | index byte, tagged field; `7F` alone if unset |
+| 7, 12 | variable, generic | present byte; type id, tagged value, `00` |
+| 8 | object type | two numbers |
+| 9 | object id | three numbers |
+| 10 | float | 4 bytes, big-endian |
+| 11 | time value, only as a list or map element type | number |
+
+- Behavior: unknown or ill-typed fields are skipped; missing fields are passed over.
+- Our answer: none yet (T-048, T-049).
+- Evidence: R-012 sections 2 to 4; binary `0x7724290`, `0x7727030`, `0x7732b60`.
+- Last updated: 2026-11-29 (T-043)
 ### Message type descriptions
 - Status: confirmed (R-007). The binary gives each message's fields (four-character tag,
   name, type, order, text size limits) and each enumeration's values. Layouts are read

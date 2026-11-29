@@ -1159,3 +1159,20 @@ Entry template:
   sticks, a minimized window or locked PC, a frozen or crashed game. `game.ps1` has no
   automated tests. It reads only the keyboard bindings of `input_config\default.ini`.
 - Next: T-043 (unchanged).
+
+## 2026-11-29  T-043  The Blaze packet header and byte encoding are known from the code
+- Changed: `docs/research/R-012-blaze-encoding.md`; `docs/protocol.md` section 5;
+  `feature_list.json` (passes). Untracked, under `.local\research\t043\`: `jt.py`,
+  `tbl.py`, `slim.py`, `examples.py` and working output.
+- Verified: R-012 has question, method, evidence and conclusion; the 16-byte header
+  field by field and every value kind of R-007 with confidence marks and addresses; the
+  comparison with the MIT-licensed code and hand-made example bytes. `check-repo.ps1`
+  exit 0; `git ls-files .local` lists nothing; `snapshot-game.ps1 -Compare` exit 0;
+  `scripts\init.ps1`: "init: OK". Static reading only; the game was not run.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: BlazeSDK has no code for this game's packet header (`Fire2`).
+- Notes: `BlazeSDK` and `Zamboni` were cloned from GitHub into the session's temporary
+  folder, read only, nothing copied. Proposed, not made: design 3.4 edit (R-012
+  "Consequences"). No text that asked an agent to do anything was acted on.
+- Next: T-044 (the owner allowed two tasks in this session).
