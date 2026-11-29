@@ -1,6 +1,7 @@
 # ADR-0008: Blaze codec: our own implementation, informed by MIT-licensed prior work
 
-Status: Proposed (2026-11-27). Traces to: REQ-003, 103, 112, 120, 150. Unknown: U2.
+Status: Accepted by the owner 2026-11-29 (proposed 2026-11-27; R-012 supports it).
+Traces to: REQ-003, 103, 112, 120, 150. Unknown: U2.
 
 ## Context
 

@@ -3,7 +3,8 @@
 Status: Approved by the owner 2026-11-27. Amended with the owner's approval 2026-11-28
 after R-002 (E6, E8, sections 3.1 and 3.2), and 2026-11-29: local Rivals on the Rivals
 screen (section 3.8, ADR-0009), and the findings of R-007, R-008 and R-009 (sections 0,
-1, 3.4 to 3.7, 3.9 and 4).
+1, 3.4 to 3.7, 3.9 and 4), and of R-010, R-011 and R-012 (sections 3.2, 3.4, 3.6, 3.8
+and 4).
 Reads with: `docs/requirements.md` (REQ and U IDs), `docs/decisions/` (ADRs).
 
 ## 0. How to read this document
@@ -191,7 +192,10 @@ TLS:
 - **[H]** The gRPC services are encrypted by ProtoSSL inside the game, over ordinary
   sockets. Where ProtoSSL is used, the bypass of E6 is not involved, and ProtoSSL will
   check our server's certificate against certificate authorities built into the game.
-- **[U]** How the Blaze connection is carried and encrypted.
+- **[C]** (static, R-011) The redirector reply's `secure` flag decides how the Blaze
+  connection is carried: off, plain bytes over the console socket functions; on, TLS by
+  the game's own code, which checks the certificate. We send it off, so no emulator
+  change or patch is expected for this connection (**[H]** until the game connects).
 - **[U]** Whether a ProtoSSL check, if one is in the way, can be satisfied without
   patching. Options, to be decided by spike: (a) the game connects without TLS to some
   endpoints; (b) a memory patch disables or relaxes the check; (c) a memory patch
@@ -233,26 +237,27 @@ Traces to: REQ-003, 103, 120, 150. Unknowns: U2. Decisions: ADR-0001, ADR-0008.
 
 Project `Hut.Blaze`, pure library, no game logic:
 
-- **Frame codec**: reads and writes the packet header and body boundaries. Header
-  layout is **[U]** for NHL 24 (older generations are documented by BlazeSDK and
-  PocketRelay; a newer header is **[H]**).
+- **Frame codec**: reads and writes the packet header and body boundaries. The
+  header is 16 bytes, then a metadata block, then the body **[C]** (static, R-012
+  section 1); it is not the header of the older generations.
 - **TDF codec**: generic encode and decode to a tree of tagged values, so that any
-  message can be logged and replayed before its meaning is known. Field types beyond
-  those of older generations are **[U]**.
+  message can be logged and replayed before its meaning is known. The byte form of
+  each value kind is **[C]** (static, R-012 section 2); the contents of variable and
+  generic values are **[H]**.
 - **Dispatcher**: routes (component, command) to a handler. An unregistered pair goes
   to the fallback handler, which logs the full decoded request marked UNHANDLED and
   returns a configurable default (error code or empty success) per component.
 - **Notifications**: server-initiated messages; needed if the game waits for them
   after login **[H]**.
 - **Redirector**: answers the server-lookup request with 127.0.0.1 and our Blaze port.
-  Request layout **[C]**; the reply type is **[H]** `ServerInstanceInfo`, its fields
-  known from the binary (E15), not yet accepted by the game. The game reaches the
-  redirector on port 42230 **[C]** (R-004).
+  Request layout **[C]**. The reply is `ServerInstanceInfo` as XML; what the game
+  reads from it is **[C]** (static, R-011); that the game accepts ours is **[H]**. The
+  game reaches the redirector on port 42230 **[C]** (R-004).
 
 Message layouts, enumeration values and component and command numbers can be read from
 the binary **[C]** (E15, static). Which types a command takes and returns is inferred
-from names **[H]**. How values are written as bytes on the Blaze connection is **[U]**.
-What is learned is recorded in `docs/protocol.md`.
+from names **[H]**. How values are written as bytes on the Blaze connection is **[C]**
+(static, R-012). What is learned is recorded in `docs/protocol.md`.
 
 ### 3.5 HUT services (D6)
 
@@ -291,7 +296,7 @@ Traces to: REQ-030, 031, 054. Unknowns: U2, U5, U7.
   `matchRegisterFinish` and `changePlayers`, then asks for rewards. The start request
   has no opponent field and the finish request no score field (R-008 section 4).
 - **[H]** The opponent is loaded with `SquadLoad` before the match. Shown for Squad
-  Battles; whether the Rivals screen can use the same path is spike T-070.
+  Battles; for Rivals see section 3.8 (R-010).
 - **[U]** Whether a CPU match also creates a Blaze game session (GameManager), whether a
   GameReporting offline report follows, and which message the score should be taken
   from.
@@ -364,9 +369,12 @@ Traces to: REQ-050, 051, 052, 055. Unknowns: U3, U7, U9. Decisions: ADR-0006,
 ADR-0009.
 
 - **Local Rivals** is played from the game's Rivals screen against the CPU (ADR-0009).
-  **[U]** how: spike T-070 examines what the screen does between "play" and the match
-  start, and whether server replies, the emulator or a memory patch can take it to a CPU
-  match. The server applies the ladder rules of ADR-0006 to each result.
+  **[H]** how (R-010): server replies alone. GameSetup `getOnlineGameSetupConfig`
+  offers only play against the CPU, `getMatchmakingGameType` answers with
+  `PLAY_LOCAL_GAME`, the setup data names a generated opponent for the CPU side, and
+  the Rivals user state carries the match settings. That the game loads our CPU team
+  is the least proven step and is checked early in M5. The server applies the ladder
+  rules of ADR-0006 to each result.
 - **[C]** Rivals has its own server commands for divisions, tiers, user state,
   post-match information and rewards (R-008). **[H]** Filling their replies with the
   local ladder's values shows our standings in the game's menus (owner preference); the
@@ -478,16 +486,17 @@ Traces to: REQ-150. This table is the honest state of knowledge. `docs/protocol.
 | Redirector host | [C] `spring18.gosredirector.ea.com` appears in the binary | |
 | Redirector port and TLS use | [C] port 42230, TLS 1.3 and 1.2 offered (R-004, R-005, 2026-11-28) | |
 | Redirector certificate check | [C] not enforced in our emulator build (R-005, 2026-11-28) | |
-| Redirector request and response | Request [C] (`docs/protocol.md`); response type [H] (R-007) | Response: M3 |
+| Redirector request and response | Request [C] (`docs/protocol.md`); response [C] static: what the game reads (R-011), acceptance [H] | Response tried in M3 |
 | ProtoSSL certificate verification behavior | [U] | When a connection that uses it is seen |
-| Blaze frame header | [U] | Spike in M3 |
-| TDF encoding variant | [U]; older variants documented publicly | Spike in M3 |
+| Blaze frame header | [C] static: 16 bytes and metadata block (R-012) | Seen on a connection from M3 |
+| TDF encoding variant | [C] static: `Heat2` (R-012) | Seen on a connection from M3 |
 | Component and command IDs | [C] static (R-007) | Seen on a connection from M3 |
 | Message layouts | [C] static: readable from the binary (R-007); use per command [H] | Tried from M3 |
 | Login, post-login and keep-alive sequence | [U] | M3 |
 | HUT transport | [C] static: Blaze (R-008) | Seen on a connection in M4 |
 | Club, collection, lineup, pack messages | Command numbers and layouts [C] static; required values [U] | M4, M5 |
 | Opponent lineup, match registration and result | Commands and layouts [C] static; score source [U] (R-008) | M5 |
+| Game setup replies (GameSetup commands 10, 50, 100) | Layouts [C] static; that they lead to a CPU match [H] (R-010) | M5 |
 | Game settings and difficulty for an event | Layouts [C] static; effect [U] | M6 |
 | Admin endpoint (ours) | Defined by us in M4 | |
 | Status page (ours) | Defined by us in M6 | |

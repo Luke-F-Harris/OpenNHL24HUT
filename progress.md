@@ -1201,3 +1201,14 @@ Entry template:
   run any step that adds them, and they were left in place (AGENTS.md "Agent game
   tests").
 - Next: T-045 (manual: the owner runs the game). Not started, as the owner asked.
+
+## 2026-11-29  Owner approvals: ADR-0008, design updates, upload, agent run of T-045
+- Changed, as approved by the owner: ADR-0008 accepted; `docs/design.md` records
+  R-010, R-011 and R-012 (sections 3.2, 3.4, 3.6, 3.8 and 4).
+- Verified: `check-repo.ps1` exit 0. Documents only.
+- Result: no passes change.
+- Blockers: none.
+- Dead ends: none.
+- Notes: the owner approved uploading the five commits up to `974bebd`, and asked the
+  agent to carry out T-045's manual run with the `game-test` skill, to count for it.
+- Next: T-045.
