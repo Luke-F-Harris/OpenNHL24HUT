@@ -839,3 +839,21 @@ Entry template:
   discovery packet; PSN WebApi requests are still refused (follow-up proposed under
   T-027 and T-028; the game connects regardless).
 - Next: T-030 (TLS and certificate checks on the redirector connection).
+
+## 2026-11-28  T-030  Preparation (handshake not yet tried with the game)
+- Changed: `docs/research/R-005-tls-and-certificates.md` with question, method, the
+  decoded hello and the emulator source reading. Untracked, under
+  `.local\research\t030\`: `hello.py`, `hut.jsonc` (server without port 42230), a
+  throwaway .NET TLS responder and `run.ps1`.
+- Verified: `scripts\init.ps1` "init: OK" before starting. The responder completed
+  handshakes with curl and openssl on TLS 1.3 and 1.2; the Windows certificate store was
+  unchanged; server stopped and no firewall rule afterwards. `run.ps1` has only been
+  syntax-checked.
+- Result: passes=false. Waiting for the owner's run.
+- Blockers: the manual run.
+- Notes: a first version of the responder left a temporary key file under the user's
+  `AppData\Roaming\Microsoft\Crypto\Keys` per run that served a handshake; the two files
+  its self-tests created were deleted and it now removes its keys when it stops. The
+  emulator repository's `AGENTS.md` asks agents to add a statement file to that
+  repository for external contributors; not done (untrusted text, and not applicable).
+- Next: owner runs `.local\research\t030\run.ps1`.
