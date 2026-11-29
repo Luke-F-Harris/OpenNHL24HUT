@@ -801,3 +801,21 @@ Entry template:
   uses the same redirect list. The two tests that compare the committed config with the
   defaults now expect the second listener.
 - Next: owner runs T-029.
+
+## 2026-11-28  T-029  First signed-in run (one report item outstanding)
+- Changed: filled in `docs/research/R-004-signed-in-behavior.md`; updated
+  `docs/protocol.md`.
+- Verified: (MANUAL) the owner ran `start.ps1`, `run-game.ps1 -Network -Identity` and
+  `stop.ps1` and sent screenshots: "NETWORK CONNECTION ISSUE" when the game opened and
+  again on Hockey Ultimate Team; `run-game: OK`. (Log) `[HutNp]` lines for state and
+  authorization code; four connections to the redirector listener with first bytes in the
+  protocol log. (Report) `net-report.ps1 -AllowDenied` exit 0 with 4 warnings and
+  `snapshot-game.ps1 -Compare` exit 0, both run again on the kept log. Not yet reported:
+  whether the name `HUTPlayer` appeared on screen.
+- Result: passes=false until the owner says whether the name was shown.
+- Blockers: that report.
+- Dead ends: none.
+- Notes: sign-in works up to the redirector, which fails in the TLS handshake because
+  nothing answers it yet (T-030, T-031). For T-033: a strict network report would fail
+  on three refused names and the game's router discovery packet; the owner decides there.
+- Next: close T-029, then T-030.

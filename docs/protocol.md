@@ -36,38 +36,44 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 ## 1. Sign-in (console NP layer)
 
 ### NP: sign-in state
-- Status: confirmed (emulator side only)
+- Status: confirmed (emulator side, and the game's reaction in the log)
 - Direction: game to emulator
 - Transport: NP call
 - Behavior: unchanged upstream, the emulator reports signed out unless shadNet is enabled
   and authenticated. Signed out with the network on, selecting Hockey Ultimate Team
-  shows "SIGN IN REQUIRED" (confirmed, R-003). How the game reacts to a signed-in state
-  is unknown.
+  shows "SIGN IN REQUIRED" (confirmed, R-003). Signed in, the game registers for the
+  state, receives SignedIn, reads the online ID, asks for an authorization code and goes
+  on to the redirector (confirmed, R-004).
 - Our answer: with `hut_local_identity`, one local user is reported signed in with the
   configured online ID and account ID, and one state change is queued for the game's
-  callback (since T-027; not yet seen with the game, T-029).
-- Evidence: `docs/design.md` E2, E3; R-003; `emulator/README.md`.
-- Last updated: 2026-11-28 (T-027)
+  callback (since T-027).
+- Evidence: `docs/design.md` E2, E3; R-003; R-004; `emulator/README.md`.
+- Last updated: 2026-11-28 (T-029)
 
 ### NP: authorization code and ID token
-- Status: unknown (what values the game and later steps accept)
+- Status: partly confirmed: the game asks for a code, asynchronously, with scope
+  `psn:s2s`, and goes on to the redirector with our placeholder (R-004). Unknown: whether
+  a later step checks the value.
 - Behavior: the game executable imports only the authorization-code request
   (`sceNpAuthGetAuthorizationCodeA`). The ID token request is imported by the shipped
   Toolkit module, whose functions the emulator currently stubs. Imports confirmed.
 - Our answer: with `hut_local_identity`, a random placeholder starting `HUTLOCAL-` for
-  the signed-in user (since T-028). Our own stand-in, not the real format; not yet seen
-  with the game (T-029).
+  the signed-in user (since T-028). Our own stand-in, not the real format.
 - Evidence: unchanged upstream, signed-out errors without shadNet, `docs/design.md` E2;
-  R-002 section 1; `emulator/README.md`.
-- Last updated: 2026-11-28 (T-028)
+  R-002 section 1; R-004; `emulator/README.md`.
+- Last updated: 2026-11-28 (T-029)
 
 ### PSN WebApi: commerce and entitlement calls
 - Status: unknown (required responses). Confirmed: the game sends them even offline.
 - Transport: NP call (console NP WebApi)
 - Identifiers: GET `/v1/users/me/entitlements` (types `service` and `unified`) and GET
   `/v1/users/me/container/<product labels>`
-- Evidence: T-013 emulator log, R-002 section 2.
-- Last updated: 2026-11-28 (T-020)
+- Behavior: signed in, the game sends them around its first redirector connection, and
+  connects although they are refused (confirmed, R-004).
+- Our answer: none; the emulator refuses them as "not signed in" without shadNet (from
+  its source).
+- Evidence: T-013 emulator log, R-002 section 2, R-004.
+- Last updated: 2026-11-28 (T-029)
 
 ## 2. EA account step
 
@@ -81,9 +87,10 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   was not looked up.
 - Behavior: attempted during startup while signed out. With every lookup failing, the
   game still reaches its menus.
+  Signed in, the same three are looked up (R-004).
 - Our answer: none; the names fail to resolve.
-- Evidence: R-003.
-- Last updated: 2026-11-28 (T-026)
+- Evidence: R-003, R-004.
+- Last updated: 2026-11-28 (T-029)
 
 ### AuthService::GetAuthForPs4BlazeServer and gRPC gateway hosts
 - Status: unknown (names exist in the binary; whether, when and how they are used is not established)
@@ -97,32 +104,35 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 ## 3. Redirector
 
 ### Redirector host
-- Status: confirmed (name only)
+- Status: confirmed: the game looks up and connects to the production name (R-004)
 - Identifiers: `spring18.gosredirector.ea.com`; test variants with `.stest`, `.sdev`,
-  `.scert` also appear.
+  `.scert` also appear in the binary.
 - Evidence: string scan of the 1.60 binary, `docs/design.md` E7. Table of the four
-  names, chosen by environment, at `0xa7c1440` (R-002 section 3).
-- Last updated: 2026-11-28 (T-020)
+  names, chosen by environment, at `0xa7c1440` (R-002 section 3); R-004.
+- Last updated: 2026-11-28 (T-029)
 
 ### Redirector port and encryption
-- Status: confirmed (defaults in code), not yet observed on the wire
+- Status: confirmed (code and observed)
 - Direction: game to server
 - Transport: redirector
 - Identifiers: port 42230; secure (HTTPS) on by default. An override host can change
-  both.
-- Evidence: R-002 section 3; binary `0x775c250`.
-- Last updated: 2026-11-28 (T-020)
+  both. Observed: a TLS client hello offering TLS 1.3 and 1.2, server name set to the
+  redirector, sent by the emulator's TLS library.
+- Evidence: R-002 section 3; binary `0x775c250`; R-004.
+- Last updated: 2026-11-28 (T-029)
 
 ### Redirector: getServerInstance request
-- Status: inferred (every link is in the code; not yet observed)
+- Status: confirmed (method and URL, from the emulator log). Body and headers unseen.
 - Direction: game to server
 - Transport: HTTPS, through DirtySDK ProtoHttp on the console `sceHttp` functions
 - Identifiers: POST `/redirector/getServerInstance`; component number 5
 - Layout: unknown. Inferred: XML body; the request names a connection profile such as
   `standardSecure_v4`.
-- Our answer: none yet.
-- Evidence: R-002 sections 2 and 3; binary `0x7763360`, `0x775ae57`, `0xa7b7640`.
-- Last updated: 2026-11-28 (T-020)
+- Behavior: sent at startup and again later; the game gives a connection 35 seconds, then
+  shows "NETWORK CONNECTION ISSUE" (that the message follows from this is inferred).
+- Our answer: none yet; the listener records the hello and the handshake fails.
+- Evidence: R-002 sections 2 and 3; binary `0x7763360`, `0x775ae57`, `0xa7b7640`; R-004.
+- Last updated: 2026-11-28 (T-029)
 
 ### Redirector response
 - Status: unknown
