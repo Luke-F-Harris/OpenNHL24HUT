@@ -312,7 +312,7 @@
       "If R-005 concluded (a): progress.md records that the patch is not needed, citing R-005; this entry then passes.",
       "If R-005 concluded (b): the emulator log at start shows the patch applied for 01.60; the patch entry contains only an address, replacement bytes and our own explanation; emulator\\PIN is updated to a commit that exists on origin. Effect on the game is verified under T-033."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-033",

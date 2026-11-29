@@ -879,3 +879,20 @@ Entry template:
   section 7 marks for the redirector port, TLS use and certificate checking. Still open
   for T-033: the three refused names and the router discovery packet.
 - Next: T-031 (local certificates and TLS on the listener); T-032 needs only its note.
+
+## 2026-11-28  T-032  Memory patch for certificate verification: not needed
+- Changed: nothing in the emulator or in our code; no patch entry, `emulator\PIN`
+  unchanged.
+- Verified: R-005 concludes (a), no change needed: the game completed handshakes with a
+  certificate from an unknown authority and with an expired one for a wrong name. The
+  patch is therefore not needed (R-005, "Conclusion"). This is the verification step for
+  conclusion (a); the step for (b) does not apply. `scripts\init.ps1`: "init: OK".
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: the owner approved the design update proposed under T-029 and T-030. It is in
+  `docs/design.md` section 4 (the contract table) and the TLS list in section 3; the
+  earlier "section 7" in R-004 and in this log was a wrong section number. Section 3
+  still marks the TLS versions as unknown for ProtoSSL and .NET together: R-005 settles
+  them for the emulator's client and .NET, not for ProtoSSL.
+- Next: T-031 (local certificates and TLS on the listener).
