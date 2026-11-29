@@ -596,3 +596,28 @@ Entry template:
   not use networking; T-026 records the condition for adding it. `hut_local_mode` is
   still off in `.local\emu`.
 - Next: T-025 (network report script).
+
+## 2026-11-28  T-025  Network report script
+- Changed: added `scripts/net-report.ps1` and `tests/scripts/net-report.Tests.ps1`.
+- Verified: its 21 tests were seen failing without the script and pass with it: only
+  loopback lines give exit 0; a denied public address gives exit 1 and is named; with
+  `-AllowDenied` exit 0 and a warning; a log without `[HutNet]` lines exits 3
+  ("no data"). On the real log of the owner's T-037 run: exit 3, as expected with
+  networking off.
+- Result: passes=true
+- Blockers: for T-026, not for this task: the report would show "no data" on a
+  networked run. The emulator writes `[HutNet]` lines at Info level in class `Lib.Net`,
+  and the log filter in the release template and in `.local\emu` is
+  `Lib.Net:warning`, which drops them (`log.cpp` sets each class level from the filter;
+  the real log holds no `Lib.Net` Info line). So the T-021 lines have never been able
+  to appear with these settings. Proposed fix, waiting for the owner: the emulator logs
+  them at Warning level, as a new small task before T-026.
+- Dead ends: `$list = if (...) { ... }` copies a .NET list instead of referring to it.
+- Notes: `-AllowDenied` does not downgrade a failure where something left the PC or the
+  report cannot tell: an allowed non-loopback destination, an unlisted name or reverse
+  lookup answered from outside, an unreadable `[HutNet]` line. "Unlisted" is judged
+  from `hut_redirects` in the emulator settings at the time of the report. Exit 2 means
+  the log or settings could not be read. Counts can be low: sends are logged once per
+  destination and `skip_duplicate` drops repeated lines. Size is over the usual task
+  size.
+- Next: T-026 (first networked run), after the log filter fix.

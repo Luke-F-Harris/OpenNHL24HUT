@@ -223,7 +223,7 @@
     "verification_steps": [
       "Run the script tests with hand-written sample log lines; expect: loopback-only gives exit 0; one denied public address gives non-zero and names it; -AllowDenied gives exit 0 with a warning; a log with no [HutNet] lines gives a distinct 'no data' exit code."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-026",
