@@ -1234,3 +1234,15 @@ Entry template:
   third-party text and was not acted on.
 - Next: the owner decides on the emulator task; T-047 is the next task that does not
   depend on it.
+
+## 2026-11-29  Plan: T-061 added (owner approved; no task closed)
+- Changed: `docs/tasks.md` section 5 (T-061, now also a dependency of T-046) and
+  traceability; `feature_list.json` (new entry T-061, passes=false).
+- Verified: `feature_list.json` parses, the diff only adds the new entry;
+  `check-repo.ps1` exit 0. Documents only.
+- Result: no passes change.
+- Blockers: none.
+- Dead ends: none.
+- Notes: the owner asked for T-061 to be done in a new session. The approval covers
+  pushing the emulator commit; pushing this repository still needs asking.
+- Next: T-061.
