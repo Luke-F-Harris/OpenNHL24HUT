@@ -423,6 +423,6 @@
       "For each candidate change (server replies alone, an emulator change, a memory patch) it gives the place, what else it would affect including Squad Battles and offline play, the effort and how to prove it with the game running, and it recommends the next step.",
       "Working files are under .local\\research and not tracked by git; check-repo.ps1 exits 0; snapshot-game.ps1 -Compare exits 0."
     ],
-    "passes": false
+    "passes": true
   }
 ]

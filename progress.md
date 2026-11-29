@@ -1081,3 +1081,28 @@ Entry template:
   seen with the game running. Handoff for the next session written to
   `.local\handoff.md`.
 - Next: T-070 (can the Rivals screen start a CPU match?).
+
+## 2026-11-29  T-070  The Rivals screen can likely start a CPU match
+- Changed: `docs/research/R-010-rivals-cpu-match.md` (conclusion: likely possible with
+  server replies alone); `docs/protocol.md` section 7; `feature_list.json` (passes).
+  Untracked, under `.local\research\t070\`: `getui.py`, `nav.py`, `defs.py`,
+  `schema.py`, working output and the unpacked screen files (about 360 MB).
+- Verified: R-010 has question, method, evidence and conclusion; 14 steps from "play" to
+  match start, each with a confidence mark; candidates server replies, emulator change
+  and memory patch, each with place, other effects, effort and proof, and a recommended
+  next step. `check-repo.ps1` exit 0; `git ls-files .local` lists nothing;
+  `snapshot-game.ps1 -Compare` exit 0; `scripts\init.ps1`: "init: OK". Static reading
+  only; the game was not run.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: the main file collector's screen definitions do not show the play flow; the
+  menus' navigation files and scripts are in `chunkfilecollectoruicommon_nhluidata`. A
+  shell command that read from standard input stalled once and was stopped.
+- Notes: least proven step: whether the game loads the CPU team our server describes
+  (R-010 section 2). Proposed, not made: design 3.8 and contract table edits (R-010
+  "Consequences"). Offline HUT modes likely need the same two setup replies, so M3 must
+  cover the GameSetup component for them. `.local\research\t030\` is still there. The
+  owner had the handoff file `.local\handoff.md` deleted after it was read. No text that
+  asked an agent to do anything was acted on.
+- Next: no M2 task is left. M3 (login and Blaze handshake) tasks are to be written for
+  the owner's approval.

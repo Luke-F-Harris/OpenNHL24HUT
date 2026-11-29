@@ -248,13 +248,14 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Status: confirmed (code): choosing a Squad Battles opponent sends CardHouse 707
   `SquadLoad` with the opponent's user ID, squad ID and squad type `SQUAD_BATTLES` (1).
   Inferred: the reply is `SquadLoadResponse` (players, lines, team name, logo, jerseys).
-  Unknown: which opponent field gives the squad ID; which card values a match accepts.
+  The Squad Battles screen script sends the opponent's `PoolId` as the squad ID
+  (confirmed in script, R-010). Unknown: which card values a match accepts.
 - Direction: game to server
 - Transport: Blaze (CardHouse 2148, 707)
 - Layout: request `userId`, `squadId`, `type` positions confirmed in code; all fields
   from the binary's description.
-- Evidence: R-008 section 3; binary `0x410de10`, `0x4093db0`.
-- Last updated: 2026-11-29 (T-035)
+- Evidence: R-008 section 3; R-010; binary `0x410de10`, `0x4093db0`.
+- Last updated: 2026-11-29 (T-070)
 
 ### Match registration and result
 - Status: confirmed (commands and when the client code sends them); request types
@@ -278,6 +279,52 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Meaning: inferred from names. Whether the server can set CPU difficulty is unknown.
 - Evidence: R-008 sections 5 and 7.
 - Last updated: 2026-11-29 (T-035)
+
+### Game setup configuration
+- Status: confirmed (layout from the binary; the program reads these fields). Command
+  number matched by name.
+- Direction: reply, server to game
+- Transport: Blaze, GameSetup 2072, command 10 `getOnlineGameSetupConfig` (request
+  `gameSetupMode`; inferred values: Squad Battles 64, Rivals 67, Rivals 3-on-3 81)
+- Layout: `OnlineGameSetupConfig` (59 fields); `onlineGameTypeConfigMap` maps
+  `GameType` (MATCHMAKING 0, PLAY_CPU 1, PLAY_FRIENDS 2) to per-type limits. The setup
+  screen offers the types listed there.
+- Unknown: which fields are required; valid values.
+- Evidence: R-010 steps 5 and 7.
+- Last updated: 2026-11-29 (T-070)
+
+### Matchmaking game type and offline start
+- Status: confirmed (code and layout); command number matched by name. Not seen on a
+  connection.
+- Direction: reply, server to game
+- Transport: Blaze, GameSetup 2072, command 50 `getMatchmakingGameType`
+- Layout: `GetMatchmakingGameTypeResponse`: `gameSetupGameType`, `clientRequests`,
+  `attributes`, `teamId` and four more. `clientRequests` value PLAY_LOCAL_GAME 17 makes
+  the program use the attributes (`NHL_SkillLevel`, `NHL_PeriodLength`, ...) as solo
+  settings and start an offline game, with no matchmaking after it. SET_CPU_GAMETYPE 16
+  switches the setup to play against the CPU.
+- Evidence: R-010 steps 9 and 10; binary `0x45b2280`.
+- Last updated: 2026-11-29 (T-070)
+
+### Teams in game setup
+- Status: confirmed (layout; the program loads the squad of a custom team ID).
+  Inferred: a team changed by the server is accepted.
+- Direction: both (inferred: command 100 `setTeamInfo` from the game; setup data from
+  the server)
+- Transport: Blaze, GameSetup 2072
+- Layout: `TeamInfo` includes `teamId`, `customTeamId` (user ID), `customTeamContext`
+  (NONE 0, OWNER 1, COOP 2, OPPONENT 3).
+- Unknown: the message that carries the server's copy back, and its handling.
+- Evidence: R-010 sections 1 and 2.
+- Last updated: 2026-11-29 (T-070)
+
+### Rivals match settings
+- Status: confirmed (code reads it); effect in play inferred.
+- Behavior: for Rivals, the match settings come from `gameSettings`
+  (`HutGameModes::GameSettings`, with `skillLevel` and `periodLength`) in the reply to
+  CardHouse 4103 `getRivalsUserState`. The Rivals play action names no opponent.
+- Evidence: R-010 steps 1 to 3; binary `0x40d3090`.
+- Last updated: 2026-11-29 (T-070)
 
 ## 8. Our own interfaces
 
