@@ -73,7 +73,7 @@ public sealed record HutConfig(IPAddress BindAddress, IReadOnlyList<ListenerConf
     {
         if (server is not { } section || !section.TryGetProperty("listeners", out var array))
         {
-            return [new ListenerConfig("test", 42100)];
+            return [new ListenerConfig("test", 42100), new ListenerConfig("redirector", 42230)];
         }
 
         var listeners = new List<ListenerConfig>();

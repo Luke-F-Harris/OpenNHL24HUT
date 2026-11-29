@@ -95,6 +95,7 @@ Run from REPO. Commands marked (T-xxx) exist only after that task is done.
 | Emulator unit tests | commands in `emulator\README.md`, "Unit tests" (T-021) |
 | Launch game in our build | `powershell -File scripts\run-game.ps1` (T-013) |
 | Launch with networking on (after `start.ps1`; checks afterwards) | `powershell -File scripts\run-game.ps1 -Network` (T-026) |
+| Launch signed in with the local identity (as above) | `powershell -File scripts\run-game.ps1 -Network -Identity` (T-029) |
 | Network report | `powershell -File scripts\net-report.ps1` (T-025) |
 
 When a task adds or changes a command, update this table in the same commit.

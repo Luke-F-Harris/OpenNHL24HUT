@@ -18,7 +18,7 @@ public class HutConfigTests
         var config = Parse("{}");
 
         Assert.Equal(IPAddress.Loopback, config.BindAddress);
-        Assert.Equal([new ListenerConfig("test", 42100)], config.Listeners);
+        Assert.Equal([new ListenerConfig("test", 42100), new ListenerConfig("redirector", 42230)], config.Listeners);
         Assert.Equal(Path.Combine(BaseDirectory, ".local"), config.LocalRoot);
     }
 
@@ -30,7 +30,7 @@ public class HutConfigTests
         var config = HutConfig.Load(Path.Combine(repo, "config", "hut.jsonc"));
 
         Assert.Equal(IPAddress.Loopback, config.BindAddress);
-        Assert.Equal([new ListenerConfig("test", 42100)], config.Listeners);
+        Assert.Equal([new ListenerConfig("test", 42100), new ListenerConfig("redirector", 42230)], config.Listeners);
         Assert.Equal(Path.Combine(repo, ".local"), config.LocalRoot);
     }
 

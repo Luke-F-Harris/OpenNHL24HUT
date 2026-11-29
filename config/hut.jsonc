@@ -6,15 +6,29 @@
     "bind_address": "127.0.0.1",
 
     // TCP ports the server listens on, each with a unique name and port.
-    // "test" is a placeholder for checking that the server runs. Which ports the game
-    // dials is unknown (design section 4); T-029 adds them.
+    // "test" is for checking that the server runs. "redirector" is the port the game
+    // dials first (R-002: found in the binary, not yet seen on the wire). T-029 adds
+    // further ports as the game is seen dialing them.
     "listeners": [
-      { "name": "test", "port": 42100 }
+      { "name": "test", "port": 42100 },
+      { "name": "redirector", "port": 42230 }
     ]
   },
   "paths": {
     // REQ-112: folder for logs, state and other local data, never committed.
     // A relative path starts at the repository folder.
     "local_root": ".local"
+  },
+  "emulator": {
+    // REQ-002, ADR-0004: host names the emulator answers itself on a networked run
+    // (scripts\run-game.ps1 -Network). "host" is a name, or * followed by the end of
+    // one; "address" is 127.x.x.x, or "" to make the lookup fail. Names not listed fail.
+    // These are the four redirector names of R-002.
+    "redirects": [
+      { "host": "spring18.gosredirector.ea.com", "address": "127.0.0.1" },
+      { "host": "spring18.gosredirector.sdev.ea.com", "address": "127.0.0.1" },
+      { "host": "spring18.gosredirector.stest.ea.com", "address": "127.0.0.1" },
+      { "host": "spring18.gosredirector.scert.ea.com", "address": "127.0.0.1" }
+    ]
   }
 }

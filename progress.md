@@ -780,3 +780,24 @@ Entry template:
   This session did T-039 and T-028 at the owner's request, instead of one task.
 - Next: T-029 (manual): needs `run-game.ps1 -Identity`, the redirect table and the raw
   listeners.
+
+## 2026-11-28  T-029  Preparation (not yet run)
+- Changed: `run-game.ps1 -Identity` and `-Config`; `lib/EmulatorConfig.ps1` reads
+  `emulator.redirects` from `config\hut.jsonc` and writes the table and the identity
+  switch; `start.ps1` and `stop.ps1` also switch a left-over identity off; `hut.jsonc`
+  gains the four redirector names and a listener on 42230 (also the code default); R-004
+  with question and method.
+- Verified: the new script tests and the two changed config tests were seen failing
+  first; 119 script tests and 45 .NET tests pass. On a copy of the real emulator
+  settings, switching on wrote network, guard, identity and four redirects, and
+  switching off cleared network and identity. The started server listened on 42100 and
+  42230 and logged three test bytes sent to 42230; stopped again. The game has not been
+  run.
+- Result: passes=false. Waiting for the owner's manual run.
+- Blockers: the manual run.
+- Notes: a networked run now replaces the emulator's `hut_redirects` with the project
+  list, so entries added by hand in the emulator settings are lost. A redirect to any
+  address outside 127.x.x.x is refused before launch. `-Network` without `-Identity`
+  uses the same redirect list. The two tests that compare the committed config with the
+  defaults now expect the second listener.
+- Next: owner runs T-029.

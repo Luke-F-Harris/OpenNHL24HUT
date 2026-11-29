@@ -4,13 +4,16 @@
   The game folder is only read (REQ-100).
 
 .DESCRIPTION
-  Without -Network: offline. Refuses to start with the network switched on.
+  Without -Network: offline. Refuses to start with the network or the local identity
+  switched on.
 
   With -Network (design 3.2): refuses unless both firewall rules are in place (run
   scripts\start.ps1 first). Saves a listing of the game folder, switches the emulator's
   network on together with its loopback guard (hut_local_mode), shadNet and UPnP off,
-  and launches only after reading those settings back. After the game closes, also when
-  it failed: switches the network off, keeps a copy of the emulator log in
+  gives it the redirect list of config\hut.jsonc (addresses on this PC only), and launches
+  only after reading those settings back. -Identity also switches on the local signed-in
+  user (hut_local_identity) and fails the run if the log does not show the sign-in. After
+  the game closes, also when it failed: switches network and identity off, keeps a copy of the emulator log in
   <Root>\logs\emulator, checks that the guard was on, runs scripts\net-report.ps1
   -AllowDenied (WARN lines are refused attempts, to be looked into) and compares the
   game folder.
@@ -27,6 +30,10 @@ param(
     [string]$GameRoot = 'C:\Users\lukeh\Saved Games\NHL24-PC-v0.9.2b',
     # Launch with the emulator's network on.
     [switch]$Network,
+    # With -Network: the game finds a user signed in.
+    [switch]$Identity,
+    # Project settings with the redirect list. Defaults to config\hut.jsonc.
+    [string]$Config,
     # Local data folder. Defaults to .local in the repository.
     [string]$Root,
     # For tests: a stand-in for lib\Firewall.ps1.
@@ -56,15 +63,18 @@ try {
     $eboot = Join-Path $GameRoot 'game\eboot.bin'
     foreach ($file in $exe, $eboot) { if (-not (Test-Path -LiteralPath $file)) { throw "not found: $file" } }
     $configPath = Join-Path $EmulatorDir 'user\config.json'
-    $config = Read-HutEmulatorConfig $configPath
+    $emulator = Read-HutEmulatorConfig $configPath
 
+    if ($Identity -and -not $Network) { throw '-Identity needs -Network' }
     if (-not $Network) {
-        if ((Test-HutNetworkOn $config) -or $config.Network.connected_to_network -ne $false -or
-            $config.Network.shad_net_enabled -ne $false) {
+        if ((Test-HutNetworkOn $emulator) -or $emulator.Network.connected_to_network -ne $false -or
+            $emulator.Network.shad_net_enabled -ne $false -or $emulator.Network.hut_local_identity) {
             throw 'networking is not switched off; run scripts\stop.ps1'
         }
     } else {
-        if ($config.Network.shad_net_enabled -or $config.General.shad_net_enabled) {
+        if (-not $Config) { $Config = Join-Path (Split-Path -Parent $PSScriptRoot) 'config\hut.jsonc' }
+        $redirects = @(Read-HutRedirects $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Config))
+        if ($emulator.Network.shad_net_enabled -or $emulator.General.shad_net_enabled) {
             throw 'shadNet is switched on in the emulator settings; it must stay off'
         }
         if (Get-Process -Name 'nhl24' -ErrorAction SilentlyContinue | Where-Object { -not $_.Path -or $_.Path -eq $exe }) {
@@ -99,13 +109,15 @@ $problems = @()
 $launched = $false
 $log = Join-Path $EmulatorDir 'user\log\shad_log.txt'
 try {
-    Set-HutEmulatorNetwork $configPath -On
+    Set-HutEmulatorNetwork $configPath -On -Identity:$Identity -Redirects $redirects
     $now = Read-HutEmulatorConfig $configPath
     if ($now.Network.hut_local_mode -ne $true -or $now.Network.connected_to_network -ne $true -or
-        $now.Network.shad_net_enabled -ne $false) {
-        throw 'the settings do not read back with the guard on'
+        $now.Network.shad_net_enabled -ne $false -or $now.Network.hut_local_identity -ne [bool]$Identity -or
+        @($now.Network.hut_redirects | Where-Object { $_ }).Count -ne $redirects.Count) {
+        throw 'the settings do not read back as asked for, with the guard on'
     }
-    Write-Output 'run-game: network ON with the loopback guard; launching'
+    $who = if ($Identity) { ' and the local identity' } else { '' }
+    Write-Output "run-game: network ON with the loopback guard$who; launching"
     $began = (Get-Date).ToUniversalTime()
     $launched = $true
     $code = Invoke-Emulator
@@ -127,6 +139,9 @@ if ($launched) {
         # An emulator build without the guard ignores the setting and does not log this.
         if (-not (Select-String -LiteralPath $kept -SimpleMatch 'Network isHutLocalMode: true' -Quiet)) {
             $problems += 'the log does not show the loopback guard on'
+        }
+        if ($Identity -and -not (Select-String -LiteralPath $kept -Pattern '\[HutNp\] state .*state=SignedIn' -Quiet)) {
+            $problems += 'the log does not show the local identity signed in'
         }
         if ((Invoke-Check 'net-report.ps1' @('-Log', $kept, '-Config', $configPath, '-AllowDenied')) -ne 0) {
             $problems += 'the network report did not pass'

@@ -83,7 +83,8 @@ With the switch on, the loopback guard (T-023) also applies:
   connection to 1.1.1.1 (T-039).
 
 The switch is off in a new `user\config.json`, and `build-emulator.ps1` does not set it;
-`scripts\run-game.ps1 -Network` switches it on.
+`scripts\run-game.ps1 -Network` switches it on and replaces `hut_redirects` with the list
+in `config\hut.jsonc`.
 The guard does not filter connections that come in from another machine to a socket the
 game is listening on.
 
@@ -114,7 +115,8 @@ server.
   placeholder.
 - PSN web requests still answer "not signed in".
 
-The switch is off in a new `user\config.json`; no script sets it yet.
+The switch is off in a new `user\config.json`. `scripts\run-game.ps1 -Network -Identity`
+switches it on for one run.
 
 ## Recreate the local clone
 
