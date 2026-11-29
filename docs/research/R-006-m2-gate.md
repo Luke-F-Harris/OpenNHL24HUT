@@ -23,10 +23,12 @@ from base64; `net-report.ps1` (strict) on the emulator log and on the kept copy;
 - Emulator log: `.local\logs\emulator\20261129-041347-551Z.log` (1569 lines).
 - Protocol log: `.local\logs\protocol\20261129-041238Z-f6cb2c.jsonl`.
 
-### On screen (owner's screenshots)
+### On screen (owner's screenshots and report)
 - Main menu: `HUTPlayer` at the top right.
 - "NETWORK CONNECTION ISSUE. Unable to connect to the EA servers at this time. ..." with
   an OK button, as in T-029 and T-030.
+- The owner selected Hockey Ultimate Team during the run, then quit and ran
+  `stop.ps1`. Checked afterwards with `status.ps1`: server stopped, nothing applied.
 
 ### Emulator log
 | Line | Event |
@@ -69,7 +71,7 @@ section 3). The server sent nothing back.
   are met, with one note: its wording "no non-loopback attempt" now carries the
   exception of REQ-111 for the refused router search. None of the change-approach or
   stop conditions occurred.
-- Owner's decision: pending.
+- **Owner's decision (2026-11-28): continue.**
 
 ## Consequences
 - U1 is answered as far as the gate needs: the local identity takes the game to the

@@ -963,3 +963,21 @@ Entry template:
 - Dead ends: none.
 - Notes: proposed gate outcome: continue; the owner decides.
 - Next: close T-033.
+
+## 2026-11-28  T-033  The M2 gate: passed, continue
+- Changed: `docs/research/R-006-m2-gate.md` completed with the owner's report and
+  decision.
+- Verified: (MANUAL) the owner ran `start.ps1`, `run-game.ps1 -Network -Identity` and
+  `stop.ps1`, selected Hockey Ultimate Team, and sent screenshots: `HUTPlayer` on the
+  main menu, "NETWORK CONNECTION ISSUE", `run-game: OK`. Emulator log: `[HutNp]`
+  SignedIn and `[HutNet] connect` to 127.0.0.1:42230 allowed. Protocol log: three
+  decrypted 1068-byte requests on the redirector listener, no TLS alert. Strict
+  `net-report.ps1` exit 0; `snapshot-game.ps1 -Compare` exit 0. R-006 has the evidence
+  and the outcome. After `stop.ps1`: server stopped, no firewall rule, network and
+  identity off. `scripts\init.ps1`: "init: OK".
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: gate outcome **continue**, decided by the owner. M3 tasks are not yet written;
+  they need the owner's approval. T-034 to T-036 remain in M2.
+- Next: T-034 (can message layouts be recovered from the binary?).

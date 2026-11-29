@@ -327,7 +327,7 @@
       "Run net-report.ps1 in strict mode; expect exit 0. Run snapshot-game.ps1 -Compare; expect exit 0.",
       "docs/research/R-006-m2-gate.md exists with the evidence and a proposed gate outcome (continue, change approach, stop) for the owner to confirm."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-034",
