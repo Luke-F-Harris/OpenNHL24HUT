@@ -1002,3 +1002,23 @@ Entry template:
   has no tests; make it a tested tool (`hut-extract` or similar) only if later work
   needs it repeatedly.
 - Next: T-035 (HUT transport and the Squad Battles flow).
+
+## 2026-11-29  T-035  How HUT data travels, and the Squad Battles flow
+- Changed: `docs/research/R-008-hut-and-squad-battles-static.md` (transport is Blaze;
+  `ut/hut` strings are analytics labels; the game requests the opponent's squad from
+  the server; match start and finish commands; recommendation: amend ADR-0005);
+  `docs/protocol.md` section 7. Untracked, under `.local\research\t035\`: `rpc.py`,
+  `up.py`, `calls.py`, `func.py`, `enums.py` and their output.
+- Verified: R-008 has question, method, evidence and conclusion; each question is
+  answered as confirmed, likely or unknown with evidence; the ADR-0005 recommendation is
+  given. 97 command numbers read from the client code all carry matching names in the
+  R-007 command tables. Static reading only; the game was not run. `check-repo.ps1` and
+  `scripts\init.ps1` pass.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: `ut/hut` strings as an HTTPS service.
+- Notes: proposed, not approved: the ADR-0005 amendment and the `docs/design.md` edits
+  listed in R-008; REQ-043 may need renegotiating (the player probably picks Squad
+  Battles difficulty). Unknown until M5: which opponent field is the squad ID, which
+  message carries the score, whether a match accepts our lineup.
+- Next: T-036 (card and player data in the local files).

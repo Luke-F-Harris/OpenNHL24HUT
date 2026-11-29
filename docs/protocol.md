@@ -224,24 +224,60 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 ## 7. HUT
 
 ### Transport for HUT data
-- Status: unknown (Blaze CardHouse and HutGameModes components, HTTPS paths under
-  `ut/hut/`, or both). Names of both kinds exist in the binary.
-- Evidence: `docs/design.md` section 3.5. To be established in T-035.
+- Status: confirmed in the binary, not yet seen on a connection: HUT actions are Blaze
+  commands of CardHouse (80 read), HutGameModes (15) and Objectives (2). The `ut/hut/...`
+  strings are labels for EA's usage analytics, not web paths. Unknown: whether pictures
+  or other content named by path are downloaded over the web.
+- Evidence: R-008 section 1.
+- Last updated: 2026-11-29 (T-035)
 
 ### Squad Battles requests
-- Status: confirmed (names only): RefreshSquadBattlesOpponents,
-  GetSquadBattlesMatchInfo, GetSquadBattlesUserState, GetSquadBattlesSeasonsState,
-  GetSquadBattlesRanks, ReplaySquadBattlesOpponent; types SquadBattlesOpponent,
-  SquadBattlesGameResult, SquadBattlesRankInfo, SquadBattlesReward.
-- Layout: unknown. Inferred: opponents and match information come from the server.
-- Evidence: `docs/design.md` E9.
+- Status: confirmed (commands and message layouts from the binary; which type a command
+  uses is inferred from the name).
+- Identifiers: CardHouse 4000 `getSquadBattlesSeasonsState`, 4001
+  `getSquadBattlesUserState`, 4002 `refreshSquadBattlesOpponents`, 4003
+  `replaySquadBattlesOpponent`, 4004 `getSquadBattlesMatchInfo`, 4005
+  `getSquadBattlesRanks`.
+- Layout: R-008 section 2. The user-state reply lists opponents; an opponent
+  (`SquadBattlesOpponent`) holds ids, name, logo, strength, difficulty and result, and
+  no players.
+- Evidence: R-007; R-008.
+- Last updated: 2026-11-29 (T-035)
+
+### Opponent lineup
+- Status: confirmed (code): choosing a Squad Battles opponent sends CardHouse 707
+  `SquadLoad` with the opponent's user ID, squad ID and squad type `SQUAD_BATTLES` (1).
+  Inferred: the reply is `SquadLoadResponse` (players, lines, team name, logo, jerseys).
+  Unknown: which opponent field gives the squad ID; which card values a match accepts.
+- Direction: game to server
+- Transport: Blaze (CardHouse 2148, 707)
+- Layout: request `userId`, `squadId`, `type` positions confirmed in code; all fields
+  from the binary's description.
+- Evidence: R-008 section 3; binary `0x410de10`, `0x4093db0`.
+- Last updated: 2026-11-29 (T-035)
+
+### Match registration and result
+- Status: confirmed (commands and when the client code sends them); request types
+  inferred from names.
+- Direction: game to server
+- Transport: Blaze
+- Behavior: start: HutGameModes 8 `matchRegisterStart`, then CardHouse 305 `playGame`
+  (state STARTING; not for short-session, friend or private modes). End: HutGameModes 9
+  `matchRegisterFinish`, CardHouse 406 `changePlayers`; then CardHouse 1101
+  `getGameRewards` and, for Squad Battles, 4004.
+- Layout: R-008 section 4. The start request has no opponent field; the finish request
+  has state, time and players, and no score field. Unknown: whether a GameReporting
+  offline report is also sent, and which message gives the score.
+- Evidence: R-008 section 4.
+- Last updated: 2026-11-29 (T-035)
 
 ### HutGameModes
-- Status: confirmed (names only): GameDifficulty, GameSettings,
-  GetGameSettingsForEvent, GameRule* types, and "SS" requests (StartSSDraft,
-  CreateSSEventLineup, GetSSPostMatchInfo, ShortSessionGameResult).
-- Layout and meaning: unknown.
-- Evidence: `docs/design.md` E10.
+- Status: confirmed (command numbers and layouts from the binary): 8, 9 match
+  registration; 100 to 114 short sessions ("SS": season, draft, lineup, post-match).
+  Enumerations `GameMode` and `GameDifficulty` in R-008.
+- Meaning: inferred from names. Whether the server can set CPU difficulty is unknown.
+- Evidence: R-008 sections 5 and 7.
+- Last updated: 2026-11-29 (T-035)
 
 ## 8. Our own interfaces
 
