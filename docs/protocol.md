@@ -43,7 +43,7 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   and authenticated. Signed out with the network on, selecting Hockey Ultimate Team
   shows "SIGN IN REQUIRED" (confirmed, R-003). Signed in, the game registers for the
   state, receives SignedIn, reads the online ID, asks for an authorization code and goes
-  on to the redirector (confirmed, R-004).
+  on to the redirector; the main menu shows the online ID (confirmed, R-004).
 - Our answer: with `hut_local_identity`, one local user is reported signed in with the
   configured online ID and account ID, and one state change is queued for the game's
   callback (since T-027).

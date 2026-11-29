@@ -819,3 +819,23 @@ Entry template:
   nothing answers it yet (T-030, T-031). For T-033: a strict network report would fail
   on three refused names and the game's router discovery packet; the owner decides there.
 - Next: close T-029, then T-030.
+
+## 2026-11-28  T-029  What the game does once signed in
+- Changed: `docs/research/R-004-signed-in-behavior.md` and `docs/protocol.md` completed.
+- Verified: (MANUAL) two runs by the owner. First: "NETWORK CONNECTION ISSUE" at start
+  and on Hockey Ultimate Team. Second: screenshots show `HUTPlayer` on the main menu.
+  (Expected) the name equals `hut_online_id`, and connections reached the redirector
+  listener. (Logs) `[HutNp]` lines for state and authorization code; "connection opened"
+  records with first bytes. (Report) on both kept logs `net-report.ps1 -AllowDenied`
+  exit 0 with 4 warnings and `snapshot-game.ps1 -Compare` exit 0. R-004 has the required
+  content. `scripts\init.ps1`: "init: OK". After the second run the owner ran
+  `stop.ps1`: server stopped, no firewall rule, network and identity off.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: the first answer of the server is the next obstacle: the game's TLS hello gets
+  no reply and the request times out after 35 seconds. Carried over for the owner:
+  T-033's strict network report would fail on three refused names and the router
+  discovery packet; PSN WebApi requests are still refused (follow-up proposed under
+  T-027 and T-028; the game connects regardless).
+- Next: T-030 (TLS and certificate checks on the redirector connection).

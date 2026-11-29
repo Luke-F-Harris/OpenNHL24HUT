@@ -1,6 +1,6 @@
 # R-004: What the game does once signed in
 
-Task: T-029. Date: 2026-11-28. Time spent: 1 of 2 sessions.
+Task: T-029. Date: 2026-11-28. Time spent: 1 of 2 sessions (two runs).
 Unknowns addressed: U1.
 
 ## Question
@@ -18,7 +18,7 @@ Preparation:
   code (T-028), no outside probe for the local address (T-039).
 - Not redirected: the three names the game tries while signed out (R-003).
 
-Run (one round): the owner ran `scripts\start.ps1`, then
+Runs (two, with the same settings): each time the owner ran `scripts\start.ps1`, then
 `scripts\run-game.ps1 -Network -Identity`, selected Hockey Ultimate Team, quit and ran
 `scripts\stop.ps1`.
 
@@ -40,7 +40,21 @@ are signed in to your account for PlayStation Network, or try again later. See
 ea.com/unable-to-connect for additional information." with an OK button. The message
 seen signed out (R-003, "SIGN IN REQUIRED") was not reported.
 
-Whether the user name `HUTPlayer` appeared on screen: not yet reported.
+The user name `HUTPlayer` is shown at the top right of the main menu, beside the EA
+Sports logo, on the For You, Online, Offline and More tabs (owner's screenshots, second
+run).
+
+### Second run
+Emulator log `.local\logs\emulator\20261129-022609-507Z.log` (1542 lines), protocol
+log `.local\logs\protocol\20261129-022554Z-a3bb66.jsonl`. The same pattern: signed
+in, state callback delivered, authorization code answered, two connections to the
+redirector (each a TLS client hello of the same shape, the one watched to its end by
+timeout closed after 35.0 s), "SSL connection failed", no `Critical` line.
+`net-report.ps1 -AllowDenied` exit 0 with the same 4 warnings;
+`snapshot-game.ps1 -Compare` unchanged (9949 files). Afterwards the server was stopped,
+no firewall rule was applied, and network and identity were off.
+
+The tables below are from the first run.
 
 ### NP and network events, in order
 Only calls the emulator logs at its Info level or higher appear; others may have been
@@ -100,7 +114,7 @@ destination). The only allowed destination is 127.0.0.1:42230.
 ## Conclusion
 - The game takes the local identity as a signed-in user: it registers for and receives
   the SignedIn state, reads the online ID and asks for an authorization code: confirmed.
-  The name on screen: not determined.
+  The main menu shows the configured online ID: confirmed.
 - It accepts the placeholder code far enough to go on to the redirector: confirmed.
   Whether any later step checks the code: unknown.
 - The first login-path server is `spring18.gosredirector.ea.com:42230`, over TLS, an
@@ -109,7 +123,7 @@ destination). The only allowed destination is 127.0.0.1:42230.
 - The error on screen follows from our listener not completing the TLS handshake:
   likely.
 - No other port was dialed, so no further round of this spike is needed: confirmed for
-  this run.
+  both runs.
 - The router discovery packet is the game's own: likely. Every place the emulator starts
   its own discovery is switched off under `hut_local_mode`.
 - Refused PSN WebApi requests do not stop the connection to the redirector: confirmed.

@@ -276,7 +276,7 @@
       "Run net-report.ps1 -AllowDenied; expect exit 0. Run snapshot-game.ps1 -Compare; expect exit 0.",
       "docs/research/R-004-signed-in-behavior.md exists with the ordered list of NP calls, hosts and ports, the first bytes of each connection as hex, a classification of those bytes (TLS hello, plaintext HTTP, other), and any PSN WebApi calls and how they were answered."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-030",
