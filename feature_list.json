@@ -238,7 +238,7 @@
       "Run net-report.ps1 -AllowDenied; expect exit 0. Run snapshot-game.ps1 -Compare; expect exit 0.",
       "docs/research/R-003-first-network-run.md exists and lists every host and port attempted in order, the on-screen message, and the evidence that nothing non-loopback was allowed."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-027",

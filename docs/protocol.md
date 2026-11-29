@@ -40,10 +40,12 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Direction: game to emulator
 - Transport: NP call
 - Behavior: the emulator reports signed out unless shadNet is enabled and
-  authenticated. How the game reacts to a signed-in state is unknown.
+  authenticated. Signed out with the network on, selecting Hockey Ultimate Team shows
+  "SIGN IN REQUIRED" (confirmed, R-003). How the game reacts to a signed-in state is
+  unknown.
 - Our answer: none yet (planned: T-027).
-- Evidence: `docs/design.md` E2, E3.
-- Last updated: 2026-11-27 (planning)
+- Evidence: `docs/design.md` E2, E3; R-003.
+- Last updated: 2026-11-28 (T-026)
 
 ### NP: authorization code and ID token
 - Status: unknown (what values the game and later steps accept)
@@ -63,6 +65,20 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Last updated: 2026-11-28 (T-020)
 
 ## 2. EA account step
+
+### Hosts contacted before sign-in
+- Status: confirmed (names, from an observed run)
+- Direction: game to server
+- Transport: HTTPS for the error collectors (port 443, from the game's own messages);
+  inferred for the other two
+- Identifiers: `collector.errors.ea.com` (looked up repeatedly), `gcs.ea.com` (once),
+  `freeform-river.data.ea.com` (repeatedly). `a-collector.errors.ea.com` is set up but
+  was not looked up.
+- Behavior: attempted during startup while signed out. With every lookup failing, the
+  game still reaches its menus.
+- Our answer: none; the names fail to resolve.
+- Evidence: R-003.
+- Last updated: 2026-11-28 (T-026)
 
 ### AuthService::GetAuthForPs4BlazeServer and gRPC gateway hosts
 - Status: unknown (names exist in the binary; whether, when and how they are used is not established)

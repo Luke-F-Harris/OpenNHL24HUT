@@ -656,3 +656,23 @@ Entry template:
   up no name, the log has no `[HutNet] resolve` line and the T-026 verification step
   asking for one cannot be met; that would be a finding to raise, not to work around.
 - Next: owner runs T-026.
+
+## 2026-11-28  T-026  First run with networking on, still signed out
+- Changed: filled in `docs/research/R-003-first-network-run.md`; updated
+  `docs/protocol.md` (sign-in state, hosts contacted before sign-in).
+- Verified: (precondition) T-023, T-024 and T-025 pass. (MANUAL) the owner ran
+  `start.ps1` and `run-game.ps1 -Network` and sent screenshots: Hockey Ultimate Team
+  shows "SIGN IN REQUIRED"; the window ends "run-game: OK". The owner did not mention
+  the one-minute wait or backing out; the game's own timestamps span about four minutes,
+  exit code 0, and afterwards the server was stopped and no rule was applied, as
+  `stop.ps1` leaves it. (Log) 15 `[HutNet]` lines: 14 refused lookups of three EA names
+  and one denied connect to 1.1.1.1:80; no ALLOW. (Report) `net-report.ps1
+  -AllowDenied` exit 0 with 4 warnings and `snapshot-game.ps1 -Compare` exit 0, both
+  run again on the kept log. R-003 exists with the required content.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: every refused attempt is accounted for in R-003. Proposed, not made: answer
+  the local address without the 1.1.1.1 probe in `hut_local_mode`. Networking is off
+  again; `hut_local_mode` stays on in `.local\emu`.
+- Next: T-027 (local identity: signed-in state and user IDs).
