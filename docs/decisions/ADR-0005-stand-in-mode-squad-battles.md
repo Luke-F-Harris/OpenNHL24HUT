@@ -1,6 +1,6 @@
 # ADR-0005: Stand-in mode for local Rivals: Squad Battles
 
-Status: Proposed, provisional until the spike before M5 (2026-11-27).
+Status: Replaced by ADR-0009 (2026-11-29). Never accepted.
 Traces to: REQ-030, 031, 041, 050, 051. Unknowns: U3, U7, U11.
 
 ## Context

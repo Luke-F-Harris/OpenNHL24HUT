@@ -1,7 +1,8 @@
 # OpenNHL24HUT: Requirements
 
 Status: Phase 1 complete. Owner answered the open questions on 2026-11-27; revised the
-same day. Changes after this point need owner approval.
+same day. Changes after this point need owner approval. Amended with the owner's approval
+2026-11-29: Rivals is played from the Rivals screen (ADR-0009).
 
 A local, single-player Hockey Ultimate Team (HUT) for NHL 24 (PS4 build, title ID
 CUSA37933, app version 01.60) running on Windows 11 through the nhl24pc fork of shadPS4.
@@ -36,6 +37,7 @@ The game is led to believe it is online, but talks only to a server on this PC.
 | Rivals period | A fixed number of matches, default 10, set in one configuration value. See section 2.1. |
 | Quit or crash | A started ranked match with no reported result counts as a loss. The admin tool can void such a loss (REQ-023). |
 | Standings | The game's own menus are the goal; a local web page is the guaranteed fallback (REQ-050). |
+| Rivals screen (2026-11-29) | Local Rivals is played from the game's Rivals screen. Squad Battles stays its own mode (ADR-0009). |
 | PC changes | Allowed, all reversible: emulator changes, hosts-file edits, a firewall rule, a local root certificate. Prefer emulator-only where it works. |
 | Emulator | Build nhl24pc 0.9.5 from source into a separate folder. The 0.9.2b install stays untouched as a fallback. |
 
@@ -67,13 +69,13 @@ These are open questions that only investigation can answer. Requirements cite t
 |---|---|---|
 | U1 | Can the game be made to believe it is signed in to PSN and reach a local server at all? | Everything depends on it. This is the go/no-go gate. |
 | U2 | What server responses does the game accept? No recordings of real traffic exist, so formats must be derived from the game binary and trial. | Sets the cost of every server feature. |
-| U3 | Do CPU-mode opponent lineups come from the server or from the game files? | Decides whether randomized matched opponents are possible in approach A. |
+| U3 | Do CPU-mode opponent lineups come from the server or from the game files? | Decides whether randomized matched opponents are possible. |
 | U4 | Where do card stats, packs, prices and rewards come from, and how much is in the local files? | Decides what the club can contain. |
 | U5 | Does the emulator run HUT screens and HUT matches stably? | Offline matches work; HUT menus are untested. |
 | U6 | Can transport be redirected in the emulator alone, or must the game binary be patched (for example, certificate checks in EA's TLS library)? | Decides how invasive setup is. |
 | U7 | Which HUT modes play against the CPU in NHL 24 (Squad Battles, Moments, Challenges are candidates), and how does each start a match and report a result? | Decides what can stand in for Rivals, Champions and Rush. |
 | U8 | Can the server set or influence CPU difficulty for a HUT match? | Needed for difficulty scaling. |
-| U9 | Can the game binary be patched so an online mode's own menu starts a CPU match (approach B)? | Decides whether approach B is possible. |
+| U9 | Can an online mode's own menu be made to start a CPU match (by server replies, the emulator or a memory patch)? | Decides whether local Rivals can be played from the Rivals screen. |
 | U10 | Does nhl24pc 0.9.5 build from source on this PC and run the game as well as 0.9.2b? | Needed before any emulator change. |
 | U11 | Can a random opponent name and logo be supplied, or are they fixed by the stand-in mode? | Cosmetic part of opponent generation. |
 
@@ -253,9 +255,11 @@ harder.
 
 ### 4.6 Modes
 
-**REQ-050 (MUST): Local Rivals (approach A).**
-As the player, I want a Rivals-style ladder played against CPU opponents, so that I have
-ranked play without other people.
+**REQ-050 (MUST): Local Rivals.**
+As the player, I want to choose Rivals in the game's own menu and play a ladder against
+CPU opponents, so that I have ranked play without other people.
+- WHEN the player starts a match from the Rivals screen, THE SYSTEM SHALL start a CPU
+  match against a generated opponent and record it as a local Rivals match.
 - WHEN the player finishes a match designated as a local Rivals match, THE SYSTEM SHALL
   update division, points and streak by documented local rules and store them.
 - WHEN the number of matches recorded in the current period reaches the configured
@@ -269,9 +273,10 @@ ranked play without other people.
   streak, matches left in the period and recent results, whether or not the game's
   menus show them. The page is served on loopback only.
 - The ladder rules are a simple local design, documented in an ADR.
-- The menus may show the stand-in mode's names. Depends on: U3, U7.
+- Local Rivals SHALL NOT take over Squad Battles, which stays its own mode.
+- Depends on: U3, U7, U9. If U9 goes the wrong way, work stops for the owner's decision.
 
-**REQ-051 (SHOULD): Local Champions (approach A).**
+**REQ-051 (SHOULD): Local Champions.**
 As the player, I want a Champions-style run against CPU opponents, so that I have a
 high-stakes format.
 - WHEN the player meets the local qualification rule, THE SYSTEM SHALL open a run of a
@@ -279,19 +284,14 @@ high-stakes format.
 - WHEN the run ends, THE SYSTEM SHALL grant tiered rewards by record.
 - May be dropped with owner approval if no stand-in works. Depends on: U3, U7.
 
-**REQ-052 (COULD): Local Rush (approach A).**
+**REQ-052 (COULD): Local Rush.**
 As the player, I want Rush-style short matches against the CPU, so that I have a quick
 format.
 - WHEN a CPU-capable way to start a Rush-rules match exists, THE SYSTEM SHALL record its
   results and rewards under local Rush.
 - Likeliest to be dropped. Depends on: U7.
 
-**REQ-053 (COULD): Native menus (approach B).**
-As the player, I want to choose Rivals in the game's own menu and get a CPU match, so that
-the experience matches the real mode.
-- WHEN the player selects an online HUT mode in its own menu, THE SYSTEM SHALL start a
-  CPU match against a generated opponent and record the result under that mode.
-- Considered only after approach A works. Depends on: U9.
+**REQ-053: merged into REQ-050** on 2026-11-29 (ADR-0009). The ID is not reused.
 
 **REQ-055 (COULD): Authentic Rivals rules.**
 As the player, I want the ladder to follow NHL 24's real division and points rules, so
@@ -304,7 +304,7 @@ that it feels like the original mode.
 **REQ-054 (MUST): No human-opponent emulation.**
 - WHEN the game attempts matchmaking or peer-to-peer match networking, THE SYSTEM SHALL
   NOT emulate another console or real-time match traffic; it SHALL return a defined
-  failure or (approach B) divert to a CPU match.
+  failure or divert to a CPU match (REQ-050).
 
 ## 5. Non-functional requirements
 
@@ -453,7 +453,7 @@ that it feels like the original mode.
 |---|---|
 | MUST | REQ-001, 002, 003, 010, 011, 012, 013, 020, 025, 030, 031, 040, 041, 050, 054, 100, 101, 102, 103, 110, 111, 112, 113, 114, 120, 140, 141, 142, 150, 151 |
 | SHOULD | REQ-014, 021, 022, 023, 042, 043, 051, 121, 122, 130, 131, 143 |
-| COULD | REQ-024, 052, 053, 055 |
+| COULD | REQ-024, 052, 055 |
 
 ## 8. Open questions for the owner
 

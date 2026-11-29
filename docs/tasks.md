@@ -49,8 +49,8 @@ T-026 may enable it.
 | M3 | Login and Blaze handshake | The game reaches its online main menu and HUT can be selected. |
 | M4 | HUT loads | A starter club is created, shown in the game, and still there after a restart. |
 | M5 | First match | Lineup edits persist; a pack can be opened; one CPU match is played and its result and reward are saved. |
-| M6 | Local Rivals (approach A) | Generated, matched opponents; ladder, periods and rewards; standings in the game's menus where possible and on the status page. |
-| M7+ | More | Local Champions, local Rush, objectives, authentic rules, approach B. Order decided at the M6 gate. |
+| M6 | Local Rivals | Generated, matched opponents; ladder, periods and rewards; standings in the game's menus where possible and on the status page. |
+| M7+ | More | Local Champions, local Rush, Squad Battles, objectives, authentic rules. Order decided at the M6 gate. |
 
 ### Gate after M1
 
@@ -86,8 +86,8 @@ T-026 may enable it.
 - **M4**: continue when a club persists. Change approach if HUT screens crash the
   emulator (U5): report to and wait on upstream, or patch around the crash if small.
   Stop if HUT screens are unusable in the emulator.
-- **M5**: continue when a CPU match result is saved. Change approach if the stand-in
-  does not take server opponents (ADR-0005 fallback).
+- **M5**: continue when a CPU match result is saved. If the match cannot take a server
+  opponent, or the Rivals screen cannot start it, the owner decides (ADR-0009).
 - **M6**: continue to M7 choices with the owner.
 
 ## 3. M1: Walking skeleton (detailed)
@@ -287,6 +287,7 @@ the game files, so it starts as early as M1 allows and feeds M3 to M5.
 | T-034 | spike | Can message layouts be recovered from the binary? | 003, 150; U2 | T-001 |
 | T-035 | spike | HUT transport and the Squad Battles flow, from static analysis | 030, 041, 050; U3, U7 | T-034 |
 | T-036 | spike | Is card and player data in the local game files? | 014; U4 | T-001 |
+| T-070 | spike | Can the Rivals screen start a CPU match? (moved here 2026-11-29, owner approved) | 050, 054; U9 | T-035, T-036 |
 | T-037 | build (manual) | Desktop launcher and shortcut (added 2026-11-28, owner approved) | 141 | T-013, T-024 |
 | T-038 | build (emulator) | Connection log survives the release log filter (added 2026-11-28, owner approved; before T-026) | 111, 120 | T-021 |
 | T-039 | build (emulator) | Local IP address without the outside probe (added 2026-11-28, owner approved; before T-029) | 111 | T-023 |
@@ -542,6 +543,23 @@ extracted assets in the repository; working files stay under `.local\research\`.
   or only base rosters, and a recommended extraction method with effort estimate; or a
   documented negative result and the fallback from design section 3.9.
 
+### T-070 Spike: can the Rivals screen start a CPU match?
+Moved forward from M7+ on 2026-11-29 (owner approved, ADR-0009). Wording below awaits
+the owner's approval; its `feature_list.json` entry is added once approved.
+- Output: `docs/research/R-010-rivals-cpu-match.md`. Time box: 4 sessions.
+- Question: what does the game do between "play" on the Rivals screen and the start of a
+  match, and can that path be taken to a CPU match against a server-supplied opponent?
+- Method: static reading of the 1.60 binary and, read only, of the game files. Follow
+  the Rivals screen's play action to its matchmaking requests; compare with how an
+  offline HUT match is set up (R-008); list the places a change could be made, trying in
+  this order: server replies alone, an emulator change, a memory patch. No imitation of a
+  human opponent or of match traffic (REQ-054).
+- Verified by: the finding lists the steps and requests from "play" to match start, each
+  confirmed, likely or unknown; concludes possible, likely possible, likely not possible
+  or unknown; for each candidate change gives the place, what else it would affect (Squad
+  Battles and offline play), effort and how to prove it with the game running; and
+  recommends the next step. Dynamic proof is a later task.
+
 ### T-037 Build (manual): desktop launcher and shortcut
 Added 2026-11-28, owner approved.
 - Files: `scripts/play.ps1`, `scripts/create-shortcut.ps1`, `scripts/stop.ps1`, tests.
@@ -603,23 +621,24 @@ Tasks are written after the preceding gate, with owner approval.
 ### M5: Lineups, packs, first CPU match
 - Lineup save and validation; pack definitions, purchase and opening; quick sell;
   admin grants; Auction House stub.
-- Dynamic confirmation of T-035: start a Squad Battles match with a server-supplied
-  opponent; record the result exactly once; match reward; abandoned-match rule.
+- Dynamic confirmation of T-035 and T-070: start a CPU match with a server-supplied
+  opponent the way T-070 found; record the result exactly once; match reward;
+  abandoned-match rule.
 
-### M6: Local Rivals (approach A)
+### M6: Local Rivals
 - Strength formula and opponent generator with property tests (design 3.7).
 - Ladder per ADR-0006. Adds `rivals.period_matches` to `config\hut.jsonc` with the
   comment required by requirements section 2.1 and ADR-0006; a test checks that the
   comment is present.
 - Difficulty by division if T-035 and a dynamic check show it is possible (U8).
-- Standings mapped into the stand-in mode's screens; status page; void-match command.
+- Standings mapped into the Rivals screens; status page; void-match command.
 - Session summary; response-time and generation-time checks (REQ-130).
 
 ### M7+: to be ordered with the owner at the M6 gate
 - Local Champions (REQ-051); local Rush (REQ-052); objectives and sets (REQ-024);
   authentic Rivals rules (REQ-055).
-- Reserved spike **T-070 (U9): can the Rivals menu be patched to start a CPU match
-  (approach B)?** Starts only after M6. Time box 4 sessions.
+- Squad Battles as its own mode (server support; needs a requirement and priority from
+  the owner first).
 
 ## 6. Risks and unknowns
 
@@ -629,13 +648,13 @@ Each high-uncertainty item has a spike, scheduled as early as its dependencies a
 |---|---|---|---|---|
 | U1 Signed in and reaching a local server | Project cannot proceed | T-026, T-029, gate T-033 | After guard and firewall (T-023 to T-025) | M2 track A |
 | U2 Accepted responses unknown, no traffic recordings | Every feature becomes slow guesswork | T-034 | After T-001 (needs only the binary) | M2 track B, may run during M1 |
-| U3 Opponent lineups from server or files | Randomized opponents impossible in approach A | T-035 (static), confirmed dynamically in M5 | After T-034 | M2 track B |
+| U3 Opponent lineups from server or files | Randomized opponents impossible | T-035 (static), confirmed dynamically in M5 | After T-034 | M2 track B |
 | U4 Source of card, pack, price and reward data | Club has no real cards | T-036 | After T-001 (needs only the files) | M2 track B, may run during M1 |
 | U5 HUT screens stable in the emulator | HUT unusable regardless of server | T-040 | When HUT first opens | End of M3 |
 | U6 Redirect in emulator alone, or patch the game | More invasive setup, version-locked patches | T-020 (static), T-030 | T-020 after T-001; T-030 after first captured bytes | M2 |
-| U7 Which CPU modes exist and how they report | Wrong stand-in chosen | T-035 | After T-034 | M2 track B |
+| U7 Which CPU modes exist and how they report | Wrong match flow built | T-035 | After T-034 | M2 track B |
 | U8 Server-set difficulty | No difficulty scaling | T-035 (static), dynamic in M6 | After T-034 | M2 track B |
-| U9 Approach B patchable | Approach B dropped | T-070 | After M6 | M7+ |
+| U9 Rivals screen can start a CPU match | Local Rivals as planned is not possible; owner decides | T-070 (static), dynamic in M5 | After T-035 | M2 track B |
 | U10 v0.9.5 builds and runs | Fall back to 0.9.2b source | T-013 | After T-012 | M1 |
 | U11 Opponent name and logo | Cosmetic only | T-035 | After T-034 | M2 track B |
 
@@ -678,10 +697,10 @@ requirement is first addressed in that milestone, whose tasks are not yet writte
 | 041 Matched random opponent | MUST | D8 | T-035 | M5, M6 |
 | 042 Chemistry, name, logo | SHOULD | D8 | | M6 |
 | 043 Difficulty scaling | SHOULD | D8 | | M6 |
-| 050 Local Rivals | MUST | D9 | T-035 | M6 |
+| 050 Local Rivals | MUST | D9 | T-035, T-070 | M5, M6 |
 | 051 Local Champions | SHOULD | D9 | | M7+ |
 | 052 Local Rush | COULD | D9 | | M7+ |
-| 053 Native menus (approach B) | COULD | D9 | | M7+ (T-070) |
+| 053 (merged into 050) | | | | |
 | 054 No human-opponent emulation | MUST | D7 | | M3, M5 |
 | 055 Authentic Rivals rules | COULD | D9 | | M7+ |
 | 100 Game folder read-only | MUST | D2, D17 | T-009, T-012, T-013, T-033 | every manual run |

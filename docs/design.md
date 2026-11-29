@@ -1,7 +1,8 @@
 # OpenNHL24HUT: Design
 
 Status: Approved by the owner 2026-11-27. Amended with the owner's approval 2026-11-28
-after R-002 (E6, E8, sections 3.1 and 3.2).
+after R-002 (E6, E8, sections 3.1 and 3.2), and 2026-11-29: local Rivals on the Rivals
+screen (section 3.8, ADR-0009).
 Reads with: `docs/requirements.md` (REQ and U IDs), `docs/decisions/` (ADRs).
 
 ## 0. How to read this document
@@ -29,7 +30,7 @@ Short glossary for terms used below:
 | NP | Sony's PlayStation Network client libraries on the console. The emulator re-implements them. |
 | shadNet | The emulator project's own replacement for PSN, a public server at srv.shadps4.net. We do not use it. |
 | Spike | A time-boxed investigation whose output is a written finding, not product code. |
-| Stand-in mode | An existing CPU mode in the game whose menus we reuse to play "local Rivals" (approach A). |
+| Stand-in mode | An existing CPU mode in the game whose menus we reuse to play a local version of an online mode (not used for Rivals, ADR-0009). |
 
 ## 1. Evidence gathered so far
 
@@ -340,20 +341,21 @@ REQ-041's "random lineup" criterion is renegotiated with the owner.
 
 ### 3.8 Local modes (D9)
 
-Traces to: REQ-050, 051, 052, 053, 055. Unknowns: U3, U7, U9. Decisions: ADR-0005,
-ADR-0006.
+Traces to: REQ-050, 051, 052, 055. Unknowns: U3, U7, U9. Decisions: ADR-0006,
+ADR-0009.
 
-- **Local Rivals** uses Squad Battles as the stand-in **[H]** (ADR-0005): when the game
-  asks for Squad Battles opponents, the server returns generated opponents; when it
-  reports a result, the server applies the ladder rules of ADR-0006. Where Squad
-  Battles screens show rank, points and rewards, the server fills them with the local
-  ladder's values so the game's own menus show standings (owner preference); the
+- **Local Rivals** is played from the game's Rivals screen against the CPU (ADR-0009).
+  **[U]** how: spike T-070 examines what the screen does between "play" and the match
+  start, and whether server replies, the emulator or a memory patch can take it to a CPU
+  match. The server applies the ladder rules of ADR-0006 to each result.
+- **[C]** Rivals has its own server commands for divisions, tiers, user state,
+  post-match information and rewards (R-008). **[H]** Filling their replies with the
+  local ladder's values shows our standings in the game's menus (owner preference); the
   status page shows the same data regardless.
-- **Local Champions**: same stand-in or another CPU event type; a run of fixed length
-  with tiered rewards. Designed after Rivals works.
+- **Squad Battles** stays its own mode. Server support for it is a later item.
+- **Local Champions**: a CPU event type, to be chosen; a run of fixed length with tiered
+  rewards. Designed after Rivals works.
 - **Local Rush**: E10 and E11 hint at a solo form. Designed after a spike.
-- **Approach B**: after approach A, a spike examines whether the Rivals menu's "find
-  opponent" step can be patched to take the CPU-match path.
 
 Period length: `rivals.period_matches` in `config\hut.jsonc`, default 10 (requirements
 section 2.1, ADR-0006).
@@ -571,7 +573,7 @@ the same `ci.ps1` run by a git pre-push hook, which is installed in any case.
 | 024, 025 | D6 |
 | 030, 031 | D7, D11 |
 | 040, 041, 042, 043 | D8 |
-| 050, 051, 052, 053, 055 | D9 |
+| 050, 051, 052, 055 | D9 |
 | 054 | D7 |
 | 100, 101 | D2, D17 |
 | 102 | D11, D12 |

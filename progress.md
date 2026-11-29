@@ -1022,3 +1022,16 @@ Entry template:
   Battles difficulty). Unknown until M5: which opponent field is the squad ID, which
   message carries the score, whether a match accepts our lineup.
 - Next: T-036 (card and player data in the local files).
+
+## 2026-11-29  Owner decision: local Rivals on the Rivals screen (no task closed)
+- Changed, as approved by the owner: new ADR-0009 (replaces ADR-0005); requirements
+  (REQ-050 played from the Rivals screen, REQ-053 merged into it, REQ-054 and U9
+  reworded); design section 3.8; tasks (T-070 moved to next after T-036, with draft
+  wording; M5, M6 and M7+ outlines; Squad Battles listed as its own later item).
+- Verified: `check-repo.ps1` exit 0. Documents only; no code changed, game not run.
+- Result: no feature_list change.
+- Blockers: none for T-036.
+- Notes: awaiting the owner: approval of the T-070 wording, then its `feature_list.json`
+  entry. The R-008 and R-007 design marks are still not approved or made. Squad Battles
+  support needs a requirement and priority. R-008's ADR-0005 recommendation is superseded.
+- Next: T-036 (card and player data in the local files), then T-070.
