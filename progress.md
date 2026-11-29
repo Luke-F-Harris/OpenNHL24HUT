@@ -949,3 +949,17 @@ Entry template:
   game looks up later still fails strict mode. The emulator settings get the new list at
   the next networked run.
 - Next: T-033 (the M2 gate, manual).
+
+## 2026-11-28  T-033  Gate run (stop.ps1 outstanding)
+- Changed: `docs/research/R-006-m2-gate.md` written; `docs/protocol.md` updated.
+- Verified: (MANUAL) the owner's screenshots show `HUTPlayer` on the main menu, the
+  "NETWORK CONNECTION ISSUE" message and `run-game: OK`. Emulator log: `[HutNp]`
+  SignedIn and `[HutNet] connect` to 127.0.0.1:42230 allowed. Protocol log: three
+  decrypted 1068-byte requests on the redirector listener. Strict `net-report.ps1` exit
+  0; `snapshot-game.ps1 -Compare` exit 0. After the run the server and both firewall
+  rules were still in place: `stop.ps1` not yet run.
+- Result: passes=false until the owner has run `stop.ps1`.
+- Blockers: that step.
+- Dead ends: none.
+- Notes: proposed gate outcome: continue; the owner decides.
+- Next: close T-033.

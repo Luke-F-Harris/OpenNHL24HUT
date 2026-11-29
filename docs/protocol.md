@@ -158,10 +158,11 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   CONNECTION ISSUE" (R-005; that the message follows from the answer is inferred).
 - Our answer: none yet. Since T-031 the listener completes the TLS handshake (TLS 1.2
   or 1.3, certificate from `scripts\make-certs.ps1`) and records the decrypted request;
-  it sends no reply. Tried with test clients, not yet with the game (T-033).
+  it sends no reply. Confirmed with the game: three requests recorded, each connection
+  open 35 seconds unless the game quit first (R-006).
 - Evidence: R-002 sections 2 and 3; binary `0x7763360`, `0x775ae57`, `0xa7b7640`; R-004;
-  R-005; `TlsListenerTests`.
-- Last updated: 2026-11-28 (T-031)
+  R-005; R-006; `TlsListenerTests`.
+- Last updated: 2026-11-28 (T-033)
 
 ### Redirector response
 - Status: unknown
