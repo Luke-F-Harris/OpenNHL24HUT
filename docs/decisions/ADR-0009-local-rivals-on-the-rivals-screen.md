@@ -48,3 +48,9 @@ Spike T-070 examines feasibility next, instead of after Rivals works.
   to be chosen when it is designed.
 - Static reading can show whether there is a practical place to make the change. Proof
   needs the game to open Ultimate Team through our server.
+
+## Owner's note, 2026-11-29
+
+HUT is to work first; Rivals comes after it. If the Rivals screen cannot be made to
+start a CPU match, local Rivals may be dropped. Work still stops and reports to the
+owner at that point, and any change to REQ-050 is made then.

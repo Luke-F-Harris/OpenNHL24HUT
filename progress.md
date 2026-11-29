@@ -1106,3 +1106,18 @@ Entry template:
   asked an agent to do anything was acted on.
 - Next: no M2 task is left. M3 (login and Blaze handshake) tasks are to be written for
   the owner's approval.
+
+## 2026-11-29  Plan: M3 tasks written (owner requested; no task closed)
+- Changed: `docs/tasks.md` section 5 (T-040, T-042 to T-052, T-060), gate M5 note,
+  traceability; `feature_list.json` (13 new entries, all passes=false); ADR-0009 owner's
+  note: HUT first, local Rivals may be dropped if it cannot start a CPU match.
+- Verified: existing entries unchanged (checked when writing); `check-repo.ps1` exit 0;
+  `scripts\init.ps1` before the change: "init: OK".
+- Result: no passes change.
+- Blockers: none.
+- Dead ends: none.
+- Notes: the owner said to write the tasks and then continue with them; that is taken as
+  approval, without a separate review of the list. T-053 to T-059 (login answers) are to
+  be written after T-052 and need approval. ADR-0008, which the codec tasks rest on,
+  still says "Proposed". Not done from T-070: the design 3.8 edits.
+- Next: T-042.

@@ -1,6 +1,7 @@
 # OpenNHL24HUT: Plan
 
 Status: Approved by the owner 2026-11-27. M1 and M2 task entries are now immutable.
+M3 tasks added 2026-11-29 at the owner's request.
 Reads with: `docs/requirements.md`, `docs/design.md`, `docs/decisions/`,
 `feature_list.json`.
 
@@ -9,8 +10,8 @@ Reads with: `docs/requirements.md`, `docs/design.md`, `docs/decisions/`,
 - Work is grouped into milestones (M1...). Each ends in something that can be shown.
 - Each milestone ends at a **gate** whose outcomes (continue, change approach, stop)
   are written down before the work starts.
-- Only M1 and M2 are broken into tasks. Each later milestone is detailed after the
-  gate before it, with owner approval.
+- M1 to M3 are broken into tasks. Each later milestone is detailed after the gate
+  before it, with owner approval.
 - Each task is about 100 changed lines or less and has one of two types:
   - **build**: verified by a test command or by observable behavior.
   - **spike**: a time-boxed investigation, verified by a written finding in
@@ -87,7 +88,8 @@ T-026 may enable it.
   emulator (U5): report to and wait on upstream, or patch around the crash if small.
   Stop if HUT screens are unusable in the emulator.
 - **M5**: continue when a CPU match result is saved. If the match cannot take a server
-  opponent, or the Rivals screen cannot start it, the owner decides (ADR-0009).
+  opponent, or the Rivals screen cannot start it, the owner decides (ADR-0009; the
+  owner has said local Rivals may then be dropped).
 - **M6**: continue to M7 choices with the owner.
 
 ## 3. M1: Walking skeleton (detailed)
@@ -598,20 +600,126 @@ Added 2026-11-28, owner approved.
   REQ-111 and design 3.2 are amended to match.
 - Verify: see `feature_list.json`.
 
-## 5. Later milestones (outlines only)
+## 5. M3: Login and Blaze handshake (detailed)
+
+Written 2026-11-29. The owner asked for the tasks and for work to continue on them
+without a separate review of the list. Done in ID order as dependencies allow; T-040
+comes last although its number is lower (it was reserved earlier).
+
+Goal: the game reaches its online main menu and HUT can be selected. The requests
+that must be answered are not known yet, so T-052 finds them and the tasks that
+answer them (T-053 to T-059) are written then, with owner approval. No reply format
+is invented: each comes from the binary or from what the running game accepts.
+
+| ID | Type | Title | REQ / Unknown | Depends on |
+|---|---|---|---|---|
+| T-042 | spike | The redirector reply and how the Blaze connection is secured | 002, 003, 150; U2, U6 | T-034 |
+| T-043 | spike | Blaze frame header and TDF byte encoding | 003, 150; U2 | T-034 |
+| T-044 | build | The redirector answers with our Blaze address | 002, 003, 103 | T-042 |
+| T-045 | spike (manual) | The first Blaze connection | 002, 003, 111, 150; U2, U6 | T-043, T-044 |
+| T-046 | build (manual, conditional) | Make the encrypted Blaze connection complete | 002, 003, 112 | T-045 |
+| T-047 | build | `Hut.Blaze` project and the packet frame codec | 003, 103, 143 | T-043 |
+| T-048 | build | TDF decoder | 003, 103, 121, 143 | T-043, T-047 |
+| T-049 | build | TDF encoder | 003, 143 | T-048 |
+| T-050 | build | Blaze listener and dispatcher | 003, 103, 120 | T-046, T-047, T-049 |
+| T-051 | build | `hut-admin unhandled` | 120, 121 | T-050 |
+| T-052 | spike (manual) | Which requests stand between connecting and the online menu? | 003, 111, 150; U2 | T-050, T-051 |
+| T-060 | build (manual) | **Gate**: the online menu opens and HUT can be selected | 003, 111 | T-052 and every answer task written after it |
+| T-040 | spike (manual) | Do HUT screens run stably in the emulator? | 003; U5 | T-060 |
+
+### T-042 Spike: The redirector reply and how the Blaze connection is secured
+- Output: `docs/research/R-011-redirector-reply.md`. Time box: 3 sessions.
+- Question: what reply to `getServerInstance` does the game accept, what does `secure`
+  in it control, and how is the following Blaze connection encrypted and its
+  certificate checked (U6)?
+- Method: static reading of the 1.60 binary: from the request's sender to the reply
+  parser, then to the code that opens the Blaze connection and its TLS settings.
+- Verified by: see `feature_list.json`.
+
+### T-043 Spike: Blaze frame header and TDF byte encoding
+- Output: `docs/research/R-012-blaze-encoding.md`. Time box: 3 sessions.
+- Question: how is a Blaze packet framed (header fields, sizes, byte order, message
+  kinds, errors, keep-alive), and how is each TDF value kind written as bytes?
+- Method: static reading of the encoder and decoder in the 1.60 binary; compare with
+  MIT-licensed public code as a lead only (ADR-0008).
+- Why early: the server cannot read a single Blaze request without it.
+- Verified by: see `feature_list.json`.
+
+### T-044 Build: The redirector answers with our Blaze address
+- Files: `src/Hut.Server/Redirector.cs`, `config/hut.jsonc`, `HutConfig.cs`, tests.
+- Do: answer `POST /redirector/getServerInstance` on the redirector listener with the
+  reply of R-011, naming 127.0.0.1 and the port of a new listener `blaze`, which at
+  first only records bytes. If R-011 could not establish the reply, stop and ask: the
+  code may only send it as a labeled experiment.
+- Verify: see `feature_list.json`.
+
+### T-045 Spike: The first Blaze connection
+- Output: `docs/research/R-013-first-blaze-connection.md`. Time box: 2 sessions.
+- Question: does the game accept the redirector reply and connect, and what does it send?
+- **Manual steps for the owner**:
+  1. `scripts\start.ps1`, then `scripts\run-game.ps1 -Network -Identity`.
+  2. At the main menu, wait one minute. Select Hockey Ultimate Team. Note the message.
+  3. Quit. Run `scripts\stop.ps1`. Report what you saw.
+- Expected: a new connection on the Blaze port in the protocol log.
+- Verified by: see `feature_list.json`.
+
+### T-046 Build: Make the encrypted Blaze connection complete
+- Do only what R-011 and R-013 call for. A patch that weakens certificate checking is
+  limited to the connection that needs it, and the owner is told what it does before it
+  is made. Skip with a note in `progress.md` if nothing is needed.
+- Verify: see `feature_list.json`.
+
+### T-047 Build: `Hut.Blaze` project and the packet frame codec
+- Files: `src/Hut.Blaze/Frame*.cs`, `tests/Hut.Blaze.Tests/*`.
+- Do: header and body boundaries only; no message meaning.
+- Verify: see `feature_list.json`.
+
+### T-048 Build: TDF decoder
+- Files: `src/Hut.Blaze/Tdf*.cs`, tests. May be split with owner approval if it grows
+  well past the task size.
+- Verify: see `feature_list.json`.
+
+### T-049 Build: TDF encoder
+- Files: `src/Hut.Blaze/Tdf*.cs`, tests.
+- Verify: see `feature_list.json`.
+
+### T-050 Build: Blaze listener and dispatcher
+- Files: `src/Hut.Server/BlazeListener.cs`, `Dispatcher.cs`, `ProtocolLog.cs`, config,
+  tests.
+- Do: design 3.4 and 5. The default reply per component is a setting in
+  `config\hut.jsonc`. No handlers with game meaning yet.
+- Verify: see `feature_list.json`.
+
+### T-051 Build: `hut-admin unhandled`
+- Files: `src/Hut.Admin/*`, `tests/Hut.Admin.Tests/*`, `AGENTS.md` command table.
+- Do: names come from our own written list of the commands in use, not from game files.
+- Verify: see `feature_list.json`.
+
+### T-052 Spike: Which requests stand between connecting and the online menu?
+- Output: `docs/research/R-014-login-sequence.md`. Time box: 3 sessions.
+- Question: what does the game ask, in what order, and what stops it first?
+- Method: manual runs as in T-045; static reading of what each request's reply must
+  hold. The answer tasks (T-053 to T-059) are written from this finding and need the
+  owner's approval.
+- Verified by: see `feature_list.json`.
+
+### T-060 Build: **Gate**: the online menu opens and HUT can be selected
+- Do: no new code unless an earlier task left a gap. Not to be picked before the answer
+  tasks that follow T-052 are written and pass.
+- Result: `docs/research/R-015-m3-gate.md` with the proposed gate outcome.
+- Verify: see `feature_list.json`.
+
+### T-040 Spike: Do HUT screens run stably in the emulator?
+- Output: `docs/research/R-016-hut-screens.md`. Time box: 2 sessions.
+- Question: do the HUT screens that can be reached run stably in our build (U5)?
+- Method: after the gate, the owner opens HUT and visits the screens the agent lists; the
+  agent reads the emulator and protocol logs.
+- Verified by: each screen visited, any crash, hang or rendering fault, and the log
+  evidence. Screens that need data the server cannot give yet are listed as not reached.
+
+## 6. Later milestones (outlines only)
 
 Tasks are written after the preceding gate, with owner approval.
-
-### M3: Login and Blaze handshake
-- Frame codec and generic TDF codec with tests (ADR-0008); redirector response;
-  Blaze listener and dispatcher with UNHANDLED logging; `hut-admin unhandled`.
-- Recover and answer, one at a time, the requests the game sends between connecting
-  and showing the online menu. Stub any EA account or PSN WebApi step in the path.
-- Start `docs/protocol.md` entries for every message touched.
-- Reserved spike **T-040 (U5): do HUT screens run stably in the emulator?** Earliest
-  possible start is when the HUT entry screen first opens (end of M3 or start of M4).
-  Time box 2 sessions; finding lists each HUT screen visited, any crash or rendering
-  fault, and emulator log evidence.
 
 ### M4: HUT loads with a persistent starter club
 - SQLite schema and migrations (ADR-0002); club, collection and wallet services;
@@ -640,7 +748,7 @@ Tasks are written after the preceding gate, with owner approval.
 - Squad Battles as its own mode (server support; needs a requirement and priority from
   the owner first).
 
-## 6. Risks and unknowns
+## 7. Risks and unknowns
 
 Each high-uncertainty item has a spike, scheduled as early as its dependencies allow.
 
@@ -670,16 +778,17 @@ Other risks:
 | Manual test fatigue | Manual steps are batched and each is under five minutes of play except T-013 |
 | Memory patches are tied to 1.60 | Accepted; only 1.60 is targeted |
 
-## 7. Traceability
+## 8. Traceability
 
 REQ to design section to tasks to features. Feature IDs equal task IDs. "Mx" means the
-requirement is first addressed in that milestone, whose tasks are not yet written.
+requirement is also, or first, addressed in that milestone; M4 and later have no
+tasks yet.
 
-| REQ | Priority | Design | Tasks (M1, M2) | Later |
+| REQ | Priority | Design | Tasks (M1 to M3) | Later |
 |---|---|---|---|---|
 | 001 Signed-in state | MUST | D2, D4 | T-027, T-028, T-029, T-033 | |
-| 002 Local redirection | MUST | D2, D3 | T-020, T-022, T-026, T-029, T-030, T-031, T-032, T-033 | |
-| 003 Login and session | MUST | D4, D5, D15 | T-029, T-033, T-034 | M3 |
+| 002 Local redirection | MUST | D2, D3 | T-020, T-022, T-026, T-029, T-030, T-031, T-032, T-033, T-042, T-044, T-045, T-046 | |
+| 003 Login and session | MUST | D4, D5, D15 | T-029, T-033, T-034, T-040, T-042 to T-050, T-052, T-060 | |
 | 010 Starter club | MUST | D6, D11 | | M4 |
 | 011 Persistence | MUST | D6, D11 | | M4 |
 | 012 Collection | MUST | D6, D11 | | M4 |
@@ -706,20 +815,20 @@ requirement is first addressed in that milestone, whose tasks are not yet writte
 | 100 Game folder read-only | MUST | D2, D17 | T-009, T-012, T-013, T-033 | every manual run |
 | 101 Backups before risk | MUST | D17 | T-013, T-024 | |
 | 102 Database backup and reset | MUST | D11, D12 | | M4 |
-| 103 Robust server | MUST | D5, D15 | T-007 | M3 |
+| 103 Robust server | MUST | D5, D15 | T-007, T-044, T-047, T-048, T-050 | |
 | 110 Loopback only | MUST | D3 | T-005, T-007 | |
-| 111 No external game traffic | MUST | D2, D3 | T-021, T-023, T-024, T-025, T-026, T-033, T-039, T-041 | every manual run |
-| 112 Clean repository | MUST | D17 | T-001, T-003, T-011, T-031 | |
+| 111 No external game traffic | MUST | D2, D3 | T-021, T-023, T-024, T-025, T-026, T-033, T-039, T-041, T-045, T-046, T-052, T-060, T-040 | every manual run |
+| 112 Clean repository | MUST | D17 | T-001, T-003, T-011, T-031, T-046 | |
 | 113 Untrusted data | MUST | Design section 1 note | | AGENTS.md (Phase 4) |
 | 114 No real money | MUST | D3, D6 | | M5 |
-| 120 Protocol log | MUST | D13 | T-006, T-007, T-021 | M3 |
-| 121 Readable logs | SHOULD | D13 | T-006 | M3 |
+| 120 Protocol log | MUST | D13 | T-006, T-007, T-021, T-050, T-051 | |
+| 121 Readable logs | SHOULD | D13 | T-006, T-048, T-051 | |
 | 122 Session summary | SHOULD | D12, D13 | T-025 | M6 |
 | 130 Fast responses | SHOULD | D5, D8, D16 | | M6 |
 | 131 No gameplay cost | SHOULD | D16 | | M6 |
 | 140 One-command setup | MUST | D17 | T-002, T-003, T-004 | init.ps1 (Phase 4) |
 | 141 Start and stop | MUST | D17 | T-008, T-024, T-037 | |
 | 142 Separate emulator build | MUST | D2, D17 | T-010, T-011, T-012, T-013 | |
-| 143 Tests without the game | SHOULD | D16 | T-002, T-003 | |
-| 150 Evidence-based protocol record | MUST | D14 | T-020, T-034 | protocol.md (Phase 4), M3 |
+| 143 Tests without the game | SHOULD | D16 | T-002, T-003, T-047, T-048, T-049 | |
+| 150 Evidence-based protocol record | MUST | D14 | T-020, T-034, T-042, T-043, T-045, T-052 | protocol.md (Phase 4) |
 | 151 Session-independent memory | MUST | Phase 4 harness | T-001, T-004 | AGENTS.md, progress.md |

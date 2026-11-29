@@ -424,5 +424,163 @@
       "Working files are under .local\\research and not tracked by git; check-repo.ps1 exits 0; snapshot-game.ps1 -Compare exits 0."
     ],
     "passes": true
+  },
+  {
+    "id": "T-042",
+    "milestone": "M3",
+    "description": "Spike: determine from static analysis what reply to getServerInstance the game accepts, what its 'secure' setting controls, and how the Blaze connection that follows is encrypted and checked. Finding in docs/research/R-011-redirector-reply.md.",
+    "req_ids": ["REQ-002", "REQ-003", "REQ-150"],
+    "verification_steps": [
+      "docs/research/R-011-redirector-reply.md exists with question, method, evidence, conclusion.",
+      "It states the reply the game reads (status, headers, element names, how a choice is written, which fields are needed), what 'secure' changes, and what certificate check the Blaze connection makes, each marked confirmed, likely or unknown.",
+      "It recommends the reply our server should send and, if a patch looks necessary, where and what it would change.",
+      "docs/protocol.md is updated. Working files are under .local\\research and not tracked by git; check-repo.ps1 exits 0; snapshot-game.ps1 -Compare exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-043",
+    "milestone": "M3",
+    "description": "Spike: determine from static analysis how a Blaze packet is framed and how TDF values are written as bytes in this game. Finding in docs/research/R-012-blaze-encoding.md.",
+    "req_ids": ["REQ-003", "REQ-150"],
+    "verification_steps": [
+      "docs/research/R-012-blaze-encoding.md exists with question, method, evidence, conclusion.",
+      "It gives the packet header field by field and the byte form of every value kind found in R-007, each marked confirmed, likely or unknown, with addresses.",
+      "It states what matches and what differs from the MIT-licensed older implementations, and hand-made example bytes for a few values.",
+      "docs/protocol.md is updated. Working files are under .local\\research and not tracked by git; check-repo.ps1 exits 0; snapshot-game.ps1 -Compare exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-044",
+    "milestone": "M3",
+    "description": "The redirector listener answers getServerInstance with a reply, built as R-011 found, that names the Blaze listener on this PC; a new 'blaze' listener records what arrives.",
+    "req_ids": ["REQ-002", "REQ-003", "REQ-103"],
+    "verification_steps": [
+      "dotnet test --filter Redirector passes: a test client posting the request gets a reply that names the configured loopback Blaze address and port; a wrong path, a malformed request and random bytes get no such reply and leave the server running.",
+      "A test shows the request and the reply in the protocol log.",
+      "config\\hut.jsonc holds the Blaze listener and the 'secure' setting with comments, and a non-loopback value is refused."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-045",
+    "milestone": "M3",
+    "description": "Spike (manual): run the game against the redirector reply and record whether it connects to the Blaze listener and what it sends first. Finding in docs/research/R-013-first-blaze-connection.md.",
+    "req_ids": ["REQ-002", "REQ-003", "REQ-111", "REQ-150"],
+    "verification_steps": [
+      "docs/research/R-013-first-blaze-connection.md exists with question, method, evidence, conclusion.",
+      "MANUAL: the owner runs start.ps1 and run-game.ps1 -Network -Identity, selects Hockey Ultimate Team, reports what appears, quits and runs stop.ps1.",
+      "The finding states whether the game connected to the Blaze listener, whether the first bytes are TLS or a Blaze packet, and how they compare with R-012; on failure, why the reply was refused as far as the logs show.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-046",
+    "milestone": "M3",
+    "description": "If the Blaze connection is encrypted and does not complete as it is, make it complete by the smallest change R-011 and R-013 support (server setting, or a memory patch in our emulator build), so the server records the game's decrypted bytes.",
+    "req_ids": ["REQ-002", "REQ-003", "REQ-112"],
+    "verification_steps": [
+      "If R-013 shows the server already reads the game's Blaze bytes, progress.md says so with that evidence and nothing is changed.",
+      "Otherwise: automated tests of the changed server or emulator part pass; a patch entry holds only an address, the replacement bytes and our own explanation, and the emulator log shows it applied for 01.60.",
+      "Otherwise, MANUAL: after the owner's run, the protocol log holds decrypted bytes from the game on the Blaze listener. After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-047",
+    "milestone": "M3",
+    "description": "New library Hut.Blaze with a codec that reads and writes Blaze packet frames as R-012 describes them.",
+    "req_ids": ["REQ-003", "REQ-103", "REQ-143"],
+    "verification_steps": [
+      "dotnet test --filter Frame passes: hand-made packets round-trip byte for byte; a packet split across reads and two packets in one read are both handled; a bad or oversized length is reported without a crash.",
+      "ci.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-048",
+    "milestone": "M3",
+    "description": "Hut.Blaze decodes any TDF message body into a tree of tagged values, as R-012 describes the byte forms.",
+    "req_ids": ["REQ-003", "REQ-103", "REQ-121", "REQ-143"],
+    "verification_steps": [
+      "dotnet test --filter TdfDecode passes: every confirmed value kind of R-012, nested, decodes from hand-made bytes; truncated, over-deep and random input is rejected with an error and never throws anything else.",
+      "A value kind R-012 leaves unknown is rejected with its position, not guessed.",
+      "ci.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-049",
+    "milestone": "M3",
+    "description": "Hut.Blaze encodes a tree of tagged values into TDF bytes, the reverse of the decoder.",
+    "req_ids": ["REQ-003", "REQ-143"],
+    "verification_steps": [
+      "dotnet test --filter TdfEncode passes: every confirmed value kind encodes to the hand-made bytes; random trees encode and decode back to the same tree; fields are written in the order R-012 requires.",
+      "ci.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-050",
+    "milestone": "M3",
+    "description": "The server reads Blaze requests on the Blaze listener, routes them by component and command, logs each decoded, marks unknown ones UNHANDLED and sends a configured default reply, keeping the connection open.",
+    "req_ids": ["REQ-003", "REQ-103", "REQ-120"],
+    "verification_steps": [
+      "dotnet test --filter Dispatcher passes: a test client's request reaches its handler; an unknown one gets the default reply and an UNHANDLED record with component, command, message number, raw bytes and decoded values; the connection stays open.",
+      "A handler that throws gives an error reply; undecodable input is logged and closes at most that connection; the server keeps running.",
+      "ci.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-051",
+    "milestone": "M3",
+    "description": "New program hut-admin with a command 'unhandled' that lists unhandled Blaze requests from the protocol logs and can show one decoded.",
+    "req_ids": ["REQ-120", "REQ-121"],
+    "verification_steps": [
+      "dotnet test --filter Unhandled passes on sample logs: requests are listed by component and command with names where known, count and first appearance; one can be shown as a readable tree; a damaged log line is reported and skipped.",
+      "The command run by hand on a sample log prints the list; AGENTS.md lists it.",
+      "ci.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-052",
+    "milestone": "M3",
+    "description": "Spike (manual): run the game against the dispatcher's default replies, record the requests it sends and where it stops, and propose the tasks that answer them. Finding in docs/research/R-014-login-sequence.md.",
+    "req_ids": ["REQ-003", "REQ-111", "REQ-150"],
+    "verification_steps": [
+      "docs/research/R-014-login-sequence.md exists with question, method, evidence, conclusion.",
+      "MANUAL: the owner runs the game signed in, selects Hockey Ultimate Team and reports what appears.",
+      "The finding lists the requests in order with component, command and decoded fields, where the game stopped, whether an EA account or PSN WebApi step is in the way, and the proposed answer tasks.",
+      "docs/protocol.md is updated. After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-060",
+    "milestone": "M3",
+    "description": "Gate: with the login requests answered, the game reports an online state, reaches its online main menu and lets Hockey Ultimate Team be selected. Recorded in docs/research/R-015-m3-gate.md.",
+    "req_ids": ["REQ-003", "REQ-111"],
+    "verification_steps": [
+      "MANUAL: the owner runs the game signed in; the online menu shows no connection error and Hockey Ultimate Team can be selected.",
+      "The protocol log shows the login requests answered; any UNHANDLED request is listed in docs/research/R-015-m3-gate.md with the gate outcome for the owner to confirm.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-040",
+    "milestone": "M3",
+    "description": "Spike (manual): determine whether the Hockey Ultimate Team screens the game can reach run stably in our emulator build (U5). Finding in docs/research/R-016-hut-screens.md.",
+    "req_ids": ["REQ-003"],
+    "verification_steps": [
+      "docs/research/R-016-hut-screens.md exists with question, method, evidence, conclusion.",
+      "MANUAL: the owner opens Hockey Ultimate Team and visits the screens the agent lists. The finding lists each screen visited, any crash, hang or rendering fault, and the emulator log evidence.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0."
+    ],
+    "passes": false
   }
 ]
