@@ -250,7 +250,7 @@
       "build-emulator.ps1 exits 0 and emulator\\PIN is updated to a commit that exists on origin.",
       "Behavioral verification is recorded under T-029; this entry passes on the build and test checks above."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-028",

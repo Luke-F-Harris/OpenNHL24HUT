@@ -39,13 +39,15 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Status: confirmed (emulator side only)
 - Direction: game to emulator
 - Transport: NP call
-- Behavior: the emulator reports signed out unless shadNet is enabled and
-  authenticated. Signed out with the network on, selecting Hockey Ultimate Team shows
-  "SIGN IN REQUIRED" (confirmed, R-003). How the game reacts to a signed-in state is
-  unknown.
-- Our answer: none yet (planned: T-027).
-- Evidence: `docs/design.md` E2, E3; R-003.
-- Last updated: 2026-11-28 (T-026)
+- Behavior: unchanged upstream, the emulator reports signed out unless shadNet is enabled
+  and authenticated. Signed out with the network on, selecting Hockey Ultimate Team
+  shows "SIGN IN REQUIRED" (confirmed, R-003). How the game reacts to a signed-in state
+  is unknown.
+- Our answer: with `hut_local_identity`, one local user is reported signed in with the
+  configured online ID and account ID, and one state change is queued for the game's
+  callback (since T-027; not yet seen with the game, T-029).
+- Evidence: `docs/design.md` E2, E3; R-003; `emulator/README.md`.
+- Last updated: 2026-11-28 (T-027)
 
 ### NP: authorization code and ID token
 - Status: unknown (what values the game and later steps accept)

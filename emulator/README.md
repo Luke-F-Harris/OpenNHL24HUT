@@ -45,7 +45,7 @@ The first configure downloads GoogleTest from GitHub.
 
 | Target | Our tests in it |
 |---|---|
-| `shadps4_net_test` | `HutNetLogTest`, `HutRedirectTest`, `HutPinTest`, `HutGuardTest`, `HutGuardSocketTest`, `NetP2PGuest.LocalModeRefusesAPeerElsewhere` |
+| `shadps4_net_test` | `HutIdentityTest`, `HutNetLogTest`, `HutRedirectTest`, `HutPinTest`, `HutGuardTest`, `HutGuardSocketTest`, `NetP2PGuest.LocalModeRefusesAPeerElsewhere` |
 | `shadps4_net_lib_test` | `NetLib.ResolverUsesTheRedirectTable`, `HutLogSinkTest` |
 | `shadps4_settings_test` | `EmulatorSettingsTest.*Hut*` |
 | `shadps4_net_kernel_test` | `NetKernel.LocalModeStopsTheIpProbeAndUPnP` |
@@ -84,6 +84,31 @@ The switch is off in a new `user\config.json`, and `build-emulator.ps1` does not
 `scripts\run-game.ps1 -Network` switches it on.
 The guard does not filter connections that come in from another machine to a socket the
 game is listening on.
+
+## Local identity settings
+
+Also under `Network` (T-027); a per-game config cannot change them. With the switch on,
+one local user counts as signed in to PlayStation Network, without shadNet or any other
+server.
+
+```
+"hut_local_identity": true,
+"hut_online_id": "HUTPlayer",
+"hut_account_id": 1000000001
+```
+
+- Only the switch needs setting: the other two have the defaults shown.
+- It works only with `hut_local_mode` on, so that a game that believes it is online
+  cannot reach anything outside this PC.
+- `hut_online_id`: 3 to 16 letters, digits, `-` or `_`, starting with a letter.
+  `hut_account_id`: any number but 0. With unusable values nobody is signed in, and the
+  log says why.
+- The first local user to log in holds the identity. Other local users stay signed out.
+- The log shows `[HutNp]` lines: the sign-in, the first state query, and each state
+  callback with the number of functions that received it.
+- Authorization codes (T-028) and PSN web requests still answer "signed out".
+
+The switch is off in a new `user\config.json`; no script sets it yet.
 
 ## Recreate the local clone
 

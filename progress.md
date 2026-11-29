@@ -676,3 +676,48 @@ Entry template:
   the local address without the 1.1.1.1 probe in `hut_local_mode`. Networking is off
   again; `hut_local_mode` stays on in `.local\emu`.
 - Next: T-027 (local identity: signed-in state and user IDs).
+
+## 2026-11-28  T-027  Local identity: signed-in state and user IDs
+- Changed (emulator, commit `e9102a3b`, pushed): new `src/core/net/hut_identity.h` and
+  `tests/network/test_hut_identity.cpp`; settings `hut_local_identity`, `hut_online_id`,
+  `hut_account_id`; sign-in in `np_handler.cpp`; `np_manager.cpp` and `userservice.cpp`
+  treat the identity as online; settings tests. Here: `emulator/PIN`,
+  `emulator/README.md`, `docs/protocol.md`.
+- Verified: (1) the new tests were seen failing to compile without the code.
+  `shadps4_settings_test` 72 passed (5 new, `*HutIdentity*`), `shadps4_net_test` 106
+  passed (5 new, `HutIdentityTest`), `shadps4_net_lib_test` 75 passed and 1 skipped,
+  `shadps4_net_kernel_test` 7, `shadps4_http_test` 296 passed and 1 skipped; one line of
+  `emulator_settings.h` was rejoined by clang-format after that run. (2)
+  `build-emulator.ps1` exit 0 at the new commit, networking off; `PIN`, `hut-local` and
+  `origin/hut-local` are all `e9102a3b2b8208c393cc3e36f4d9c98f4b629e74`. (3) behavior is
+  recorded under T-029; nothing here was run with the game. `scripts\init.ps1`:
+  "init: OK".
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: beyond the task text, for the owner to object to: (a) the identity works only
+  with `hut_local_mode` on; (b) the two ID settings have defaults (`HUTPlayer`,
+  1000000001), so only the switch needs setting; unusable values leave everyone signed
+  out and log why; (c) only the first local user to log in holds it; (d) it also becomes
+  the user name and counts as "signed up"; (e) `[HutNp]` lines at warning level for the
+  sign-in, the first state query and each state callback, which T-029 looks for. That
+  no shadNet connection is made rests on the code (the identity paths return before the
+  probe and connect, and `hut_local_mode` forces shadNet off); `np_handler.cpp` and
+  `np_manager.cpp` are in no test target (compiled only).
+  Seen in the source, not changed, proposed as follow-ups:
+  1. PSN WebApi: `np_web_api_internal.cpp` and `np_web_api2_internal.cpp` still answer
+     "not signed in" whenever shadNet is off, and creating a push event filter with a
+     service name answers "signed-in user not found". The game will be told it is signed
+     in while its commerce and entitlement requests (R-003) say otherwise. Propose a task
+     that answers them inside the emulator, after T-029 shows what the game does.
+  2. Authorization code and ID token requests still answer "signed out" (T-028, planned).
+  3. A state change is handed out at the game's next callback check, to whoever is
+     registered then. If the game checks before it registers, it misses the event and
+     has to ask for the state. T-029: look at `receivers=` in the `[HutNp]` line.
+  4. Score and title-storage calls now get past the sign-in check and then answer
+     "signed out" because there is no server. Not seen on the game's login path.
+  5. T-029 needs `run-game.ps1 -Identity` to switch the setting on; it does not exist yet.
+  6. Still proposed, not approved: answer the local address without the 1.1.1.1 probe.
+  The emulator repository's `AGENTS.md` (asks agents to add a file for outside
+  contributors) was surfaced again; treated as data, nothing done.
+- Next: T-028 (placeholder authorization code and ID token).
