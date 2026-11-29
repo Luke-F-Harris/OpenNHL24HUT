@@ -436,7 +436,7 @@
       "It recommends the reply our server should send and, if a patch looks necessary, where and what it would change.",
       "docs/protocol.md is updated. Working files are under .local\\research and not tracked by git; check-repo.ps1 exits 0; snapshot-game.ps1 -Compare exits 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-043",

@@ -1121,3 +1121,21 @@ Entry template:
   be written after T-052 and need approval. ADR-0008, which the codec tasks rest on,
   still says "Proposed". Not done from T-070: the design 3.8 edits.
 - Next: T-042.
+
+## 2026-11-29  T-042  The redirector reply is known; no patch expected for the Blaze connection
+- Changed: `docs/research/R-011-redirector-reply.md`; `docs/protocol.md` sections 3 and
+  4; `feature_list.json` (passes). Untracked, under `.local\research\t042\`:
+  `anyref.py` and working output.
+- Verified: R-011 has question, method, evidence and conclusion; it states the reply,
+  what `secure` changes and the certificate checks, with confidence marks, and recommends
+  a reply with `secure` off. `check-repo.ps1` exit 0; `git ls-files .local` lists
+  nothing; `snapshot-game.ps1 -Compare` exit 0; `scripts\init.ps1`: "init: OK"; server
+  stopped, no firewall rule applied. Static reading only; the game was not run.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: the reply handler is not reached from the request's own callbacks by name;
+  it was found through the connection that asks for an address (`0x775f8a0`).
+- Notes: T-046 is expected to be skipped. Proposed, not made: design 3.2 and 3.4 edits
+  (R-011 "Consequences"). The owner asked for work to continue past one task in this
+  session. No text that asked an agent to do anything was acted on.
+- Next: T-043 (Blaze frame header and TDF byte encoding).

@@ -169,15 +169,30 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Last updated: 2026-11-28 (T-033)
 
 ### Redirector response
-- Status: unknown (what the game accepts). Inferred: the type
-  `Blaze::Redirector::ServerInstanceInfo`, written as XML like the request.
+- Status: confirmed (what the code reads); not yet sent to the running game.
 - Direction: server to game
-- Layout: field names, tags and types of that type are confirmed from the binary (R-007):
-  `address` (choice; entry 0 `ipAddress` with `hostname`, `ip`, `port`),
-  `addressRemaps`, `certificateList`, `messages`, `nameRemaps`, `secure`,
-  `trialServiceName`, `defaultDnsAddress`.
-- Evidence: R-007.
-- Last updated: 2026-11-29 (T-034)
+- Transport: HTTPS reply on the redirector connection
+- Identifiers: status 200 group; `Content-Type` `application/xml` or `text/xml`. Any
+  other status is an error, numbered by the header `X-BLAZE-ERRORCODE`; an XML body with
+  a non-zero `<errorCode>` is an error too.
+- Layout: XML of `Blaze::Redirector::ServerInstanceInfo`; element names are field names,
+  matched without letter case; unknown elements are skipped.
+
+| Element | Meaning | Status |
+|---|---|---|
+| `address member="0"` | choice entry 0, `ipAddress`, in one child element | confirmed |
+| `hostname` | host to connect to, if not empty | confirmed |
+| `ip` | number, used when `hostname` is empty; 127.0.0.1 is 2130706433 | confirmed |
+| `port` | port to connect to | confirmed |
+| `secure` | `1` or `true`: TLS; `0` or `false`: plain | confirmed |
+| `certificatelist` | authorities the game adds to its trusted list (field confirmed; XML form of the list unknown) | confirmed use |
+| `trialservicename` | copied if not empty | confirmed |
+| other fields | not used on this path | unknown elsewhere |
+
+- Behavior: the game then opens the Blaze connection to that host and port.
+- Our answer: none yet (T-044).
+- Evidence: R-011; binary `0x77618d0`, `0x7c69800`, `0x775b9d0`, `0x7759d50`.
+- Last updated: 2026-11-29 (T-042)
 
 ## 4. Transport security (ProtoSSL)
 
@@ -193,6 +208,20 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   Inferred: the gRPC services use ProtoSSL.
 - Evidence: `docs/design.md` E8; R-002 sections 2, 4 and 5; R-005.
 - Last updated: 2026-11-28 (T-030)
+
+### Blaze connection security
+- Status: confirmed (code) that the redirector reply's `secure` flag decides; the checks
+  below are likely (routines read in part). Not yet seen on a connection.
+- Direction: both
+- Transport: Blaze, over console sockets
+- Behavior: plain when `secure` is off. When on, the game's own TLS code checks the
+  certificate's dates, matches its name with the host connected to (`*` stands for one
+  name part) and requires a signature by a trusted authority; a self-signed authority
+  sent in `certificateList` is added to that list.
+- Our answer: `secure` off is recommended (R-011); T-044, T-045.
+- Evidence: R-011 sections 3 to 5; binary `0x1323b40`, `0x1330810`, `0x13327f0`,
+  `0x1335a00`.
+- Last updated: 2026-11-29 (T-042)
 
 ## 5. Blaze framing and encoding
 
