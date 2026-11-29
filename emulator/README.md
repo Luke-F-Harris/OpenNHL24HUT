@@ -46,7 +46,7 @@ The first configure downloads GoogleTest from GitHub.
 | Target | Our tests in it |
 |---|---|
 | `shadps4_net_test` | `HutNetLogTest`, `HutRedirectTest`, `HutPinTest`, `HutGuardTest`, `HutGuardSocketTest`, `NetP2PGuest.LocalModeRefusesAPeerElsewhere` |
-| `shadps4_net_lib_test` | `NetLib.ResolverUsesTheRedirectTable` |
+| `shadps4_net_lib_test` | `NetLib.ResolverUsesTheRedirectTable`, `HutLogSinkTest` |
 | `shadps4_settings_test` | `EmulatorSettingsTest.*Hut*` |
 | `shadps4_net_kernel_test` | `NetKernel.LocalModeStopsTheIpProbeAndUPnP` |
 | `shadps4_http_test` | none; run it after network changes |

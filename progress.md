@@ -621,3 +621,23 @@ Entry template:
   destination and `skip_duplicate` drops repeated lines. Size is over the usual task
   size.
 - Next: T-026 (first networked run), after the log filter fix.
+
+## 2026-11-28  T-038  Connection log survives the release log filter
+- Changed (emulator, commit `7881f03a`, pushed): new `src/core/net/hut_log_sink.h` and
+  `tests/network/test_hut_log_sink.cpp`; `libs.cpp` installs that sink. The `[HutNet]`
+  lines are now Warning level in class `Lib.Net`. Here: `emulator/PIN`,
+  `emulator/README.md`, `feature_list.json` and `docs/tasks.md` (new task, owner
+  approved in the session).
+- Verified: (1) `HutLogSinkTest` failed with the sink at Info level (line missing from
+  the log file) and passes at Warning. `shadps4_net_test` 101 passed,
+  `shadps4_net_lib_test` 75 passed and 1 skipped, `shadps4_net_kernel_test` 7,
+  `shadps4_settings_test` 67, `shadps4_http_test` 296 passed and 1 skipped; the new test
+  file was reformatted by clang-format after that run. (2) `build-emulator.ps1` exit 0,
+  networking off; `PIN`, `hut-local` and `origin/hut-local` are all
+  `7881f03a373a28f97acffa4e90b2c6e1a27d2cc7`.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: no `[HutNet]` line has yet been seen from the running game; T-026 will be the
+  first. The emulator's diagnostic log will count these lines as warnings.
+- Next: T-026.

@@ -276,7 +276,7 @@ the game files, so it starts as early as M1 allows and feeds M3 to M5.
 | T-023 | build (emulator) | Loopback guard | 111 | T-022 |
 | T-024 | build | Firewall rule in start and stop scripts, with undo record | 111, 141 | T-008, T-012 |
 | T-025 | build | Network report script | 111, 122 | T-021 |
-| T-026 | spike (manual) | First run with networking on, still signed out | 002, 111; U1 | T-023, T-024, T-025 |
+| T-026 | spike (manual) | First run with networking on, still signed out | 002, 111; U1 | T-023, T-024, T-025, T-038 |
 | T-027 | build (emulator) | Local identity: signed-in state and user IDs | 001; U1 | T-026 |
 | T-028 | build (emulator) | Local identity: placeholder auth code and ticket | 001; U1 | T-027 |
 | T-029 | spike (manual) | What the game does once signed in | 001, 002, 003; U1 | T-028, T-020 |
@@ -288,6 +288,7 @@ the game files, so it starts as early as M1 allows and feeds M3 to M5.
 | T-035 | spike | HUT transport and the Squad Battles flow, from static analysis | 030, 041, 050; U3, U7 | T-034 |
 | T-036 | spike | Is card and player data in the local game files? | 014; U4 | T-001 |
 | T-037 | build (manual) | Desktop launcher and shortcut (added 2026-11-28, owner approved) | 141 | T-013, T-024 |
+| T-038 | build (emulator) | Connection log survives the release log filter (added 2026-11-28, owner approved; before T-026) | 111, 120 | T-021 |
 
 Rules for all spikes that read the game binary or data: read-only access; notes in
 `docs/research/` describe what was found in our own words (names, offsets, field
@@ -550,6 +551,13 @@ Added 2026-11-28, owner approved.
   desktop. Offline only: `run-game.ps1` refuses networking.
 - Follow-up: when the networked launch exists (T-026 onwards), propose how the launcher
   uses it, under the condition recorded in T-026.
+- Verify: see `feature_list.json`.
+
+### T-038 Build (emulator): connection log survives the release log filter
+Added 2026-11-28, owner approved.
+- Files (EMUSRC): `src/core/net/hut_log_sink.h`, `libs.cpp`, test.
+- Do: the `[HutNet]` sink logs at Warning level; the release template filters `Lib.Net`
+  below that.
 - Verify: see `feature_list.json`.
 
 ## 5. Later milestones (outlines only)

@@ -377,5 +377,16 @@
       "MANUAL: double-click the shortcut again; no permission prompt appears and the game opens."
     ],
     "passes": true
+  },
+  {
+    "id": "T-038",
+    "milestone": "M2",
+    "description": "Emulator change: write the [HutNet] lines at a level the release log filter keeps, so the connection log and the network report work with the emulator's default settings.",
+    "req_ids": ["REQ-111", "REQ-120"],
+    "verification_steps": [
+      "An emulator unit test writes a [HutNet] line through the real logger with the release template's log filter and finds it in the log file.",
+      "build-emulator.ps1 exits 0 and emulator\\PIN is updated to a commit that exists on origin."
+    ],
+    "passes": true
   }
 ]
