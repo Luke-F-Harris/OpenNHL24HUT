@@ -149,3 +149,24 @@ listener; not recommended.
 - No run was made. `CTS_AUTH_SERVER` and `CTS_SKU` are still sent empty.
 - The `CTS_XMSHD_` settings were not examined.
 - The renewal reply's conditions were not read.
+
+## Follow-up (T-073, 2026-11-30): seen on the running game
+Two agent runs with the settings of "Consequences", sessions
+`20261130-202553Z-f326f9` and `20261130-202854Z-a26b94`, connection 8.
+
+| Claim above | Seen |
+|---|---|
+| Method `GET` (section 2, marked confirmed) | **wrong**: the request is `POST /nv2/auth`, `Content-Length: 0`. The method number 1 or its name was misread; the code was not read again |
+| Query values (their order: likely) | `accesstoken`, `locale`, `skuid` |
+| `accesstoken` (likely) | the access token of our token reply |
+| `locale` (unknown) | `en_US` |
+| Headers (unknown beyond one) | see `docs/protocol.md`, "EA Sports sign-in" |
+| Transport and certificate (likely) | TLS on the redirector listener; accepted |
+| The game reaches this step (unknown) | yes |
+| Reply (confirmed, code) | accepted: `getContentReportNotifications` follows, so the login went on to `TitleLogin` |
+| Failure leads to `0x1000a` | with no reply: "NETWORK CONNECTION ISSUE"; the number was not seen |
+
+The first run answered only `GET`, as proposed, and so refused the request. The server
+now answers `POST` instead. The renewal request's method (section 6) was read the same
+way and is doubtful. "Not done" above describes T-072.
+

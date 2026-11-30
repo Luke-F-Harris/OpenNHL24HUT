@@ -49,6 +49,17 @@ public sealed record LoginConfig(
         new(2000000001, 2000000002, 2000000003, "HUTPlayer", "HUTLOCAL-session-key");
 }
 
+/// <summary>
+/// The made-up values of the EA Sports sign-in reply (R-024). The numbers and the name
+/// in that reply are those of <see cref="LoginConfig"/>.
+/// </summary>
+public sealed record SportsSignInConfig(
+    string Token, string TokenVersion, string Session, int TokenLifetimeSeconds)
+{
+    public static SportsSignInConfig Default { get; } = new(
+        "HUTLOCAL-sports-token", "HUTLOCAL-token-version", "HUTLOCAL-sports-session", 30 * 24 * 60 * 60);
+}
+
 /// <summary>How the Blaze listener behaves. An error code of 0 means no error.</summary>
 /// <param name="MaxPacketBytes">The largest packet accepted, header included.</param>
 /// <param name="HandlerErrorCode">Sent when a handler fails; never 0.</param>
@@ -80,6 +91,7 @@ public sealed record HutConfig(
     bool RedirectorSendsAuthority,
     string AccountAuthCode,
     int AccountTokenLifetimeSeconds,
+    SportsSignInConfig SportsSignIn,
     BlazeConfig Blaze)
 {
     private static readonly JsonDocumentOptions JsonOptions = new()
@@ -150,6 +162,7 @@ public sealed record HutConfig(
                 sendAuthority,
                 authCode,
                 lifetime,
+                ParseSportsSignIn(Section(root, "sports_sign_in")),
                 ParseBlaze(Section(root, "blaze")));
         }
         catch (JsonException e)
@@ -204,6 +217,32 @@ public sealed record HutConfig(
         }
 
         return listeners;
+    }
+
+    private static SportsSignInConfig ParseSportsSignIn(JsonElement? section)
+    {
+        var fallback = SportsSignInConfig.Default;
+        // Each text goes into an HTTP header, and the game percent-decodes the token (R-024).
+        string Value(string key, string value)
+        {
+            var text = Text(section, key, value, $"sports_sign_in.{key}");
+            return !string.IsNullOrWhiteSpace(text) && text.All(c => c is >= ' ' and <= '~' and not '%')
+                ? text
+                : throw new ConfigException(
+                    $"sports_sign_in.{key} must be plain printable text, not empty and without '%'.");
+        }
+
+        var lifetime = Number(
+            section, "token_lifetime_seconds", fallback.TokenLifetimeSeconds,
+            "sports_sign_in.token_lifetime_seconds");
+        // R-024 section 4: the game renews a token 300 seconds before it expires.
+        return lifetime >= 600
+            ? new SportsSignInConfig(
+                Value("token", fallback.Token),
+                Value("token_version", fallback.TokenVersion),
+                Value("session", fallback.Session),
+                lifetime)
+            : throw new ConfigException("sports_sign_in.token_lifetime_seconds must be at least 600.");
     }
 
     private static BlazeConfig ParseBlaze(JsonElement? blaze)

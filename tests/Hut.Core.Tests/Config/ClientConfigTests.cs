@@ -64,8 +64,13 @@ public sealed class ClientConfigTests : IDisposable
         Assert.Equal(
             ["CTS_AUTH_SERVER", "CTS_SKU", "CTS_XMSHD_APIKEY", "CTS_XMSHD_BASE_URL", "CTS_XMSHD_ENVIRONMENT"],
             section.Value.Keys.Order(StringComparer.Ordinal));
-        // Local placeholders: nothing for the game to contact.
-        Assert.All(section.Value.Values, value => Assert.Equal("", value));
+        // R-024: the sign-in address is on this PC and the product code a placeholder.
+        Assert.Equal("https://127.0.0.1:42230", section.Value["CTS_AUTH_SERVER"]);
+        Assert.Equal("HUTLOCAL-sku", section.Value["CTS_SKU"]);
+        // The others stay empty: nothing for the game to contact.
+        Assert.All(
+            section.Value.Where(p => p.Key.StartsWith("CTS_XMSHD_", StringComparison.Ordinal)),
+            p => Assert.Equal("", p.Value));
     }
 
     private ClientConfig Load(string text)

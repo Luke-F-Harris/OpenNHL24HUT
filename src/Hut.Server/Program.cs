@@ -40,6 +40,8 @@ try
     var clientConfigPath = Path.Combine(
         Path.GetDirectoryName(Path.GetFullPath(configPath))!, ClientConfig.FileName);
     var clientConfig = ClientConfig.Load(clientConfigPath);
+    // The redirector listener also answers the EA Sports sign-in (R-024).
+    var signIn = SportsSignIn.FromConfig(config, clientConfig);
     // A request without a handler gets the configured default reply.
     var handlers = UtilHandlers.Create(config.Blaze, TimeProvider.System, clientConfig)
         .Concat(LoginHandlers.Create(config.Blaze))
@@ -62,7 +64,7 @@ try
         try
         {
             Responder? respond = redirector is not null && wanted.Name == Redirector.ListenerName
-                ? redirector.Respond
+                ? signIn?.Before(redirector.Respond) ?? redirector.Respond
                 : null;
             RawListener? listener = null;
             IPEndPoint? endPoint = null;
@@ -122,6 +124,10 @@ try
     {
         Console.WriteLine($"Redirector reply: {redirector.Description}");
     }
+
+    Console.WriteLine(signIn is null
+        ? "EA Sports sign-in: not answered (no CTS_AUTH_SERVER in the client settings)"
+        : $"EA Sports sign-in: answered on the '{Redirector.ListenerName}' listener");
 
     // scripts\start-server.ps1 waits for this line.
     Console.WriteLine("Ready.");

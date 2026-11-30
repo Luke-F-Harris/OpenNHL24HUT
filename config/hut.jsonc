@@ -122,6 +122,19 @@
     // which is not answered yet, so this is long (30 days). Our own choice.
     "token_lifetime_seconds": 2592000
   },
+  // The made-up values of the reply to the game's EA Sports sign-in, which the
+  // "redirector" listener answers when client-config.jsonc names it (R-024). The reply
+  // also holds the name and numbers of "blaze.login": persona_id as the persona,
+  // account_id as the user and blaze_id as the user id (the last two: our assumption).
+  // Never put a real PSN or EA credential here. The texts are printable, without "%".
+  "sports_sign_in": {
+    "token": "HUTLOCAL-sports-token",
+    "token_version": "HUTLOCAL-token-version",
+    "session": "HUTLOCAL-sports-session",
+    // How long the reply says the token lasts, in seconds; at least 600. The game asks
+    // to renew it 300 s before that, which is not answered, so this is long (30 days).
+    "token_lifetime_seconds": 2592000
+  },
   "paths": {
     // REQ-112: folder for logs, state and other local data, never committed.
     // A relative path starts at the repository folder.

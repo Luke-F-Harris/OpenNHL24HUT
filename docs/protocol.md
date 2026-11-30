@@ -573,9 +573,9 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Our answer: since T-055, the asked section of `config\client-config.jsonc` in
   `CONF`, name and value texts in name order with letter case ignored; a section the
   file lacks gets an empty list. The file holds `NHL_CTS_CONNECTION` with the five
-  `CTS_` names above, each with empty text: our own placeholder, the same as absent to
-  the code that reads them (R-017). The game takes the reply and does not crash
-  (R-018).
+  `CTS_` names above. Since T-073 `CTS_AUTH_SERVER` and `CTS_SKU` hold our values (see
+  "EA Sports sign-in"); the other three are empty text, the same as absent to the code
+  that reads them (R-017). The game takes the reply and does not crash (R-018).
 - Before T-055: the default reply. With empty success no further request follows; leaving
   the title screen shows "NETWORK CONNECTION ISSUE" and OK crashes the game at binary
   address `0x3BA988F`, in the code that builds the main menu (confirmed, two runs). The
@@ -732,38 +732,50 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Last updated: 2026-11-30 (T-071)
 
 ### EA Sports sign-in (after the Blaze login)
-- Status: the request and the accepted reply are read in the code. Not seen on a
-  connection.
+- Status: confirmed (the request, as received; the game accepts our reply).
 - Direction: game to server (`SportsLoginService`), and the reply
-- Transport: HTTP/1.1 through DirtySDK ProtoHttp on the console `sceHttp` functions,
-  plain or TLS as the address says (likely). No certificate check takes effect in our
-  build (likely; shown on the redirector connection, R-005).
-- Settings (section `NHL_CTS_CONNECTION`; that they come from it is likely):
-  `CTS_AUTH_SERVER` is the base address, any non-empty text; a `/` is added if missing
-  and the whole text is turned to lower case. `CTS_SKU` is any non-empty text. We send
-  both empty.
-- Request (confirmed, code): `GET <base>nv2/auth` with the query values `accesstoken`
-  (likely the account access token), `skuid` (`CTS_SKU`) and `locale` (value unknown);
-  header `Content-Type: text/html;charset=UTF-8`; no body. Headers added by lower
-  layers: unknown.
-- Reply (confirmed, code): status 200 to 399 and eight headers, all non-empty, names
-  matched without regard to case; the body is not read.
+- Transport: HTTP/1.1 over TLS to the address in `CTS_AUTH_SERVER`, through DirtySDK
+  ProtoHttp on the console `sceHttp` functions. No certificate check took effect in our
+  build (the handshake succeeded). Plain HTTP: not tried.
+- Settings (section `NHL_CTS_CONNECTION`): `CTS_AUTH_SERVER` is the base address, any
+  non-empty text; a `/` is added if missing and the whole text is turned to lower case
+  (code). `CTS_SKU` is any non-empty text. We send `https://127.0.0.1:42230` and
+  `HUTLOCAL-sku`.
+- Request (as received): `POST /nv2/auth` with the query values, in this order,
+  `accesstoken` (the access token of our `GrantTokenByAuthorizationCode` reply),
+  `locale` (`en_US`) and `skuid` (`CTS_SKU`). Empty body, `Content-Length: 0`. Headers:
+  `User-Agent` (ProtoHttp), `content-type` and `Content-Type`, both
+  `text/html;charset=UTF-8`, `Accept-Encoding: gzip, deflate`, `Connection: close`,
+  `Accept: */*`, `Host`. T-072 read the method as `GET` from the code: wrong.
+- Reply (code; accepted as we send it): status 200 to 399 and eight headers, all
+  non-empty, names matched without regard to case; the body is not read.
   `EASW-Token`, `EASW-Token-Version`, `EASW-Nucleus-Display-Name`, `EASW-Session`
   (text); `EASW-Nucleus-Persona` (number, not -1), `EASW-Nucleus-User`, `EASW-Userid`
   (numbers); `EASW-Token-Expiry-Time` (number of microseconds from receipt).
-- Renewal (confirmed, code): once the expiry is within 300 s the game sends
-  `GET <base>extension?version=v2` with `EASW-Token` and `EASW-Version: 2.0`. Its
-  reply's conditions are unknown.
-- Behavior (confirmed, code): with an empty address the call fails without calling back
-  and the login operation never tests the result, so it waits for ever; that our runs
-  stop here is likely. A reply as above leads on to `TitleLogin`; any other fails the
-  login with code `0x1000a`.
-- Evidence: R-024; R-023 sections 2 and 3; binary `0x8b58c40`, `0x8b57b60`,
-  `0x8b57130`, `0x8b58a00`, `0x6b71420`.
-- Last updated: 2026-11-30 (T-072)
+- Our answer: since T-073 the `redirector` listener sends status 200,
+  `Content-Length: 0`, `Connection: close` and the eight headers with the placeholders of
+  `sports_sign_in` and `blaze.login` in `config\hut.jsonc` (persona: `persona_id`; user:
+  `account_id`; user id: `blaze_id`, the last two our assumption). What EA sends is
+  unknown.
+- Renewal (code; not seen): once the expiry is within 300 s the game asks
+  `<base>extension?version=v2` with `EASW-Token` and `EASW-Version: 2.0`. Its method was
+  read as `GET`, which is now doubtful; its reply's conditions are unknown.
+- Behavior (as seen): with our reply the game sends `getContentReportNotifications`
+  (2089.3), then 2180.1 and 2156.1, each answered with the default error; it shows
+  "ERROR, Failed to retrieve data" with an error code, and OK leads to the main menu,
+  which shows the display name `HUTPlayer`. There it asks `fetchClientConfig` for
+  `NHL_ROSTER`. Which request causes the error message is unknown. With no reply to the
+  sign-in it shows "NETWORK CONNECTION ISSUE". With an empty address (code) it waits for
+  ever.
+- Evidence: sessions `20261130-202553Z-f326f9` (no reply, connection 8) and
+  `20261130-202854Z-a26b94` (answered, connection 8; connection 6, messages 18 to 27);
+  R-024; R-023 sections 2 and 3; binary `0x8b58c40`, `0x8b57b60`, `0x8b57130`,
+  `0x8b58a00`, `0x6b71420`.
+- Last updated: 2026-11-30 (T-073)
 
 ### ContentReporter: getContentReportNotifications
-- Status: read in the code; not seen on a connection.
+- Status: the request is confirmed (as received, no fields); the reply is read in the
+  code.
 - Direction: game to server, and the reply
 - Transport: Blaze (component 2089, command 3), the first request of `TitleLogin`, the
   login step after the EA Sports sign-in
@@ -771,8 +783,18 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `ContentReportNotification` (`CRNT` text). No request type is described.
 - Behavior: an error reply ends `TitleLogin`, which still reports success (confirmed,
   code).
-- Evidence: R-023 section 4; binary `0x513c3b0`, `0x513d2f0`, `0x513c9f0`.
-- Last updated: 2026-11-30 (T-071)
+- Evidence: session `20261130-202854Z-a26b94`, connection 6, message 18; R-023 section 4; binary `0x513c3b0`, `0x513d2f0`, `0x513c9f0`.
+- Last updated: 2026-11-30 (T-073)
+
+### Components 2180 and 2156, command 1
+- Status: the requests are confirmed (as received); names and replies are unknown.
+- Direction: game to server
+- Transport: Blaze, after `getContentReportNotifications`
+- Layout (as received): 2180.1 `PREQ`, a list of numbers holding our `blaze_id`; 2156.1
+  no fields.
+- Our answer: the default error reply.
+- Evidence: session `20261130-202854Z-a26b94`, connection 6, messages 19 and 20.
+- Last updated: 2026-11-30 (T-073)
 
 
 ### Keep-alive

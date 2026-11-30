@@ -603,3 +603,34 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Notes: the separate plain-HTTP listener was not chosen.
 - Next: T-073 (the owner approved its design; T-067 comes first by the priority rule, so
   name T-073 when starting).
+
+## 2026-11-30  T-073  The EA Sports sign-in is answered
+- Changed: new `src\Hut.Server\SportsSignIn.cs` (the `redirector` listener answers
+  `POST /nv2/auth`); `HutConfig` and `config\hut.jsonc` (section `sports_sign_in`);
+  `config\client-config.jsonc` (`CTS_AUTH_SERVER`, `CTS_SKU`); `Program.cs`; new
+  `SportsSignInTests`; `ClientConfigTests` expects the two new values;
+  `docs\protocol.md`, R-024 "Follow-up"; `feature_list.json` (passes).
+- Verified: (1) `dotnet test Hut.sln --filter SportsSignIn` passes (39); the whole
+  solution passes (Blaze 109, Admin 20, Core 81, Server 149); `dotnet format` clean.
+  (2) agent run, protocol log session `20261130-202854Z-a26b94`, emulator log
+  `20261130-202856-741Z.log`: sign-in received and answered (connection 8). What the
+  game did next: screen "CONNECTING" gave way to "ERROR, Failed to retrieve data;
+  please try again later" (code
+  `0A1A76FB6AE00C12-0000000000025300-0000000000000000`); OK led to the main menu (tab
+  FOR YOU, Hockey Ultimate Team highlighted, name HUTPlayer). Requests after the
+  sign-in: `updateHardwareFlags` (30722.8), 2268.3, 30722.13, 2089.3, 2180.1, 2156.1,
+  30722.8 again, then keep-alives, and after OK `fetchClientConfig` `NHL_ROSTER`.
+  Screenshots under `.local\agent-test\20261130-202854Z\`. (3) `net-report.ps1`
+  (strict) and `snapshot-game.ps1 -Compare` exit 0. (4) `docs\protocol.md` records the
+  request and reply; only placeholders; `scripts\init.ps1` exit 0.
+- Result: passes=true
+- Blockers: for T-060, the error message after the sign-in; no task covers it yet.
+- Dead ends: answering `GET`, as R-024 proposed: the game sends `POST` (first agent run,
+  session `20261130-202553Z-f326f9`: refused, then "NETWORK CONNECTION ISSUE").
+- Notes: the method in the server differs from R-024 "Consequences", on the evidence of
+  the connection; listener, reply and settings are as proposed. Which request causes
+  the error message is unknown; by R-023 section 4 an error to 2089.3 should not fail
+  the login. The Online tab and Hockey Ultimate Team were not opened.
+- Next: the owner decides on a spike for the error message and the requests after the
+  sign-in; by the priority rule T-067.
+
