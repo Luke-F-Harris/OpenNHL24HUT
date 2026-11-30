@@ -266,8 +266,8 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   reply an error. Ping: component 0, command 0, empty, answered with kind 5 (confirmed);
   built-in times 15 s quiet, 20 s wait (inferred).
 - Unknown: error numbers, largest packet size, when the session key is sent.
-- Our answer: none yet (T-047, T-050).
-- Evidence: R-012 section 1; R-013; binary `0x775cab0`, `0x775cf50`, `0x775f210`,
+- Our answer: none yet (T-050). `Hut.Blaze` reads and writes this frame since T-047.
+- Evidence: `FrameTests`; R-012 section 1; R-013; binary `0x775cab0`, `0x775cf50`, `0x775f210`,
   `0x775ebf0`.
 - Last updated: 2026-11-29 (T-062)
 

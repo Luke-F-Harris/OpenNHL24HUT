@@ -1320,3 +1320,19 @@ Entry template:
 - Dead ends: none.
 - Notes: the owner asked that each completed task be pushed without asking.
 - Next: T-047.
+
+## 2026-11-29  T-047  Hut.Blaze: the packet frame codec
+- Changed: new `src\Hut.Blaze` (`Frame.cs`, `FrameReader.cs`) and
+  `tests\Hut.Blaze.Tests` (`FrameTests.cs`), both in `Hut.sln`; `docs/protocol.md`
+  section 5; `feature_list.json` (passes).
+- Verified: the tests did not compile before the code existed; then
+  `dotnet test Hut.sln --filter Frame`: 23 passed. `dotnet format` clean.
+  `scripts\init.ps1` (which runs `ci.ps1`): "init: OK" before the commit.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: the reader takes the largest accepted packet from its caller; T-050 has to put
+  that value in `config\hut.jsonc` (the game's own limit is unknown, R-012). Kinds 6 and
+  7 are read and kept, having no known meaning. The owner asked for T-047 to T-049 in
+  this session.
+- Next: T-048.

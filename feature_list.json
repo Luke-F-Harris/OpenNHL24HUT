@@ -525,7 +525,7 @@
       "dotnet test --filter Frame passes: hand-made packets round-trip byte for byte; a packet split across reads and two packets in one read are both handled; a bad or oversized length is reported without a crash.",
       "ci.ps1 exits 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-048",

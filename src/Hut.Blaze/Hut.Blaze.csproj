@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Blaze framing, TDF and dispatch. A pure library: no game logic, no network, file or
+       console code (design section 3.4). -->
+
+</Project>
