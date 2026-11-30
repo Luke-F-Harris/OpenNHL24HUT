@@ -35,8 +35,8 @@ try
     }
 
     var redirector = Redirector.FromConfig(config);
-    // No request has a handler yet: each gets the configured default reply.
-    var dispatcher = new Dispatcher(config.Blaze);
+    // A request without a handler gets the configured default reply.
+    var dispatcher = new Dispatcher(config.Blaze, UtilHandlers.Create(config.Blaze, TimeProvider.System));
     log = ProtocolLog.Create(config.LocalRoot);
     Console.WriteLine($"Hut.Server {ProductInfo.Version}; protocol log {log.FilePath}");
     if (config.Listeners.Any(l => l.Tls))

@@ -7,6 +7,26 @@ namespace Hut.Core.Config;
 /// <summary>One TCP port the server listens on. With Tls, connections are encrypted.</summary>
 public sealed record ListenerConfig(string Name, int Port, bool Tls = false);
 
+/// <summary>
+/// What the preAuth reply holds (R-017): a client id and the name and value pairs the game
+/// reads as its server settings. All are local placeholders.
+/// </summary>
+public sealed record PreAuthConfig(string ClientId, IReadOnlyDictionary<string, string> Config)
+{
+    public static PreAuthConfig Default { get; } = new(
+        "HUTLOCAL-client-id",
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["consoleClientId"] = "HUTLOCAL-client-id",
+            ["consoleClientSecret"] = "HUTLOCAL-client-secret",
+            ["identityRedirectUri"] = "http://127.0.0.1/hutlocal-redirect",
+            ["MAIN_HUB_FEATURED_TILE_1"] = "0",
+            ["MAIN_HUB_FEATURED_TILE_2"] = "0",
+            ["MAIN_HUB_FEATURED_TILE_3"] = "0",
+            ["MAIN_HUB_FEATURED_TILE_4"] = "0",
+        });
+}
+
 /// <summary>How the Blaze listener behaves. An error code of 0 means no error.</summary>
 /// <param name="MaxPacketBytes">The largest packet accepted, header included.</param>
 /// <param name="HandlerErrorCode">Sent when a handler fails; never 0.</param>
@@ -18,7 +38,8 @@ public sealed record BlazeConfig(
     int MaxPacketBytes,
     int HandlerErrorCode,
     int DefaultReplyErrorCode,
-    IReadOnlyDictionary<int, int> ComponentReplyErrorCodes)
+    IReadOnlyDictionary<int, int> ComponentReplyErrorCodes,
+    PreAuthConfig PreAuth)
 {
     public int DefaultReplyError(ushort component) =>
         ComponentReplyErrorCodes.TryGetValue(component, out var code) ? code : DefaultReplyErrorCode;
@@ -172,7 +193,36 @@ public sealed record HutConfig(
         }
 
         var defaultError = Number(blaze, "default_reply_error_code", 1, "blaze.default_reply_error_code");
-        return new BlazeConfig(max, handlerError, defaultError, codes);
+        return new BlazeConfig(max, handlerError, defaultError, codes, ParsePreAuth(blaze));
+    }
+
+    private static PreAuthConfig ParsePreAuth(JsonElement? blaze)
+    {
+        var section = blaze is { } b ? Section(b, "pre_auth", "blaze.pre_auth") : null;
+        var clientId = Text(section, "client_id", PreAuthConfig.Default.ClientId, "blaze.pre_auth.client_id");
+        const string Label = "blaze.pre_auth.config";
+        if (section is not { } s || Section(s, "config", Label) is not { } pairs)
+        {
+            return PreAuthConfig.Default with { ClientId = clientId };
+        }
+
+        // The game compares the names without letter case (R-017).
+        var config = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var pair in pairs.EnumerateObject())
+        {
+            if (pair.Name.Length == 0)
+            {
+                throw new ConfigException($"{Label} holds an empty name.");
+            }
+
+            var value = Require(pair.Value, JsonValueKind.String, $"{Label}: {pair.Name}").GetString()!;
+            if (!config.TryAdd(pair.Name, value))
+            {
+                throw new ConfigException($"{Label}: '{pair.Name}' repeats a name (letter case is ignored).");
+            }
+        }
+
+        return new PreAuthConfig(clientId, config);
     }
 
     private static int Number(JsonElement? section, string key, int fallback, string label) =>

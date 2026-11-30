@@ -609,7 +609,7 @@
       "docs/protocol.md records each field sent with its evidence; every value is a local placeholder and no PSN or EA credential is used.",
       "ci.ps1 exits 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-055",

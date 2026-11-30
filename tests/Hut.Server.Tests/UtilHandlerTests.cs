@@ -1,0 +1,122 @@
+using Hut.Blaze;
+using Hut.Core.Config;
+
+namespace Hut.Server.Tests;
+
+public sealed class UtilHandlerTests
+{
+    private static readonly DateTimeOffset Now = DateTimeOffset.FromUnixTimeSeconds(1_796_000_000);
+
+    [Fact]
+    public void The_ping_reply_holds_the_server_time_in_seconds()
+    {
+        var result = Dispatch(Defaults(), UtilHandlers.Ping);
+
+        Assert.True(result.Handled);
+        var field = Assert.Single(Body(result).Fields);
+        Assert.Equal("STIM", field.Tag);
+        Assert.Equal(1_796_000_000, Assert.IsType<TdfInteger>(field.Value).Value);
+    }
+
+    [Fact]
+    public void The_preAuth_reply_holds_the_proposed_fields_with_the_default_values()
+    {
+        var result = Dispatch(Defaults(), UtilHandlers.PreAuth);
+
+        Assert.True(result.Handled);
+        var (clientId, pairs) = PreAuth(Body(result));
+        Assert.Equal("HUTLOCAL-client-id", clientId);
+        // R-017: in name order, letter case ignored, which is how the game searches them.
+        Assert.Equal(
+            [
+                ("consoleClientId", "HUTLOCAL-client-id"),
+                ("consoleClientSecret", "HUTLOCAL-client-secret"),
+                ("identityRedirectUri", "http://127.0.0.1/hutlocal-redirect"),
+                ("MAIN_HUB_FEATURED_TILE_1", "0"),
+                ("MAIN_HUB_FEATURED_TILE_2", "0"),
+                ("MAIN_HUB_FEATURED_TILE_3", "0"),
+                ("MAIN_HUB_FEATURED_TILE_4", "0"),
+            ],
+            pairs);
+    }
+
+    [Fact]
+    public void The_preAuth_reply_holds_the_configured_values()
+    {
+        var config = HutConfig.Parse(
+            """
+            { "blaze": { "pre_auth": { "client_id": "mine",
+              "config": { "b_key": "2", "B": "3", "a": "", "_z": "1" } } } }
+            """,
+            Path.GetTempPath()).Blaze;
+
+        var (clientId, pairs) = PreAuth(Body(Dispatch(config, UtilHandlers.PreAuth)));
+
+        Assert.Equal("mine", clientId);
+        // '_' comes before the lower-case letters, as the game compares them.
+        Assert.Equal([("_z", "1"), ("a", ""), ("B", "3"), ("b_key", "2")], pairs);
+    }
+
+    [Theory]
+    [InlineData("""{ "blaze": { "pre_auth": { "client_id": 1 } } }""", "blaze.pre_auth.client_id")]
+    [InlineData("""{ "blaze": { "pre_auth": { "config": [] } } }""", "blaze.pre_auth.config")]
+    [InlineData("""{ "blaze": { "pre_auth": { "config": { "a": 0 } } } }""", "blaze.pre_auth.config: a")]
+    [InlineData("""{ "blaze": { "pre_auth": { "config": { "a": "1", "A": "2" } } } }""", "repeats")]
+    [InlineData("""{ "blaze": { "pre_auth": { "config": { "": "1" } } } }""", "empty name")]
+    public void A_wrong_preAuth_setting_is_refused_by_name(string json, string named)
+    {
+        var error = Assert.Throws<ConfigException>(() => HutConfig.Parse(json, Path.GetTempPath()));
+
+        Assert.Contains(named, error.Message);
+    }
+
+    [Fact]
+    public void The_settings_file_of_the_project_holds_the_default_values()
+    {
+        var folder = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(folder, "Hut.sln")))
+        {
+            folder = Path.GetDirectoryName(folder)!;
+        }
+
+        var file = HutConfig.Load(Path.Combine(folder, "config", "hut.jsonc")).Blaze.PreAuth;
+        var defaults = Defaults().PreAuth;
+
+        Assert.Equal(defaults.ClientId, file.ClientId);
+        Assert.Equal(defaults.Config, file.Config);
+    }
+
+    private static BlazeConfig Defaults() => HutConfig.Parse("{}", Path.GetTempPath()).Blaze;
+
+    private static Dispatched Dispatch(BlazeConfig config, ushort command)
+    {
+        var dispatcher = new Dispatcher(config, UtilHandlers.Create(config, new FixedClock()));
+        return dispatcher.Dispatch(new Frame(UtilHandlers.Component, command, 5, FrameKind.Request));
+    }
+
+    // Decoded from the reply's bytes, as the game would read them.
+    private static TdfStruct Body(Dispatched result)
+    {
+        var reply = Assert.IsType<Frame>(result.Reply);
+        Assert.Equal((FrameKind.Reply, 5), (reply.Kind, reply.MessageNumber));
+        return TdfDecoder.Decode(reply.Body.Span);
+    }
+
+    private static (string ClientId, List<(string, string)> Pairs) PreAuth(TdfStruct body)
+    {
+        Assert.Equal(["CLID", "CONF"], body.Fields.Select(f => f.Tag));
+        var section = Assert.IsType<TdfStruct>(body.Fields[1].Value);
+        var field = Assert.Single(section.Fields);
+        Assert.Equal("CONF", field.Tag);
+        var map = Assert.IsType<TdfMap>(field.Value);
+        Assert.Equal((TdfType.Text, TdfType.Text), (map.KeyType, map.ValueType));
+        return (
+            Assert.IsType<TdfText>(body.Fields[0].Value).Value,
+            [.. map.Entries.Select(e => (((TdfText)e.Key).Value, ((TdfText)e.Value).Value))]);
+    }
+
+    private sealed class FixedClock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+}

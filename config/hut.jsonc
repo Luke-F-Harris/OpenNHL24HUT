@@ -48,7 +48,30 @@
 
     // The error code sent when the server's own handling of a request fails. Any
     // number but 0.
-    "handler_error_code": 1
+    "handler_error_code": 1,
+
+    // What the reply to the game's preAuth request holds (R-017). Every value is a
+    // made-up local placeholder: never put a real PSN or EA credential here. None is
+    // known to be what EA sends.
+    "pre_auth": {
+      // Sent as the reply's clientId, which the game keeps (R-017 section 1).
+      "client_id": "HUTLOCAL-client-id",
+      // Name and value pairs the game reads as server settings (R-017 section 2).
+      // If this block is given, it replaces all the default pairs.
+      "config": {
+        // R-017 section 3: EA's account SDK reports a client id, secret and redirect
+        // URL missing without these. The redirect URL points at this PC.
+        "consoleClientId": "HUTLOCAL-client-id",
+        "consoleClientSecret": "HUTLOCAL-client-secret",
+        "identityRedirectUri": "http://127.0.0.1/hutlocal-redirect",
+        // R-017 section 5: the main menu reads a number from each; without them it
+        // likely crashes. 0 is what its offline path produces (likely).
+        "MAIN_HUB_FEATURED_TILE_1": "0",
+        "MAIN_HUB_FEATURED_TILE_2": "0",
+        "MAIN_HUB_FEATURED_TILE_3": "0",
+        "MAIN_HUB_FEATURED_TILE_4": "0"
+      }
+    }
   },
   "paths": {
     // REQ-112: folder for logs, state and other local data, never committed.

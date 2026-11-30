@@ -1479,3 +1479,23 @@ Entry template:
   `docs\design.md` 3.3 (owner approval): the SDK's settings are keys of the `preAuth`
   configuration.
 - Next: T-054.
+
+## 2026-11-29  T-054  The server answers ping and preAuth
+- Changed: new `src\Hut.Server\UtilHandlers.cs`; `Program.cs`; `HutConfig.cs` and
+  `config\hut.jsonc` (new `blaze.pre_auth` section: client id and name and value pairs,
+  each with its evidence); `tests\Hut.Server.Tests\UtilHandlerTests.cs`;
+  `docs\protocol.md` section 6; `feature_list.json` (passes).
+- Verified: the tests did not compile before the code existed; then
+  `dotnet test Hut.sln --filter UtilHandler`: 9 passed (the ping reply holds the server
+  time; the `preAuth` reply holds the proposed fields, defaults and configured values,
+  decoded from its bytes; neither marked UNHANDLED). `docs\protocol.md` records each
+  field with its evidence; every value is a local placeholder. `scripts\init.ps1`
+  (which runs `ci.ps1`): "ci: OK", "init: OK".
+- Result: passes=true
+- Blockers: none.
+- Dead ends: a first test run failed in the tests' own setup (a relative base folder);
+  fixed in the tests.
+- Notes: not tried with the game (T-056). `default_reply_error_code` is unchanged (1);
+  what the game does with a good `preAuth` and an error to the next request is not
+  known yet, so the owner's game may behave differently from now until T-056.
+- Next: T-055.

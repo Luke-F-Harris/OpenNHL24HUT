@@ -357,12 +357,15 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   and the game shows "NETWORK CONNECTION ISSUE". Different from the keep-alive ping
   (section 5: kind 4, component 0).
 - Reply type: `PingResponse`, one field `STIM` serverTime (uint32); paired by name.
-- Our answer: the configured default reply. Empty success: `preAuth` follows. Error
-  code 1 (the current setting): the game closes the connection 25 ms later and tries
-  again at the next occasion (confirmed, R-014).
-- Evidence: R-013 "The Blaze connection"; R-014; protocol log sessions
-  `20261130-003133Z-a8bacf`, `20261130-014819Z-3b4a71`, `20261130-015512Z-ad34e5`.
-- Last updated: 2026-11-29 (T-052)
+- Our answer: since T-054, a reply with `STIM` set to the server's clock in seconds
+  since 1970 (the field from the binary, R-014; the unit inferred from its name; not yet
+  seen by the game). Before: the default reply. Empty success: `preAuth` follows; an
+  error reply with code 1: the game closes the connection 25 ms later and tries again at
+  the next occasion (confirmed, R-014).
+- Evidence: R-013 "The Blaze connection"; R-014; `UtilHandlerTests`; protocol log
+  sessions `20261130-003133Z-a8bacf`, `20261130-014819Z-3b4a71`,
+  `20261130-015512Z-ad34e5`.
+- Last updated: 2026-11-29 (T-054)
 
 ### Util: preAuth
 - Status: confirmed (the request, as received); the reply is unknown.
@@ -383,11 +386,23 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `MAIN_HUB_FEATURED_TILE_1` to `_4` (numbers). While connected, a missing
   online-configuration key is an error to the screen that asks; for the tile keys that
   likely leads to the crash below. Valid values are unknown.
-- Our answer: the default reply. With empty success the game goes on to
-  `fetchClientConfig`.
+- Our answer: since T-054, the two fields below (settings `blaze.pre_auth` in
+  `config\hut.jsonc`), every value our own placeholder, none of them known to be what
+  EA sends, not yet seen by the game. No other field is sent. Before: the default reply;
+  with empty success the game goes on to `fetchClientConfig` (confirmed, R-014).
+
+| Field or configuration name | Value sent | Why (R-017) |
+|---|---|---|
+| `CLID` | `HUTLOCAL-client-id` | the handler copies it (section 1, confirmed) |
+| `consoleClientId` | `HUTLOCAL-client-id` | read for the SDK (section 3; use likely) |
+| `consoleClientSecret` | `HUTLOCAL-client-secret` | the SDK refuses an empty one (R-014 log) |
+| `identityRedirectUri` | `http://127.0.0.1/hutlocal-redirect` | the SDK reports an empty one (R-014 log); loopback |
+| `MAIN_HUB_FEATURED_TILE_1` to `_4` | `0` | numbers the main menu reads (section 5; that 0 will do is likely) |
+
+  The pairs are in `CONF.CONF`, in name order with letter case ignored (section 2).
 - Evidence: R-014, sessions `20261130-014819Z-3b4a71` and `20261130-015233Z-afd978`;
-  R-017.
-- Last updated: 2026-11-29 (T-053)
+  R-017; `UtilHandlerTests`.
+- Last updated: 2026-11-29 (T-054)
 
 ### Util: fetchClientConfig
 - Status: confirmed (the request, as received); the reply is unknown.
