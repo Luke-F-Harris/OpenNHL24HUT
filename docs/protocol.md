@@ -498,8 +498,8 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 
 ## 6. Blaze login and session
 
-- Status: the first three requests are answered and accepted (R-018); no login request
-  has been seen.
+- Status: the first three requests, `login` and `postAuth` are answered, and the game
+  goes on to further requests (T-058). The screen stays on "CONNECTING".
 
 ### Util: ping (first request on the Blaze connection)
 - Status: confirmed (the request, as received); an empty reply is accepted far enough
@@ -588,10 +588,11 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Last updated: 2026-11-29 (T-056)
 
 ### Authentication: login
-- Status: confirmed (the request, as received); the reply is unknown.
-- Direction: game to server
+- Status: confirmed (the request, as received; the reply's use, read in the code; the
+  game accepts our reply, T-058).
+- Direction: game to server, and the reply
 - Transport: Blaze (component 1, command 10), on the connection of `preAuth`
-- Layout (as received, our decoder):
+- Layout (request as received, our decoder):
 
 | Field | Content seen |
 |---|---|
@@ -604,11 +605,112 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 | `PRDT` | empty text |
 | `TOKN` | the `accessToken` of our token reply, unchanged |
 
+- Reply type: `LoginResponse` (R-022). On success the game copies the four values below
+  and starts no further step by itself; an error code is the failure seen before T-058
+  (confirmed, code).
+
+| Reply field | Name | Value sent | Evidence |
+|---|---|---|---|
+| `ANON` | isAnonymous | 0 | copied by `0x77c3000` |
+| `SESS.PAAI` | userLoginInfo, previousAnonymousAccountId | 0 | the same |
+| `SPAM` | isOfLegalContactAge | 1 | the same |
+| `UNDR` | isUnderage | 0 | the same |
+
 - Behavior: sent once the account sign-in succeeds. With the default error reply the game
-  shows "NETWORK CONNECTION ISSUE"; OK gives the main menu, without a crash.
-- Our answer: none (the default error reply, code 1). T-058.
-- Evidence: protocol log session `20261130-163026Z-755bd2`; R-021 "Follow-up".
-- Last updated: 2026-11-30 (T-069)
+  shows "NETWORK CONNECTION ISSUE"; OK gives the main menu, without a crash. With our
+  reply and the two notifications below it sends `postAuth` about 30 ms later.
+- Our answer: since T-058, the reply above, then `UserAuthenticated`, then `UserAdded`.
+- Evidence: R-021 "Follow-up"; R-022; `LoginTests`; protocol log sessions
+  `20261130-163026Z-755bd2` (request) and `20261130-172205Z-a520d1` (our answer).
+- Last updated: 2026-11-30 (T-058)
+
+### UserSessions: UserAuthenticated (notification)
+- Status: confirmed (number, type and effect, read in the code; the game sends
+  `postAuth` after ours, T-058). That EA sends it at this point is likely.
+- Direction: server to game
+- Transport: Blaze, component 30722, number 8, kind 2, message number 0, the request's
+  user index (the last two: inferred; the game takes them)
+- Layout: `UserSessionLoginInfo` (19 fields in the binary). Sent:
+
+| Field | Name | Value sent |
+|---|---|---|
+| `AIDS` | platformInfo | as in the login request |
+| `BUID` | blazeId | `blaze.login.blaze_id` |
+| `DSNM` | displayName | `blaze.login.display_name` |
+| `KEY` | sessionKey | `blaze.login.session_key` |
+| `PID` | personaId | `blaze.login.persona_id` |
+| `PLAT` | clientPlatform | the request's `AIDS.PLAT` (20, `ps4`) |
+| `UID` | accountId | `blaze.login.account_id` |
+| `XREF` | extId | the request's `AIDS.EXID.PSID` |
+
+- Behavior: the game makes its user and local user from it and sends `postAuth`.
+- Evidence: R-022 sections 2 and 3; binary `0x76d3bd0`, `0x76d3c30`, `0x774a100`;
+  `LoginTests`; session `20261130-172205Z-a520d1`.
+- Last updated: 2026-11-30 (T-058)
+
+### UserSessions: UserAdded (notification)
+- Status: confirmed (number, type and effect, read in the code). Sent to the game without
+  a visible fault; that it was processed is likely.
+- Direction: server to game
+- Transport: Blaze, component 30722, number 2, framed as above
+- Layout: `NotifyUserAdded`:
+
+| Field | Name | Value sent |
+|---|---|---|
+| `DATA` | extendedData (`UserSessionExtendedData`) | present, empty |
+| `USER.AID` | accountId | `blaze.login.account_id` |
+| `USER.AIDS` | platformInfo | as in the login request |
+| `USER.EXID` | externalId | the request's `AIDS.EXID.PSID` |
+| `USER.ID` | blazeId | `blaze.login.blaze_id` |
+| `USER.ISPP` | isPrimaryPersona | 1 |
+| `USER.NAME` | name | `blaze.login.display_name` |
+
+- Behavior: stores the extended data for the user. The login is reported complete only
+  with it and a successful `postAuth` reply, in either order (confirmed, code).
+- Evidence: R-022 sections 2 and 4; binary `0x7749d90`, `0x7748dd0`, `0x7744340`;
+  `LoginTests`; session `20261130-172205Z-a520d1`.
+- Last updated: 2026-11-30 (T-058)
+
+### Util: postAuth
+- Status: confirmed (the request, as received; the reply's use, read in the code; the
+  game goes on after ours, T-058).
+- Direction: game to server, and the reply
+- Transport: Blaze (component 9, command 8)
+- Layout (request as received): `DSUI` 0, `KEY2` 0, `UDID` empty text.
+- Reply type: `PostAuthResponse` (`TELE` telemetry server, `TICK` ticker server, `UROP`
+  user options). An error reply stops the login (confirmed, code). Sent: `UROP.TMOP` 0
+  (telemetry opt-out) and `UROP.UID` (`blaze.login.blaze_id`). `TELE` and `TICK` are not
+  sent: no server is named.
+- Evidence: R-022 sections 3 and 4; binary `0x7749270`; `LoginTests`; session
+  `20261130-172205Z-a520d1`.
+- Last updated: 2026-11-30 (T-058)
+
+### Requests after the login
+- Status: confirmed (numbers received in one run; names from the binary). Their layouts
+  and the replies they need are unknown.
+- Behavior: sent within 1.1 s of the `postAuth` reply, in this order. All but the two
+  settings requests got the default error (code 1). Then only keep-alives, for over three
+  minutes, with the screen on "CONNECTING"; circle and cross changed nothing. No crash.
+  Which unanswered request it waits for, or whether it waits for a notification, is
+  unknown.
+
+| Component.command | Name | Note |
+|---|---|---|
+| 9.5 | Util `getTelemetryServer` | |
+| 7.15 | Stats `getKeyScopesMap` | |
+| 9.25 | Util `getUserOptions` | |
+| 9.1 | Util `fetchClientConfig` | sections `NHL_DYNAMIC_MSG` and `NHL_DYNAMIC_ADS`: empty lists |
+| 9.28 | Util `setClientState` | |
+| 30722.20 | UserSessions `updateNetworkInfo` | |
+| 25.6 | AssociationLists `getLists` | |
+| 25.5 | AssociationLists `getListForUser` | |
+| 30722.8 | UserSessions `updateHardwareFlags` | twice |
+| 2268.3 | NHLUtil `getCustomUserCrossPlatformOptIn` | |
+| 30722.13 | UserSessions `lookupUsers` | |
+
+- Evidence: session `20261130-172205Z-a520d1`, connection 6, messages 10 to 22
+  (`dotnet run --project src\Hut.Admin -- unhandled`).
+- Last updated: 2026-11-30 (T-058)
 
 ### Keep-alive
 - Status: confirmed (seen on a connection).

@@ -57,6 +57,18 @@
     // number but 0.
     "handler_error_code": 1,
 
+    // The one user the game's login request is answered with (R-022). Every value is a
+    // made-up local placeholder: never put a real PSN or EA credential here. The three
+    // numbers must be above 0. "display_name" is the user's name as sent to the game;
+    // it matches the emulator's hut_online_id. "session_key" holds 1 to 33 characters.
+    "login": {
+      "blaze_id": 2000000001,
+      "persona_id": 2000000002,
+      "account_id": 2000000003,
+      "display_name": "HUTPlayer",
+      "session_key": "HUTLOCAL-session-key"
+    },
+
     // What the reply to the game's preAuth request holds (R-017). Every value is a
     // made-up local placeholder: never put a real PSN or EA credential here. None is
     // known to be what EA sends.

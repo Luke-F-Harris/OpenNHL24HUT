@@ -43,6 +43,14 @@ public sealed record PreAuthConfig(string ClientId, IReadOnlyDictionary<string, 
     }
 }
 
+/// <summary>The one local user a login is answered with (R-022). All are local placeholders.</summary>
+public sealed record LoginConfig(
+    int BlazeId, int PersonaId, int AccountId, string DisplayName, string SessionKey)
+{
+    public static LoginConfig Default { get; } =
+        new(2000000001, 2000000002, 2000000003, "HUTPlayer", "HUTLOCAL-session-key");
+}
+
 /// <summary>How the Blaze listener behaves. An error code of 0 means no error.</summary>
 /// <param name="MaxPacketBytes">The largest packet accepted, header included.</param>
 /// <param name="HandlerErrorCode">Sent when a handler fails; never 0.</param>
@@ -55,7 +63,8 @@ public sealed record BlazeConfig(
     int HandlerErrorCode,
     int DefaultReplyErrorCode,
     IReadOnlyDictionary<int, int> ComponentReplyErrorCodes,
-    PreAuthConfig PreAuth)
+    PreAuthConfig PreAuth,
+    LoginConfig Login)
 {
     public int DefaultReplyError(ushort component) =>
         ComponentReplyErrorCodes.TryGetValue(component, out var code) ? code : DefaultReplyErrorCode;
@@ -245,7 +254,7 @@ public sealed record HutConfig(
         }
 
         var defaultError = Number(blaze, "default_reply_error_code", 1, "blaze.default_reply_error_code");
-        return new BlazeConfig(max, handlerError, defaultError, codes, ParsePreAuth(blaze));
+        return new BlazeConfig(max, handlerError, defaultError, codes, ParsePreAuth(blaze), ParseLogin(blaze));
     }
 
     private static PreAuthConfig ParsePreAuth(JsonElement? blaze)
@@ -275,6 +284,34 @@ public sealed record HutConfig(
         }
 
         return new PreAuthConfig(clientId, config);
+    }
+
+    private static LoginConfig ParseLogin(JsonElement? blaze)
+    {
+        var section = blaze is { } b ? Section(b, "login", "blaze.login") : null;
+        var fallback = LoginConfig.Default;
+        int Id(string key, int value)
+        {
+            var id = Number(section, key, value, $"blaze.login.{key}");
+            return id > 0 ? id : throw new ConfigException($"blaze.login.{key} must be above 0.");
+        }
+
+        string Name(string key, string value, int longest)
+        {
+            var text = Text(section, key, value, $"blaze.login.{key}");
+            return text.Length > 0 && text.Length <= longest
+                ? text
+                : throw new ConfigException($"blaze.login.{key} must hold 1 to {longest} characters.");
+        }
+
+        // The name's limit is the game's field, less the end byte. R-022: from 34
+        // characters the game does more with the session key, which was not studied.
+        return new LoginConfig(
+            Id("blaze_id", fallback.BlazeId),
+            Id("persona_id", fallback.PersonaId),
+            Id("account_id", fallback.AccountId),
+            Name("display_name", fallback.DisplayName, 256),
+            Name("session_key", fallback.SessionKey, 33));
     }
 
     private static int Number(JsonElement? section, string key, int fallback, string label) =>

@@ -41,8 +41,10 @@ try
         Path.GetDirectoryName(Path.GetFullPath(configPath))!, ClientConfig.FileName);
     var clientConfig = ClientConfig.Load(clientConfigPath);
     // A request without a handler gets the configured default reply.
-    var dispatcher = new Dispatcher(
-        config.Blaze, UtilHandlers.Create(config.Blaze, TimeProvider.System, clientConfig));
+    var handlers = UtilHandlers.Create(config.Blaze, TimeProvider.System, clientConfig)
+        .Concat(LoginHandlers.Create(config.Blaze))
+        .ToDictionary();
+    var dispatcher = new Dispatcher(config.Blaze, handlers);
     log = ProtocolLog.Create(config.LocalRoot);
     Console.WriteLine($"Hut.Server {ProductInfo.Version}; protocol log {log.FilePath}");
     Console.WriteLine(clientConfig.Sections.Count == 0

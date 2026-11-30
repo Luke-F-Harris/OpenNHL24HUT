@@ -8,7 +8,19 @@ public sealed record BlazeRequest(Frame Frame, TdfStruct Body);
 
 /// <summary>A handler's answer: a body, or an error when the code is not 0.</summary>
 /// <param name="Note">Added to the protocol log's text for the reply.</param>
-public sealed record BlazeReply(TdfStruct? Body = null, int ErrorCode = 0, string? Note = null);
+/// <param name="Notifications">Sent after the reply, in this order, unless it is an error.</param>
+public sealed record BlazeReply(
+    TdfStruct? Body = null,
+    int ErrorCode = 0,
+    string? Note = null,
+    IReadOnlyList<BlazeNotification>? Notifications = null);
+
+/// <summary>A message the server sends without being asked for it.</summary>
+/// <param name="Name">The binary's name for it, for the protocol log.</param>
+public sealed record BlazeNotification(ushort Component, ushort Number, string Name, TdfStruct Body);
+
+/// <summary>A notification as a packet, with the protocol log's text for it.</summary>
+public sealed record SentNotification(Frame Frame, string Note);
 
 public delegate BlazeReply BlazeHandler(BlazeRequest request);
 
@@ -17,7 +29,13 @@ public delegate BlazeReply BlazeHandler(BlazeRequest request);
 /// <param name="Note">The protocol log's text for the packet, with its decoded values.</param>
 /// <param name="Reply">The packet to send back, or null for none.</param>
 /// <param name="ReplyNote">The protocol log's text for the reply.</param>
-public sealed record Dispatched(bool Handled, string Note, Frame? Reply = null, string? ReplyNote = null);
+/// <param name="Notifications">The packets to send after the reply, or null for none.</param>
+public sealed record Dispatched(
+    bool Handled,
+    string Note,
+    Frame? Reply = null,
+    string? ReplyNote = null,
+    IReadOnlyList<SentNotification>? Notifications = null);
 
 /// <summary>
 /// Routes a request by component and command to its handler (design section 3.4). A
@@ -71,7 +89,12 @@ public sealed class Dispatcher(
         {
             var answer = handler(new BlazeRequest(frame, body));
             var (reply, said) = Reply(frame, answer.Body, answer.ErrorCode);
-            return new Dispatched(true, note, reply, answer.Note is null ? said : $"{answer.Note}: {said}");
+            // Built before anything is sent: one without a byte form fails the whole answer.
+            IReadOnlyList<SentNotification>? after = answer.ErrorCode == 0
+                ? answer.Notifications?.Select(n => Notify(frame, n)).ToList()
+                : null;
+            return new Dispatched(
+                true, note, reply, answer.Note is null ? said : $"{answer.Note}: {said}", after);
         }
         catch (Exception e)
         {
@@ -94,6 +117,15 @@ public sealed class Dispatcher(
         var bytes = body is null ? [] : TdfEncoder.Encode(body);
         return (Answer(request, FrameKind.Reply) with { Body = bytes }, note);
     }
+
+    // R-022: the notification's number stands where a command does. Message number 0 and
+    // the request's user index are inferred.
+    private static SentNotification Notify(Frame request, BlazeNotification notification) => new(
+        new Frame(notification.Component, notification.Number, 0, FrameKind.Notification, request.UserIndex)
+        {
+            Body = TdfEncoder.Encode(notification.Body),
+        },
+        $"notification {notification.Name}\nbody:\n{TdfPrinter.Print(notification.Body)}");
 
     private static Frame Answer(Frame request, FrameKind kind) =>
         new(request.Component, request.Command, request.MessageNumber, kind, request.UserIndex);

@@ -660,7 +660,7 @@
       "MANUAL: the owner runs the game signed in; the protocol log shows that the game accepts the login and sends further requests after it. After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0.",
       "ci.ps1 exits 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-063",

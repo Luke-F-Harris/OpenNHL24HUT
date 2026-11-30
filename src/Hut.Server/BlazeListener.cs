@@ -54,6 +54,12 @@ public static class BlazeListener
                         await stream.WriteAsync(reply.ToBytes(), stop);
                         Log(MessageDirection.Out, reply, true, result.ReplyNote);
                     }
+
+                    foreach (var notification in result.Notifications ?? [])
+                    {
+                        await stream.WriteAsync(notification.Frame.ToBytes(), stop);
+                        Log(MessageDirection.Out, notification.Frame, true, notification.Note);
+                    }
                 }
 
                 if (status == FrameStatus.Invalid)

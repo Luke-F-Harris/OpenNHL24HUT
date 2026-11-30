@@ -485,3 +485,29 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
   after a successful login is unknown. The web sign-in replies of T-069 were not asked
   for in this run either; removing them is still the owner's decision.
 - Next: T-058 (the owner said to go on).
+
+## 2026-11-30  T-058  Answer login, `postAuth` and the notifications
+- Changed: new `src\Hut.Server\LoginHandlers.cs`; `Dispatcher.cs` and `BlazeListener.cs`
+  (notifications after a reply); `Program.cs`; `HutConfig.cs` and `config\hut.jsonc`
+  (`blaze.login`, placeholders); new `LoginTests.cs`; `docs\protocol.md`; new
+  `docs\research\R-022-blaze-login.md`; `feature_list.json` (passes).
+- Verified: (1) the tests did not compile before the code existed; then
+  `dotnet test Hut.sln --filter Login`: 15 passed. (2) `docs\protocol.md` records each
+  reply field and notification with its evidence; local placeholders or the request's
+  own values. (3) MANUAL, by an agent run, protocol log session
+  `20261130-172205Z-a520d1`, emulator log `20261130-172208-327Z.log`: login answered,
+  `postAuth` about 30 ms later, then further requests; `net-report.ps1` (strict) and
+  `snapshot-game.ps1 -Compare` exit 0. (4) `scripts\init.ps1` (runs `ci.ps1`) exit 0.
+- Result: passes=true
+- Blockers: for T-060, answer tasks that are not yet written.
+- Dead ends: none.
+- Notes: after the title screen the game now stays on "CONNECTING" (over three minutes,
+  circle and cross change nothing, no crash), where it used to show an error and return
+  to the main menu. What it waits for is unknown; the requests it sends are listed in
+  `docs\protocol.md`. Proposed, not added: R-022 "Proposed follow-up". More than the
+  usual task size (about 250 lines without tests and documents), not split. Correction
+  to the "WIP T-069" entry: it says T-058's description expects an authorization code;
+  the `feature_list.json` entry does not. The expectation of a code is in R-018.
+  The web sign-in replies of T-069 are still unused and still there.
+- Next: by the priority rule T-067 (T-060 waits for the answer tasks, T-040 for T-060).
+  The owner decides whether to add follow-up tasks first.
