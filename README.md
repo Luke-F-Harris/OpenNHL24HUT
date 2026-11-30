@@ -22,3 +22,4 @@ checks the tools and runs every automated check.
 | `docs/design.md`, `docs/decisions/` | How, and why |
 | `docs/tasks.md`, `feature_list.json` | The plan and what passes today |
 | `progress.md` | Session log |
+| `docs/archive/` | Older log entries and the M1 and M2 plan details |

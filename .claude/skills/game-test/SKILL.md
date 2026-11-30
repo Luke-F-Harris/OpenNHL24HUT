@@ -64,4 +64,4 @@ server behavior from it. Report the Close result, including any FAILED or WARN l
 
 Before the server answered the game's first request (T-044), opening Hockey Ultimate
 Team showed "NETWORK CONNECTION ISSUE". What appears since has not been recorded yet
-(T-045). Check `progress.md` for newer behavior.
+(T-045). Check `progress.md` (older entries: `docs/archive/progress.md`) for newer behavior.
