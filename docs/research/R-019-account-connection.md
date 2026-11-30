@@ -195,13 +195,14 @@ Unknown:
 
 ## Follow-up: the running game (T-064, 2026-11-30)
 
-Runs by the agent with the `game-test` skill: title screen, X, wait.
+Runs by the agent with the `game-test` skill, and one by the owner: title screen, X, wait.
 
 | Authority in `certificatelist` | Result on the account connection | Protocol log session |
 |---|---|---|
 | Binary (DER) form in Base64, 759 or 760 bytes | refused: "CA fetch request failed", as without it | `20261130-142913Z-20e901` |
 | Text (PEM) form in Base64 (the file `ca.cer` replaced for one run, then restored) | handshake complete, TLS 1.3, `h2`; the request arrives | `20261130-143323Z-3c7595` |
 | PEM form, sent by the server's own code | the same | `20261130-143906Z-7a4b45` |
+| The same, run by the owner (T-064 manual step) | the same | `20261130-144836Z-aa5608` |
 
 **Correction.** Section 3 and the first conclusion say DER or PEM. Only PEM worked.
 The likely reason, read in the code: the XML blob decoder sets one size field of the

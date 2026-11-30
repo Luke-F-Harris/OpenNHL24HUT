@@ -306,3 +306,22 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
   `-Force`; not changed. A failed handshake appears at each server start for `account`
   and `redirector`: it is the start script's connection check.
 - Next: the owner's report, then close T-064. Then T-065.
+
+## 2026-11-30  T-064  The game completes a TLS handshake with this PC for the account name
+- Changed: R-019 and `docs\protocol.md` (the owner's run); `feature_list.json` (passes).
+  Code and settings as in the entry above.
+- Verified: (1) `dotnet test Hut.sln --filter Redirector`: 4 and 30 passed. (2) MANUAL:
+  the owner ran the game and reported "Done. Saw the usual". Protocol log session
+  `20261130-144836Z-aa5608`: redirector reply "with our authority", account connection
+  "TLS handshake complete (Tls13, h2)", then the account request. `net-report.ps1`
+  (strict, without `-AllowDenied`) exit 0 on that log (`20261130-144840-858Z.log`) and
+  on the three agent runs' logs; `snapshot-game.ps1 -Compare` exit 0. (3)
+  `docs\protocol.md` updated; no certificate or key committed (`check-repo.ps1` in
+  `ci.ps1`); `scripts\init.ps1` was run before the commit.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none further.
+- Notes: server stopped, firewall rules kept. `run-game.ps1` runs the network report
+  with `-AllowDenied`, so a step asking for the strict report needs it run separately.
+  `scripts\play.ps1` (the desktop shortcut) still starts the game offline.
+- Next: T-065.

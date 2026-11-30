@@ -178,7 +178,8 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Our answer: none yet. Since T-064 the name points at this PC, where the `account`
   listener completes the handshake and records what arrives.
 - Evidence: R-018; R-019 and its "Follow-up"; binary `0x7960390`, `0x78f3110`,
-  `0x79f28e0`, `0x7876ca0`; protocol log session `20261130-143906Z-7a4b45`.
+  `0x79f28e0`, `0x7876ca0`; protocol log sessions `20261130-143906Z-7a4b45` and
+  `20261130-144836Z-aa5608`.
 - Last updated: 2026-11-30 (T-064)
 
 ## 3. Redirector

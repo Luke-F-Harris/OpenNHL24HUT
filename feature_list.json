@@ -684,7 +684,7 @@
       "MANUAL: the owner runs the game signed in; the protocol log shows a completed TLS handshake on the account listener. After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0.",
       "docs/protocol.md is updated; no certificate or key is committed; ci.ps1 exits 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-065",
