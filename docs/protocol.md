@@ -188,23 +188,73 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Last updated: 2026-11-30 (T-066)
 
 ### TokenService::GrantTokenByAuthorizationCode (gRPC)
-- Status: confirmed (the request, as the SDK logs it); field numbers, types and the
-  reply are unknown.
-- Direction: game to server
+- Status: confirmed (the request, as received and as read in the code; the reply's
+  layout, read in the code). No reply has been sent to the game yet.
+- Direction: game to server, and the reply
 - Transport: the same connection as `GetAuthForPs4Client`, the next stream.
 - Identifiers: path
-  `/eadp.nexus.connect.grpc.v1.TokenService/GrantTokenByAuthorizationCode`; message
-  `GrantTokenByAuthorizationCodeRequest`; the binary also names `GrantTokenResponse`
-- Layout (names as logged, text values in wrappers): `clientId` and `clientSecret` (our
-  `preAuth` values), `code` (our reply's), `tokenFormat` (`JWS`), `releaseType`
-  (`unknown`), and the redirect URL.
+  `/eadp.nexus.connect.grpc.v1.TokenService/GrantTokenByAuthorizationCode`; messages
+  `GrantTokenByAuthorizationCodeRequest` and `GrantTokenResponse` of that package
+- Layout (protobuf; every field is a wrapper, `StringValue` or `Int64Value`, both with
+  field 1). Numbers, names and types confirmed (code).
+
+| Request field | Name | Type | Seen |
+|---|---|---|---|
+| 1 | `clientId` | StringValue | our `preAuth` value |
+| 2 | `clientSecret` | StringValue | our `preAuth` value |
+| 3 | `code` | StringValue | our reply's |
+| 4 | `tokenFormat` | StringValue | `JWS` |
+| 13 | `releaseType` | StringValue | `unknown` |
+| 101 | `codeVerifier` | StringValue | |
+| 102 | `expireIn` | Int64Value | |
+| 103 | `redirectUri` | StringValue | our redirect URL |
+| 104 | `salt` | StringValue | |
+
+| Reply field | Name | Type |
+|---|---|---|
+| 1 | `accessToken` | StringValue (must be non-empty) |
+| 2 | `tokenType` | StringValue |
+| 3 | `expireIn` | Int64Value |
+| 4 | `refreshToken` | StringValue |
+| 5 | `refreshTokenExpireIn` | Int64Value |
+| 6 | `idToken` | StringValue |
+
+- The token (confirmed, code): read as a JWT, needing two dots, a header with non-empty
+  `alg` and `kid`, a complete JSON payload and a non-empty third part, each Base64 in the
+  web-address alphabet. Payload names read: `iss`, `iat`, `exp`, `nexus`. A readable
+  token needs no further account request; otherwise the job sends `GetTokenInfo`.
+- Signature (confirmed, code): not checked on a new token. Checked (`RS256`, keys from
+  EA's key service) on a stored or kept token after a failed sign-in, token or renewal
+  request.
 - Behavior: sent 65 ms after our account reply. With status 12 the SDK's login job fails
   while getting the access token (`ID20LoginJob`, state 4), the game shows "NETWORK
   CONNECTION ISSUE" and sends no Blaze login; OK gives the main menu.
 - Our answer: status 12 (not implemented).
-- Evidence: R-019 "Follow-up"; session `20261130-151126Z-9dd670`, emulator log
+- Evidence: R-019 "Follow-up"; R-021; binary `0x797fa70`, `0x7988170`, `0x79c6a60`,
+  `0x157bbb0`, `0x79e1bc0`; session `20261130-151126Z-9dd670`, emulator log
   `20261130-151129-532Z.log`.
-- Last updated: 2026-11-30 (T-066)
+- Last updated: 2026-11-30 (T-068)
+
+### Console login: `IdentityParams` and `connect/auth`
+- Status: inferred (read in the code; neither request has been seen)
+- Direction: game to server, and the replies
+- Transport: Blaze `fetchClientConfig`, then a web request of the Blaze library's own
+  client (likely).
+- Identifiers: configuration section `IdentityParams`; address `<nucleusConnect>` (a
+  `preAuth` configuration value, likely) followed by `/connect/auth?response_type=code`
+- Layout:
+
+| Part | Content | Status |
+|---|---|---|
+| Query | the parameter list's pairs (likely the `IdentityParams` pairs), then `client_id`, `release_type`, `ps4_env` | names confirmed (code) |
+| Request headers | `ps4_accountId`, `ps4_ticket` | confirmed (code) |
+| Reply | status 302 or 300, header `Location`: the parameter `redirect_uri`, then `?code=...` | likely |
+
+- Behavior: with a code the game goes on to its login (likely Authentication `login`).
+  Whether this starts only after the account login succeeds is unknown.
+- Our answer: none; `IdentityParams` gets an empty list and `nucleusConnect` is not sent.
+- Evidence: R-021 section 6; binary `0x77c5ac0`, `0x77c5eb0`.
+- Last updated: 2026-11-30 (T-068)
 
 ## 3. Redirector
 

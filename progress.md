@@ -378,3 +378,21 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Notes: the owner's push includes the "WIP T-066" commit.
 - Next: by the priority rule T-067, the lowest unblocked number; T-068 unblocks the
   login path, if the owner names it.
+
+## 2026-11-30  T-068  The token request, its reply and the account calls after it
+- Changed: new `docs\research\R-021-account-token.md`; `docs\protocol.md` section 2 (the
+  token entry rewritten; new entry for the console login); `feature_list.json` (passes).
+- Verified: (1) R-021 has question, method, evidence, conclusion. (2) It lists the
+  request and reply fields, what is read from the reply and token, the signature check
+  and the calls after it, with addresses, confidence and unknowns. (3) `docs\protocol.md`
+  updated; `check-repo.ps1` exit 0. `scripts\init.ps1` passed at the start and again
+  before the commit. Static reading only; the game was not run.
+- Result: passes=true
+- Blockers: for T-069 the owner's go-ahead. The handoff asks to be told before anything
+  is built if the game checks a token signature: it does, on a stored or kept token after
+  a failure, not on a new one (R-021 section 4). R-021 "Consequences" holds the proposal,
+  including an HTTP/1.1 request on the account listener and two Blaze reply settings, and
+  a proposed design 3.3 edit.
+- Dead ends: none.
+- Notes: the order of the account login and the console login code was not established.
+- Next: T-069, once the owner agrees.

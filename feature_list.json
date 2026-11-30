@@ -731,7 +731,7 @@
       "The finding lists, with binary addresses and a confidence for each: the fields of the token request and reply with their numbers and types; what the game reads from the reply and from the token, including any signature check; the calls made after it up to the Blaze login, with their fields and what their replies must hold. What was not established is listed as unknown.",
       "docs/protocol.md is updated; check-repo.ps1 exits 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-069",
