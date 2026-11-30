@@ -295,9 +295,10 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 | 11 | time value, only as a list or map element type | number |
 
 - Behavior: unknown or ill-typed fields are skipped; missing fields are passed over.
-- Our answer: none yet (T-049). `Hut.Blaze` reads these forms since T-048; it refuses
-  variable and generic values, and reads an element of type 3 as a message.
-- Evidence: `TdfDecodeTests`; R-012 sections 2 to 4; binary `0x7724290`, `0x7727030`, `0x7732b60`.
+- Our answer: none yet (T-050). `Hut.Blaze` reads these forms since T-048 and writes
+  them since T-049; it refuses variable and generic values, and reads an element of
+  type 3 as a message.
+- Evidence: `TdfDecodeTests`; `TdfEncodeTests`; R-012 sections 2 to 4; binary `0x7724290`, `0x7727030`, `0x7732b60`.
 - Last updated: 2026-11-29 (T-043)
 ### Message type descriptions
 - Status: confirmed (R-007). The binary gives each message's fields (four-character tag,

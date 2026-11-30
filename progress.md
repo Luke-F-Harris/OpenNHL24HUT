@@ -1356,3 +1356,20 @@ Entry template:
   order. Larger than the usual task size (about 260 lines of code and tests as long);
   not split, as the owner asked for the task as listed.
 - Next: T-049.
+
+## 2026-11-29  T-049  Hut.Blaze: the TDF encoder
+- Changed: `src\Hut.Blaze\TdfEncoder.cs`; `tests\Hut.Blaze.Tests\TdfEncodeTests.cs`;
+  `docs/protocol.md` section 5; `feature_list.json` (passes).
+- Verified: the tests did not compile before the code existed; then
+  `dotnet test Hut.sln --filter TdfEncode`: 31 passed (hand-made bytes for each confirmed
+  kind, tag order, unwritable values, and 2,000 random trees that decode back to the same
+  tree). `dotnet format` clean. `scripts\init.ps1` (which runs `ci.ps1`): "init: OK"
+  before the commit.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: empty lists and maps are written, not left out. The encoder refuses variable and
+  generic values (as the decoder does), and a time as a field (it is written as an
+  integer there). The codec has been tested against hand-made bytes only; the game has
+  not yet sent or received a message body. Larger than the usual task size.
+- Next: T-050.

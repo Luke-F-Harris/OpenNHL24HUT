@@ -548,7 +548,7 @@
       "dotnet test --filter TdfEncode passes: every confirmed value kind encodes to the hand-made bytes; random trees encode and decode back to the same tree; fields are written in the order R-012 requires.",
       "ci.ps1 exits 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-050",
