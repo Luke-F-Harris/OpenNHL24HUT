@@ -35,10 +35,18 @@ try
     }
 
     var redirector = Redirector.FromConfig(config);
+    // The client settings file stands beside the config file.
+    var clientConfigPath = Path.Combine(
+        Path.GetDirectoryName(Path.GetFullPath(configPath))!, ClientConfig.FileName);
+    var clientConfig = ClientConfig.Load(clientConfigPath);
     // A request without a handler gets the configured default reply.
-    var dispatcher = new Dispatcher(config.Blaze, UtilHandlers.Create(config.Blaze, TimeProvider.System));
+    var dispatcher = new Dispatcher(
+        config.Blaze, UtilHandlers.Create(config.Blaze, TimeProvider.System, clientConfig));
     log = ProtocolLog.Create(config.LocalRoot);
     Console.WriteLine($"Hut.Server {ProductInfo.Version}; protocol log {log.FilePath}");
+    Console.WriteLine(clientConfig.Sections.Count == 0
+        ? $"Client settings: no sections ({clientConfigPath})"
+        : $"Client settings: {string.Join(", ", clientConfig.Sections.Keys)} ({clientConfigPath})");
     if (config.Listeners.Any(l => l.Tls))
     {
         certificate = TlsCertificate.Load(Path.Combine(config.LocalRoot, "certs", "server.pfx"));

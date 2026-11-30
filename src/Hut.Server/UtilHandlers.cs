@@ -10,12 +10,14 @@ namespace Hut.Server;
 public static class UtilHandlers
 {
     public const ushort Component = 9;
+    public const ushort FetchClientConfig = 1;
     public const ushort Ping = 2;
     public const ushort PreAuth = 7;
 
     public static Dictionary<(ushort Component, ushort Command), BlazeHandler> Create(
-        BlazeConfig config, TimeProvider clock) => new()
+        BlazeConfig config, TimeProvider clock, ClientConfig? clientConfig = null) => new()
         {
+            [(Component, FetchClientConfig)] = request => Section(clientConfig ?? ClientConfig.Empty, request),
             // serverTime; that its unit is seconds since 1970 is inferred from the name.
             [(Component, Ping)] = _ => new BlazeReply(new TdfStruct(
                 [new TdfField("STIM", new TdfInteger((uint)clock.GetUtcNow().ToUnixTimeSeconds()))])),
@@ -25,6 +27,20 @@ public static class UtilHandlers
                 new TdfField("CONF", ConfigSection(config.PreAuth.Config)),
             ])),
         };
+
+    // The request names the section in CFID (R-014). One the file lacks, or a request
+    // without a name, gets an empty list.
+    private static BlazeReply Section(ClientConfig file, BlazeRequest request)
+    {
+        var name = request.Body.Fields.FirstOrDefault(f => f.Tag == "CFID")?.Value is TdfText text
+            ? text.Value
+            : "";
+        return file.Sections.TryGetValue(name, out var pairs)
+            ? new BlazeReply(ConfigSection(pairs))
+            : new BlazeReply(
+                ConfigSection(new Dictionary<string, string>()),
+                Note: $"the client settings file has no section '{name}': an empty list");
+    }
 
     /// <summary>
     /// A FetchConfigResponse: one map of names to values. The game halves the map to find

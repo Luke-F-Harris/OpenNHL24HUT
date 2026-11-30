@@ -621,7 +621,7 @@
       "Every key in the file has a comment citing its evidence; every value is a local placeholder; docs/protocol.md is updated.",
       "ci.ps1 exits 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-056",

@@ -7,7 +7,8 @@ namespace Hut.Server;
 public sealed record BlazeRequest(Frame Frame, TdfStruct Body);
 
 /// <summary>A handler's answer: a body, or an error when the code is not 0.</summary>
-public sealed record BlazeReply(TdfStruct? Body = null, int ErrorCode = 0);
+/// <param name="Note">Added to the protocol log's text for the reply.</param>
+public sealed record BlazeReply(TdfStruct? Body = null, int ErrorCode = 0, string? Note = null);
 
 public delegate BlazeReply BlazeHandler(BlazeRequest request);
 
@@ -70,7 +71,7 @@ public sealed class Dispatcher(
         {
             var answer = handler(new BlazeRequest(frame, body));
             var (reply, said) = Reply(frame, answer.Body, answer.ErrorCode);
-            return new Dispatched(true, note, reply, said);
+            return new Dispatched(true, note, reply, answer.Note is null ? said : $"{answer.Note}: {said}");
         }
         catch (Exception e)
         {

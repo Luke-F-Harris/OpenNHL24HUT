@@ -414,13 +414,18 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `CTS_XMSHD_ENVIRONMENT`, `CTS_XMSHD_APIKEY`, `CTS_XMSHD_BASE_URL` (reading them:
   confirmed; that they come from this section: likely). Empty text without them. Values
   unknown.
-- Our answer: the default reply. With empty success no further request follows; leaving
+- Our answer: since T-055, the asked section of `config\client-config.jsonc` in
+  `CONF`, name and value texts in name order with letter case ignored; a section the
+  file lacks gets an empty list. The file holds `NHL_CTS_CONNECTION` with the five
+  `CTS_` names above, each with empty text: our own placeholder, the same as absent to
+  the code that reads them (R-017), not yet seen by the game.
+- Before T-055: the default reply. With empty success no further request follows; leaving
   the title screen shows "NETWORK CONNECTION ISSUE" and OK crashes the game at binary
   address `0x3BA988F`, in the code that builds the main menu (confirmed, two runs). The
   code reads a missing list of featured tiles (confirmed from the crash dumps), which the
   game builds from keys of the `preAuth` configuration, not from this reply (R-017).
-- Evidence: R-014; R-017 section 5.
-- Last updated: 2026-11-29 (T-053)
+- Evidence: R-014; R-017 sections 4 and 5; `ClientConfigHandlerTests`.
+- Last updated: 2026-11-29 (T-055)
 
 ### Keep-alive
 - Status: confirmed (seen on a connection).

@@ -1,0 +1,25 @@
+// The settings the game asks the server for with fetchClientConfig, by section name.
+// Comments and trailing commas are allowed. A section that is not here is answered
+// with an empty list. The server reads this file when it starts; a damaged file stops
+// it. Every value is a made-up local placeholder: never put a real PSN or EA
+// credential, or an address off this PC, here.
+{
+  "sections": {
+    // Asked for right after preAuth (R-014). The game's code reads these five names
+    // (R-017 section 4); that it reads them from this section is likely. Valid values
+    // are unknown. Empty text is what the code uses when a name is absent, and gives
+    // it no address to contact.
+    "NHL_CTS_CONNECTION": {
+      // R-017 section 4: read by the code at 0x518cbe0 of the game binary.
+      "CTS_AUTH_SERVER": "",
+      // R-017 section 4: read by the code at 0x518cd90.
+      "CTS_SKU": "",
+      // R-017 section 4: this and the next two are read from 0x518cf40 on.
+      "CTS_XMSHD_ENVIRONMENT": "",
+      // R-017 section 4. Stays empty: no real key belongs here.
+      "CTS_XMSHD_APIKEY": "",
+      // R-017 section 4. Stays empty: no address to contact.
+      "CTS_XMSHD_BASE_URL": ""
+    }
+  }
+}

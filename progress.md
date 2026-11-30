@@ -1499,3 +1499,25 @@ Entry template:
   what the game does with a good `preAuth` and an error to the next request is not
   known yet, so the owner's game may behave differently from now until T-056.
 - Next: T-055.
+
+## 2026-11-29  T-055  The server answers fetchClientConfig from a settings file
+- Changed: new `config\client-config.jsonc` and `src\Hut.Core\Config\ClientConfig.cs`
+  (loader); `UtilHandlers.cs` (handler), `Program.cs` (loads the file beside the config
+  file and prints its sections), `Dispatcher.cs` (a handler can add a note to the
+  reply's log record); tests in `Hut.Core.Tests` and `Hut.Server.Tests`;
+  `docs\protocol.md` section 6; `feature_list.json` (passes).
+- Verified: the tests did not compile before the code existed; then
+  `dotnet test Hut.sln --filter ClientConfig`: 12 passed in `Hut.Core.Tests`, 4 in
+  `Hut.Server.Tests` (the file's section is returned with its keys and values; a missing
+  section gets an empty list and the log record says so; a damaged file makes the
+  server process exit 1 with a message that names it). Every key in the file has a
+  comment citing R-017; every value is empty text; `docs\protocol.md` updated.
+  `scripts\init.ps1` (which runs `ci.ps1`): "ci: OK", "init: OK".
+- Result: passes=true
+- Blockers: none.
+- Dead ends: the first push of T-054 failed: new T-055 test files were added to the
+  working tree while the pre-push checks were building it. They were set aside with
+  `git stash -u` and the push repeated, successfully. Don't edit sources during a push.
+- Notes: a settings file that does not exist is treated as having no sections (the
+  server prints that at start). Not tried with the game (T-056).
+- Next: T-056.
