@@ -251,3 +251,22 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Notes: the M2 rules for spikes that read the binary went to the archive with section
   4; the pointer in `docs\tasks.md` says they still apply.
 - Next: T-063.
+
+## 2026-11-30  T-063  The certificate list, the account messages and the connection
+- Changed: new `docs\research\R-019-account-connection.md`; `docs\protocol.md` sections
+  2 to 4; `feature_list.json` (passes). No code. Untracked scripts and listings under
+  `.local\research\t063\`.
+- Verified: (1) R-019 exists with question, method, evidence, conclusion. (2) It lists,
+  with binary addresses and a confidence each, the XML form of `certificateList` and
+  whether its authorities serve the account connection, the 17 request and 7 reply
+  fields with numbers and types, and the protocol and TLS settings, with unknowns
+  listed. (3) `docs\protocol.md` updated; `check-repo.ps1` exit 0. `scripts\init.ps1`
+  was run before the commit. Static reading only; the game was not run.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: searching the game for a stored protobuf description: it has none, so the
+  layouts come from each message's serialize, parse and print functions.
+- Notes: nothing here has been seen on a connection (T-064 to T-066). The XML form
+  holds for one authority; more than one is unknown. Still open for the owner:
+  `docs\design.md` 3.3 and the task to list online settings.
+- Next: T-064. Its second verification step is MANUAL.

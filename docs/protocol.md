@@ -122,22 +122,59 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Last updated: 2026-11-29 (T-056)
 
 ### AuthService::GetAuthForPs4Client (gRPC)
-- Status: confirmed (the request, as the SDK logs it); the reply is unknown.
-- Direction: game to server
-- Transport: gRPC; the lookup is made by the game itself, so the connection likely uses
-  its own encryption (not `sceHttp`). Never seen on a connection.
+- Status: confirmed (the request, as the SDK logs it; both layouts, read in the code).
+  No reply has been sent and the request has never reached a server.
+- Direction: game to server, and the reply
+- Transport: gRPC over the game's own HTTP/2 client (`ProtoHttp2`) on its own TLS code
+  (ProtoSSL), not `sceHttp`. It offers ALPN `h2` only (confirmed, code). TLS 1.2 or 1.3
+  and 17 cipher suites by default (likely). No client certificate unless configured
+  (likely).
 - Identifiers: `https://accounts.grpc.ea.com`, path
-  `/eadp.nexus.connect.grpc.v1.AuthService/GetAuthForPs4Client`
-- Layout (names as logged): `clientId`, `swapXo`, `locale`, `nativeUi`, `ps4Environment`,
-  `ps4Ticket` (the authorization code), `redirectUri`, `releaseType`, `responseType`
-  (`code`). Protobuf field numbers and types are unknown.
+  `/eadp.nexus.connect.grpc.v1.AuthService/GetAuthForPs4Client`; messages
+  `GetAuthForPs4ClientRequest` and `GetAuthResponse` of that package
+- Layout (protobuf; every field is a nested message, absent when not set). Text values
+  are a wrapper `StringValue` (field 1, the text); true or false values `BoolValue`
+  (field 1, `1` when true). Numbers and types confirmed (code).
+
+| Request field | Name | Type |
+|---|---|---|
+| 1 | `clientId` | StringValue |
+| 2 | `scope` | StringValue |
+| 3 | `responseType` (`code`) | StringValue |
+| 4 | `redirectUri` | StringValue |
+| 5 | `display` | StringValue |
+| 9 | `ps4Ticket` (the authorization code) | StringValue |
+| 10 | `ps4Environment` | StringValue |
+| 1041 | `codeChallenge` | StringValue |
+| 1042 | `codeChallengeMethod` | StringValue |
+| 1061 | `authenticationSource` | StringValue |
+| 1081 | `prompt` | StringValue |
+| 2011 | `registrationSource` | StringValue |
+| 2092 | `swapXo` | BoolValue |
+| 2392 | `locale` | StringValue |
+| 2393 | `theme` | StringValue |
+| 2531 | `nativeUi` | BoolValue |
+| 3043 | `releaseType` | StringValue |
+
+| Reply field | Name | Type |
+|---|---|---|
+| 1 | `code` | StringValue |
+| 2 | `accessToken` | `AccessToken`: 1 `tokenValue`, 2 `tokenType` (StringValue), 3 `expireIn` (Int64Value, its inside likely field 1) |
+| 3 | `idToken` | StringValue |
+| 4 | `longLiveToken` | StringValue |
+| 5 | `state` | StringValue |
+| 6 | `callback` | StringValue |
+| 7 | `redirectUri` | StringValue |
+
 - Behavior: sent after the title screen and again on selecting Hockey Ultimate Team. It
   fails at the name lookup; the game shows "NETWORK CONNECTION ISSUE" and sends no login.
   With the name pointed at this PC (one experiment), the game connects to port 443 and
-  fails on our certificate ("CA fetch request failed", -25).
+  fails on our certificate ("CA fetch request failed", -25). A successful call with a
+  non-empty `code` is taken as success (confirmed, code); otherwise a non-empty
+  `redirectUri` is read as a web address holding the answer.
 - Our answer: none. The name is listed as unreachable.
-- Evidence: R-018.
-- Last updated: 2026-11-29 (T-056)
+- Evidence: R-018; R-019; binary `0x7960390`, `0x78f3110`, `0x79f28e0`, `0x7876ca0`.
+- Last updated: 2026-11-30 (T-063)
 
 ## 3. Redirector
 
@@ -228,7 +265,7 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 | `ip` | number, used when `hostname` is empty; 127.0.0.1 is 2130706433 | confirmed |
 | `port` | port to connect to | confirmed |
 | `secure` | `1` or `true`: TLS; `0` or `false`: plain | confirmed |
-| `certificatelist` | authorities the game adds to its trusted list (field confirmed; XML form of the list unknown) | confirmed use |
+| `certificatelist` | authorities the game adds to its trusted list: one child element (any name) per authority, its text the certificate (DER or PEM) in Base64 with no spaces or line breaks; more than one child unknown | confirmed (code) |
 | `trialservicename` | copied if not empty | confirmed |
 | other fields | not used on this path | unknown elsewhere |
 
@@ -240,9 +277,9 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   the game reads it (status 200, all 213 body bytes) and starts a connection to
   127.0.0.1:42127 (confirmed). In the T-045 runs it never read the reply, because the
   emulator answered its early status request with the wrong code (R-013).
-- Evidence: R-011; R-013; `RedirectorTests`; binary `0x77618d0`, `0x7c69800`, `0x775b9d0`,
-  `0x7759d50`.
-- Last updated: 2026-11-29 (T-061)
+- Evidence: R-011; R-013; R-019; `RedirectorTests`; binary `0x77618d0`, `0x7c69800`,
+  `0x775b9d0`, `0x7759d50`, `0x7c6aa10`.
+- Last updated: 2026-11-30 (T-063)
 
 ## 4. Transport security (ProtoSSL)
 
@@ -251,15 +288,16 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   Confirmed for the account (gRPC) connection: the game's own TLS code does not accept
   our authority, and asks for it at `gosca18.ea.com:44325`, path
   `/redirector/findCACertificates` (a `sceHttp` request; reply format unknown).
+  The trusted list is one for the whole program and the account connection uses the same
+  TLS code, so an authority from `certificateList` likely serves it (R-019).
 - Behavior: not all traffic uses it. DirtySDK's ProtoHttp runs on the console
   `sceHttp`/`sceHttps` functions (confirmed in code), and there the emulator turns
   certificate checking off once the game has loaded its own authorities (confirmed in
   emulator source). This covers the redirector request: a certificate with an unknown
   authority, and an expired one with a wrong name, were accepted (confirmed, R-005).
-  Inferred: an authority given in the redirector reply's `certificateList` (R-011) would
-  serve this connection too.
-- Evidence: `docs/design.md` E8; R-002 sections 2, 4 and 5; R-005; R-018 "Follow-up".
-- Last updated: 2026-11-29 (T-057, not finished)
+- Evidence: `docs/design.md` E8; R-002 sections 2, 4 and 5; R-005; R-018 "Follow-up";
+  R-019.
+- Last updated: 2026-11-30 (T-063)
 
 ### Blaze connection security
 - Status: confirmed (code) that the redirector reply's `secure` flag decides; the checks
