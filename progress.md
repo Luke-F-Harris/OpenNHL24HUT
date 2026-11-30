@@ -270,3 +270,15 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
   holds for one authority; more than one is unknown. Still open for the owner:
   `docs\design.md` 3.3 and the task to list online settings.
 - Next: T-064. Its second verification step is MANUAL.
+
+## 2026-11-30  Plan: design 3.3 amended, T-067 added (owner approved; no task closed)
+- Changed: `docs\design.md` 3.3 (findings of R-018 and R-019); `feature_list.json` (new
+  entry T-067, passes=false); `docs\tasks.md` section 5 and traceability; R-018 (note of
+  approval).
+- Verified: `feature_list.json` parses and the only change is the new entry.
+  `scripts\init.ps1` was run before the commit. Documents only.
+- Result: no passes change.
+- Blockers: none.
+- Dead ends: none.
+- Notes: T-067 is a static spike. By the priority rule T-064 comes first.
+- Next: T-064.

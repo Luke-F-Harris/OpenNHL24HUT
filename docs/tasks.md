@@ -136,6 +136,7 @@ is invented: each comes from the binary or from what the running game accepts.
 | T-057 | build (manual, conditional) | Local stand-in for the EA account step | 002, 003, 111, 143 | T-056, T-063 to T-066 |
 | T-058 | build (manual) | Answer login, `postAuth` and the notifications | 003, 111, 143, 150 | T-056, T-057 |
 | T-060 | build (manual) | **Gate**: the online menu opens and HUT can be selected | 003, 111 | T-052 to T-058 and any answer task added later |
+| T-067 | spike | Which online settings do screens ask for while connected? | 003, 150; U2 | T-056 |
 | T-040 | spike (manual) | Do HUT screens run stably in the emulator? | 003; U5 | T-060 |
 
 ### T-042 Spike: The redirector reply and how the Blaze connection is secured
@@ -321,6 +322,15 @@ T-063 to T-066 added 2026-11-29, owner approved, splitting T-057.
 - Do: only the fields R-019 supports, with local placeholder values.
 - Verify: see `feature_list.json`.
 
+### T-067 Spike: Which online settings do screens ask for while connected?
+Added 2026-11-30, owner approved (R-018 "Proposed follow-up").
+- Output: `docs/research/R-020-online-settings.md`. Time box: 2 sessions.
+- Question: which names does the game ask the online-configuration lookup for (R-017
+  sections 2 and 5), which screen asks for each, and what happens when one is missing?
+- Method: static reading of the 1.60 binary. The game is not changed and no setting is
+  added; changes are proposed.
+- Verified by: see `feature_list.json`.
+
 ### T-040 Spike: Do HUT screens run stably in the emulator?
 - Output: `docs/research/R-016-hut-screens.md`. Time box: 2 sessions.
 - Question: do the HUT screens that can be reached run stably in our build (U5)?
@@ -400,7 +410,7 @@ tasks yet.
 |---|---|---|---|---|
 | 001 Signed-in state | MUST | D2, D4 | T-027, T-028, T-029, T-033 | |
 | 002 Local redirection | MUST | D2, D3 | T-020, T-022, T-026, T-029, T-030, T-031, T-032, T-033, T-042, T-044, T-045, T-046, T-057, T-061 to T-064, T-066 | |
-| 003 Login and session | MUST | D4, D5, D15 | T-029, T-033, T-034, T-040, T-042 to T-050, T-052 to T-058, T-060 to T-063, T-065, T-066 | |
+| 003 Login and session | MUST | D4, D5, D15 | T-029, T-033, T-034, T-040, T-042 to T-050, T-052 to T-058, T-060 to T-063, T-065 to T-067 | |
 | 010 Starter club | MUST | D6, D11 | | M4 |
 | 011 Persistence | MUST | D6, D11 | | M4 |
 | 012 Collection | MUST | D6, D11 | | M4 |
@@ -442,5 +452,5 @@ tasks yet.
 | 141 Start and stop | MUST | D17 | T-008, T-024, T-037 | |
 | 142 Separate emulator build | MUST | D2, D17 | T-010, T-011, T-012, T-013, T-061, T-062 | |
 | 143 Tests without the game | SHOULD | D16 | T-002, T-003, T-047, T-048, T-049, T-054, T-055, T-057, T-058, T-064 to T-066 | |
-| 150 Evidence-based protocol record | MUST | D14 | T-020, T-034, T-042, T-043, T-045, T-052 to T-056, T-058, T-061 to T-063 | protocol.md (Phase 4) |
+| 150 Evidence-based protocol record | MUST | D14 | T-020, T-034, T-042, T-043, T-045, T-052 to T-056, T-058, T-061 to T-063, T-067 | protocol.md (Phase 4) |
 | 151 Session-independent memory | MUST | Phase 4 harness | T-001, T-004 | AGENTS.md, progress.md |

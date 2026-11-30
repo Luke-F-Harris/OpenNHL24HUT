@@ -710,6 +710,18 @@
     "passes": false
   },
   {
+    "id": "T-067",
+    "milestone": "M3",
+    "description": "Spike: from the binary, list the names the game asks the online-configuration lookup for while connected, which screen asks for each, and what happens when one is missing. Finding in docs/research/R-020-online-settings.md.",
+    "req_ids": ["REQ-003", "REQ-150"],
+    "verification_steps": [
+      "docs/research/R-020-online-settings.md exists with question, method, evidence, conclusion.",
+      "The finding lists, with binary addresses and a confidence for each: every name found, the code or screen that asks for it, whether it is sent today, and what happens when it is missing. How the search was done and what it could miss is stated; what was not established is listed as unknown.",
+      "docs/protocol.md is updated; check-repo.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
     "id": "T-060",
     "milestone": "M3",
     "description": "Gate: with the login requests answered, the game reports an online state, reaches its online main menu and lets Hockey Ultimate Team be selected. Recorded in docs/research/R-015-m3-gate.md.",

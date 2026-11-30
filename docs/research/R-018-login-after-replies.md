@@ -205,3 +205,6 @@ is installed on this PC, would be a new dependency; writing our own is the other
 | b | build (manual) | The redirector sends our authority; the account name points at this PC; a run shows the handshake completing |
 | c | build | A minimal gRPC listener on loopback port 443, after the HTTP/2 decision (an ADR) |
 | d | build (manual) | The account reply with a placeholder code; a run shows the game sending its login |
+
+Approved by the owner 2026-11-30: the `docs\design.md` 3.3 change (made) and the
+settings list (added as T-067).

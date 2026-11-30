@@ -4,7 +4,8 @@ Status: Approved by the owner 2026-11-27. Amended with the owner's approval 2026
 after R-002 (E6, E8, sections 3.1 and 3.2), and 2026-11-29: local Rivals on the Rivals
 screen (section 3.8, ADR-0009), and the findings of R-007, R-008 and R-009 (sections 0,
 1, 3.4 to 3.7, 3.9 and 4), and of R-010, R-011 and R-012 (sections 3.2, 3.4, 3.6, 3.8
-and 4), and of R-013 and R-014 (sections 3.3, 3.4 and 4).
+and 4), and of R-013 and R-014 (sections 3.3, 3.4 and 4). Amended 2026-11-30: the
+findings of R-018 and R-019 (section 3.3).
 Reads with: `docs/requirements.md` (REQ and U IDs), `docs/decisions/` (ADRs).
 
 ## 0. How to read this document
@@ -226,11 +227,20 @@ Traces to: REQ-001, 003. Unknowns: U1, U2. Decision: ADR-0003.
   screen then starts EA's account and online SDK. With those replies empty, the SDK
   reports a missing client id, client secret and redirect URL, and no login request is
   sent.
-- **[H]** The SDK's settings come from the `preAuth` reply or the configuration, so the
-  EA account step (the binary names `AuthService::GetAuthForPs4BlazeServer` and gRPC
-  gateway hosts) follows the first Blaze exchange and precedes Blaze login.
-- **[U]** Whether that step needs a server of its own, which steps are mandatory, and
-  the login and reply formats.
+- **[C]** (R-017, R-018) The SDK takes settings from the `preAuth` reply and its
+  configuration: with our values it uses our client id and redirect URL.
+- **[C]** (R-018) The EA account step follows the first Blaze exchange. Its request is the
+  gRPC call `AuthService::GetAuthForPs4Client` to `accounts.grpc.ea.com`. It fails while
+  that name is unreachable, and no login request follows. `GetAuthForPs4BlazeServer`,
+  which the binary also names, was not seen.
+- **[C]** (R-019, read in the code) The reply type is `GetAuthResponse`; a successful call
+  with a non-empty `code` is taken as success. The connection is HTTP/2 over the game's
+  own TLS code, which checks the server's certificate.
+- **[H]** The Blaze login waits for this step, so the step needs a server on this PC. Its
+  certificate authority reaches the game in the redirector reply's `certificateList`
+  (R-019); the listener is that of ADR-0010.
+- **[U]** What follows a good reply, whether the SDK's web requests must also be answered,
+  and the Blaze login and reply formats.
 
 Design: each step the game actually performs gets the smallest stub that makes the
 game proceed. PSN WebApi calls are answered inside the emulator's NP layer or by the
