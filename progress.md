@@ -463,3 +463,25 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Notes: server stopped, firewall rules kept.
 - Next: by the priority rule T-057, now unblocked (T-067 is also open). Its stand-in
   looks already built by T-064 to T-066 and T-069.
+
+## 2026-11-30  T-057  Local stand-in for the EA account step
+- Changed: `feature_list.json` (passes). No code: the stand-in is T-063 to T-066 and
+  T-069.
+- Verified: (1) does not apply: R-018 shows a request that needs an answer.
+  (2) `dotnet test Hut.sln --filter AccountStub`: 7 and 6 passed. (3) MANUAL, by an
+  agent run, protocol log session `20261130-165818Z-2984b7`, emulator log
+  `20261130-165821-590Z.log`: `GetAuthForPs4Client` and the token request answered,
+  then Authentication `login` on the Blaze connection; `net-report.ps1` (strict) and
+  `snapshot-game.ps1 -Compare` exit 0. (4) placeholder values only; `scripts\init.ps1`
+  (runs `ci.ps1`) exit 0.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: reading of step 2, accepted by the owner this session: "that step" is the EA
+  account step the login waits for (`GetAuthForPs4Client`, and the token request found
+  later, R-021). The web requests R-018 also lists (`gcs.ea.com`, analytics, web-layer
+  assets, error reports) are deliberately unreachable, get no answer and are not logged
+  by our server; the game sends its login without them. Whether anything needs them
+  after a successful login is unknown. The web sign-in replies of T-069 were not asked
+  for in this run either; removing them is still the owner's decision.
+- Next: T-058 (the owner said to go on).

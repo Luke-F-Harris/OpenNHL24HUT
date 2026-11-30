@@ -647,7 +647,7 @@
       "Otherwise: MANUAL: the owner runs the game and it gets past that step, shown by log lines. After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0.",
       "No PSN or EA credential is used or stored; ci.ps1 exits 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-058",
