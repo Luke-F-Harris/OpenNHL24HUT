@@ -783,6 +783,19 @@
     "passes": true
   },
   {
+    "id": "T-074",
+    "milestone": "M3",
+    "description": "Spike: find which request after the EA Sports sign-in causes the game's \"Failed to retrieve data\" message, and which reply it accepts. Finding in docs/research/R-025-retrieve-data-error.md.",
+    "req_ids": ["REQ-003", "REQ-150"],
+    "verification_steps": [
+      "docs/research/R-025-retrieve-data-error.md exists with question, method, evidence, conclusion.",
+      "The finding names the request or requests whose answer causes the message, shown by a game run, or states that this was not established; for each it lists, with binary addresses and a confidence, the request fields, the reply fields the code reads and what happens on success and on error, proposes the build task, and lists what is unknown.",
+      "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, and any setting changed for the run is restored.",
+      "docs/protocol.md is updated; check-repo.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
     "id": "T-060",
     "milestone": "M3",
     "description": "Gate: with the login requests answered, the game reports an online state, reaches its online main menu and lets Hockey Ultimate Team be selected. Recorded in docs/research/R-015-m3-gate.md.",

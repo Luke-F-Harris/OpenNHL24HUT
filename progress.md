@@ -634,3 +634,14 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Next: the owner decides on a spike for the error message and the requests after the
   sign-in; by the priority rule T-067.
 
+## 2026-11-30  Plan: T-074 added (owner approved; no task closed)
+- Changed: `feature_list.json` (new entry T-074, passes=false); `docs\tasks.md` section 5
+  and traceability (T-060 now also depends on T-074).
+- Verified: `feature_list.json` parses and the only change is the new entry;
+  `check-repo.ps1` exit 0. Documents only.
+- Result: no passes change.
+- Blockers: none.
+- Dead ends: none.
+- Notes: the owner asked for the task to be created and done ("Do your suggestion").
+- Next: T-074.
+
