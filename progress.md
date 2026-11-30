@@ -831,3 +831,27 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Notes: the two tasks are the ones proposed in R-027. Whether a team creation screen
   satisfies T-060 is the owner's decision, still open.
 - Next: T-080, ahead of T-078.
+
+## 2026-11-30  T-080  The HUT entry is answered as a new player
+- Changed: new `src\Hut.Server\CardHouseHandlers.cs` and its tests; `HutConfig.cs`,
+  `config\hut.jsonc` (`blaze.card_house.login_error_code` 67684), `Program.cs`,
+  `HutConfigTests.cs`; `docs\protocol.md`; `feature_list.json` (passes).
+- Verified: (1) the new tests failed first, then `dotnet test Hut.sln --filter
+  CardHouse` passes (8); all tests pass (376). (2) agent run, protocol log session
+  `20261130-234546Z-c27a5f`, emulator log `20261130-234548-959Z.log`, pictures
+  `.local\agent-test\20261130-234546Z\`: Hockey Ultimate Team selected; connection 6,
+  messages 31 to 37 answered (101 with 67684); no "Failed to retrieve data"; team
+  creation appears: "Welcome to Hockey Ultimate Team" (four pictures over about 35 s),
+  then 301 `deckInfo`; after `cross`, 301 again and "Enter your team name" (15
+  characters at most; team name, abbreviation, "Open starter pack"). No crash. (3)
+  `net-report.ps1` (strict) and `snapshot-game.ps1 -Compare` exit 0. (4)
+  `docs\protocol.md` updated; `scripts\init.ps1` exit 0.
+- Result: passes=true
+- Blockers: T-060 waits for the owner's decision whether this counts as Hockey Ultimate
+  Team opening.
+- Dead ends: none.
+- Notes: both 301 requests were refused (default error) and no message appeared. No
+  name was entered and the starter pack was not opened (T-081). The game was not
+  owner-run.
+- Next: T-081 or T-078 (the owner's order put T-081's pair ahead of T-078), or the
+  T-060 decision.

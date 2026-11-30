@@ -190,6 +190,9 @@ public class HutConfigTests
     [InlineData("""{ "blaze": { "component_reply_error_codes": { "65536": 1 } } }""")]
     [InlineData("""{ "blaze": { "component_reply_error_codes": { "9": "x" } } }""")]
     [InlineData("""{ "blaze": { "component_reply_error_codes": { "9": 1, "09": 2 } } }""")]
+    [InlineData("""{ "blaze": { "card_house": 1 } }""")]
+    [InlineData("""{ "blaze": { "card_house": { "login_error_code": 0 } } }""")]
+    [InlineData("""{ "blaze": { "card_house": { "login_error_code": "67684" } } }""")]
     public void Invalid_content_is_rejected(string json)
     {
         Assert.Throws<ConfigException>(() => Parse(json));

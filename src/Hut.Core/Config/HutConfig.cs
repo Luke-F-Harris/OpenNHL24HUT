@@ -67,13 +67,15 @@ public sealed record SportsSignInConfig(
 /// The reply to a request nothing handles: 0, an empty success; else an error with this code.
 /// </param>
 /// <param name="ComponentReplyErrorCodes">The same, for single components.</param>
+/// <param name="CardHouseLoginErrorCode">The error the card login is answered with; never 0.</param>
 public sealed record BlazeConfig(
     int MaxPacketBytes,
     int HandlerErrorCode,
     int DefaultReplyErrorCode,
     IReadOnlyDictionary<int, int> ComponentReplyErrorCodes,
     PreAuthConfig PreAuth,
-    LoginConfig Login)
+    LoginConfig Login,
+    int CardHouseLoginErrorCode)
 {
     public int DefaultReplyError(ushort component) =>
         ComponentReplyErrorCodes.TryGetValue(component, out var code) ? code : DefaultReplyErrorCode;
@@ -278,7 +280,18 @@ public sealed record HutConfig(
         }
 
         var defaultError = Number(blaze, "default_reply_error_code", 1, "blaze.default_reply_error_code");
-        return new BlazeConfig(max, handlerError, defaultError, codes, ParsePreAuth(blaze), ParseLogin(blaze));
+        return new BlazeConfig(
+            max, handlerError, defaultError, codes, ParsePreAuth(blaze), ParseLogin(blaze),
+            ParseCardHouseLogin(blaze));
+    }
+
+    // R-027: CARDHOUSE_ERR_NO_PLAYER_INFO. A success (0) with no club data crashes the game.
+    private static int ParseCardHouseLogin(JsonElement? blaze)
+    {
+        const string Label = "blaze.card_house.login_error_code";
+        var section = blaze is { } b ? Section(b, "card_house", "blaze.card_house") : null;
+        var code = Number(section, "login_error_code", 67684, Label);
+        return code != 0 ? code : throw new ConfigException($"{Label} must not be 0, which means success.");
     }
 
     private static PreAuthConfig ParsePreAuth(JsonElement? blaze)

@@ -435,8 +435,8 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   reply an error. Ping: component 0, command 0, empty, answered with kind 5 (confirmed);
   built-in times 15 s quiet, 20 s wait (inferred).
 - Unknown: most error numbers (some of `CardHouse`: see its entry; a component's own
-  error is likely `code * 65536 + component`), largest packet size, when the session
-  key is sent.
+  error is `code * 65536 + component`: seen taken for 67684, else likely), largest
+  packet size, when the session key is sent.
 - Our answer (since T-050; seen by the game in T-052): a request nothing handles gets
   the configured default: an empty reply (kind 1, no metadata, no body) or an error
   reply (kind 3, metadata `ERRC`), with the request's component, command, message number
@@ -882,21 +882,29 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Behavior: the `login` result alone decides the entry status. Success: the hub
   (`ERMC` 30214244 or 30279780: banned). Error 67684
   (`CARDHOUSE_ERR_NO_PLAYER_INFO`): team creation. 460900 and 5834852: a warning
-  status; 5769316: transfer available. Any other error, as our code 1: "Failed to
-  retrieve data" from `nhl:ut:hub:enter-status:get:01.00.00`. None of these numbers
-  has been sent in a run. Errors to 819 and 5002 likely do not block.
+  status; 5769316: transfer available. Any other error, such as 1: "Failed to
+  retrieve data" from `nhl:ut:hub:enter-status:get:01.00.00`. Of these numbers only
+  67684 has been sent in a run. Errors to 819 and 5002 likely do not block.
+- Behavior (seen, since T-080): with 67684 to `login` and empty successes to 819 and
+  5002 the game shows "Welcome to Hockey Ultimate Team" and then asks 301 `deckInfo`.
+  `cross` there asks 301 again and shows "Enter your team name" (15 characters at
+  most; team name, abbreviation, "Open starter pack"). Both 301 requests were refused
+  with error 1; no message appeared.
 - Behavior (seen, test run): empty success replies are accepted and the entry passes.
   The game then asks 301 `deckInfo`, 817 `getDailyRewardsInfo`, 819 again, 106
   `getConfig`, 918 `trnmntReqList`, 707 `SquadLoad`, 1021
   `getCompSeasonQualifierStatus`, 705 `isGetOffers`, 702 `isSearch`, 104
   `gamerGetInfo`, and crashes while building the hub's team bar (`0x4c35a1e`:
   `LogoTeamId` missing).
-- Our answer: the default error reply.
+- Our answer: since T-080, `login` gets an error reply with
+  `blaze.card_house.login_error_code` of `config\hut.jsonc` (67684); 819 and 5002 get
+  empty success replies; every other `CardHouse` request the default error reply.
 - Evidence: R-027; R-026; sessions `20261130-224331Z-4b5ae2`,
   `20261130-230151Z-ceaee4` and `20261130-232233Z-391ce1` (connection 6, messages 31
-  to 53); binary `0x4ba18b0`, `0x4ba84e0`, `0x407eb50`, `0x411b800` to `0x411f6d0`,
-  `0x41a1bc0`.
-- Last updated: 2026-11-30 (T-079)
+  to 53) and `20261130-234546Z-c27a5f` (connection 6, messages 31 to 38 and 42);
+  `CardHouseHandlerTests`; binary `0x4ba18b0`, `0x4ba84e0`, `0x407eb50`, `0x411b800`
+  to `0x411f6d0`, `0x41a1bc0`.
+- Last updated: 2026-11-30 (T-080)
 
 ### Keep-alive
 - Status: confirmed (seen on a connection).

@@ -56,6 +56,15 @@
     // number but 0.
     "handler_error_code": 1,
 
+    // What the game asks when Hockey Ultimate Team is entered (R-027).
+    "card_house": {
+      // R-027: the error number the card login (CardHouse login) is answered with.
+      // 67684 is CARDHOUSE_ERR_NO_PLAYER_INFO, "this player has no team yet", which
+      // leads the game to team creation. Not 0: a success without the club's data
+      // crashes the game (R-027 section 5).
+      "login_error_code": 67684
+    },
+
     // The one user the game's login request is answered with (R-022). Every value is a
     // made-up local placeholder: never put a real PSN or EA credential here. The three
     // numbers must be above 0. "display_name" is the user's name as sent to the game;

@@ -46,6 +46,7 @@ try
     var handlers = UtilHandlers.Create(config.Blaze, TimeProvider.System, clientConfig)
         .Concat(LoginHandlers.Create(config.Blaze))
         .Concat(OptInHandlers.Create())
+        .Concat(CardHouseHandlers.Create(config.Blaze))
         .ToDictionary();
     var dispatcher = new Dispatcher(config.Blaze, handlers);
     log = ProtocolLog.Create(config.LocalRoot);
