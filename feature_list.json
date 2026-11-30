@@ -560,7 +560,7 @@
       "A handler that throws gives an error reply; undecodable input is logged and closes at most that connection; the server keeps running.",
       "ci.ps1 exits 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-051",

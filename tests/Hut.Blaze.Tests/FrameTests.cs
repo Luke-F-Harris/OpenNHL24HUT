@@ -145,6 +145,23 @@ public class FrameTests
         Assert.Equal(FrameStatus.Invalid, reader.TryRead(out _));
     }
 
+    [Fact]
+    public void KeepsTheBytesItCouldNotMakeAPacketOf()
+    {
+        var reader = new FrameReader(Limit);
+        byte[] cut = [0, 0, 0, 1, 0];
+
+        reader.Append(cut);
+        Assert.Equal(FrameStatus.NeedMore, reader.TryRead(out _));
+        Assert.Equal(cut, reader.Pending);
+
+        byte[] refused = [0x7F, 0, 0, 0, 0, 0, 1];
+        var other = new FrameReader(Limit);
+        other.Append(refused);
+        Assert.Equal(FrameStatus.Invalid, other.TryRead(out _));
+        Assert.Equal(refused, other.Pending);
+    }
+
     [Theory]
     [InlineData(0x1000000, 0, 0, 0)]
     [InlineData(-1, 0, 0, 0)]

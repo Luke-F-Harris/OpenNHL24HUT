@@ -7,10 +7,15 @@ using Hut.Core.Logging;
 
 namespace Hut.Server;
 
+/// <summary>Everything said on one connection, by a protocol that does its own logging.</summary>
+public delegate Task Conversation(Stream stream, long connection, CancellationToken stop);
+
 /// <summary>
 /// Accepts TCP connections on a loopback port and records them in the protocol log:
 /// opened, the first bytes received, closed. It has no protocol logic of its own: it
 /// answers only through a <see cref="Responder"/>, once, and then ends the connection.
+/// With a <see cref="Conversation"/> (see <see cref="BlazeListener"/>), that reads,
+/// logs and answers instead, until it returns.
 /// With a handshake (see <see cref="TlsListener"/>), the bytes logged are those after it.
 /// </summary>
 public sealed class RawListener : IAsyncDisposable
@@ -28,6 +33,7 @@ public sealed class RawListener : IAsyncDisposable
     private readonly ProtocolLog _log;
     private readonly Func<Stream, CancellationToken, Task<(Stream Stream, string Note)>>? _handshake;
     private readonly Responder? _respond;
+    private readonly Conversation? _conversation;
     private readonly CancellationTokenSource _stop = new();
     private readonly ConcurrentDictionary<long, Task> _connections = new();
     private Task _accepting = Task.CompletedTask;
@@ -37,8 +43,10 @@ public sealed class RawListener : IAsyncDisposable
         string name,
         ProtocolLog log,
         Func<Stream, CancellationToken, Task<(Stream Stream, string Note)>>? handshake,
-        Responder? respond)
+        Responder? respond,
+        Conversation? conversation)
     {
+        _conversation = conversation;
         _handshake = handshake;
         _respond = respond;
         _listener = listener;
@@ -55,7 +63,8 @@ public sealed class RawListener : IAsyncDisposable
         string name,
         ProtocolLog log,
         Func<Stream, CancellationToken, Task<(Stream Stream, string Note)>>? handshake = null,
-        Responder? respond = null)
+        Responder? respond = null,
+        Conversation? conversation = null)
     {
         if (!IPAddress.IsLoopback(address))
         {
@@ -65,7 +74,7 @@ public sealed class RawListener : IAsyncDisposable
         // Exclusive: no other program may share the port.
         var listener = new TcpListener(address, port) { ExclusiveAddressUse = true };
         listener.Start();
-        var result = new RawListener(listener, name, log, handshake, respond);
+        var result = new RawListener(listener, name, log, handshake, respond, conversation);
         result._accepting = result.AcceptAsync();
         return result;
     }
@@ -138,11 +147,16 @@ public sealed class RawListener : IAsyncDisposable
                 }
 
                 await using var decrypted = stream;
+                if (_conversation is not null)
+                {
+                    await _conversation(stream, id, _stop.Token);
+                }
+
                 var buffer = new byte[MaxLoggedBytes];
                 var logged = 0;
                 int count;
                 using var reading = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
-                while ((count = await stream.ReadAsync(buffer, reading.Token)) > 0)
+                while (_conversation is null && (count = await stream.ReadAsync(buffer, reading.Token)) > 0)
                 {
                     if (undecided is not null)
                     {

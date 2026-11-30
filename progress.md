@@ -1373,3 +1373,27 @@ Entry template:
   integer there). The codec has been tested against hand-made bytes only; the game has
   not yet sent or received a message body. Larger than the usual task size.
 - Next: T-050.
+
+## 2026-11-29  T-050  The server reads Blaze requests and sends a default reply
+- Changed: new `src\Hut.Server\BlazeListener.cs`, `Dispatcher.cs`,
+  `src\Hut.Blaze\TdfPrinter.cs`; `RawListener.cs` (a listener can hand the connection
+  to a protocol), `Program.cs`; `FrameReader.Pending`; `ProtocolLog` (component,
+  command and message number in a record); `HutConfig` and `config\hut.jsonc` (new
+  `blaze` section: largest packet 1048576 bytes, default reply 0 = empty success, per
+  component overrides, error code for a failed handler); tests; `docs/protocol.md`
+  sections 5 and 6; `feature_list.json` (passes). `Hut.Server` now uses `Hut.Blaze`.
+- Verified: the tests did not compile before the code existed; then
+  `dotnet test Hut.sln --filter Dispatcher`: 18 passed (handler reached, default reply
+  and UNHANDLED record, throwing handler gives an error reply, undecodable body and
+  unreadable stream logged, server keeps running). `scripts\init.ps1` (which runs
+  `ci.ps1`): "init: OK" before the commit.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: not tried with the game (T-052). The server also answers a keep-alive ping
+  (kind 4) with a ping reply, the form R-012 confirms from the code. A reply copies the
+  request's user index (our choice; unknown whether it matters). A request whose body
+  cannot be read still gets a reply and the connection stays open. The largest packet
+  size is our own value; the game's limit is unknown. Names of components and commands
+  are not in the server log yet (T-051 brings the list). Larger than the usual task size.
+- Next: T-051.

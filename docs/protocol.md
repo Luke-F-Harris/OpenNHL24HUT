@@ -266,10 +266,15 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   reply an error. Ping: component 0, command 0, empty, answered with kind 5 (confirmed);
   built-in times 15 s quiet, 20 s wait (inferred).
 - Unknown: error numbers, largest packet size, when the session key is sent.
-- Our answer: none yet (T-050). `Hut.Blaze` reads and writes this frame since T-047.
-- Evidence: `FrameTests`; R-012 section 1; R-013; binary `0x775cab0`, `0x775cf50`, `0x775f210`,
-  `0x775ebf0`.
-- Last updated: 2026-11-29 (T-062)
+- Our answer (since T-050, not yet tried with the game): a request nothing handles gets
+  the configured default: an empty reply (kind 1, no metadata, no body) or an error
+  reply (kind 3, metadata `ERRC`), with the request's component, command, message number
+  and user index. A ping (kind 4) gets kind 5. Other kinds are recorded and not
+  answered. A packet over `blaze.max_packet_bytes` (our own value) closes the
+  connection.
+- Evidence: `FrameTests`; `DispatcherTests`; R-012 section 1; R-013; binary `0x775cab0`,
+  `0x775cf50`, `0x775f210`, `0x775ebf0`.
+- Last updated: 2026-11-29 (T-050)
 
 ### TDF encoding
 - Status: confirmed (code), except variable and generic contents (inferred); not yet
@@ -295,9 +300,9 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 | 11 | time value, only as a list or map element type | number |
 
 - Behavior: unknown or ill-typed fields are skipped; missing fields are passed over.
-- Our answer: none yet (T-050). `Hut.Blaze` reads these forms since T-048 and writes
-  them since T-049; it refuses variable and generic values, and reads an element of
-  type 3 as a message.
+- Our side: `Hut.Blaze` reads these forms since T-048 and writes them since T-049; it
+  refuses variable and generic values, and reads an element of type 3 as a message. The
+  server decodes request bodies for the log since T-050.
 - Evidence: `TdfDecodeTests`; `TdfEncodeTests`; R-012 sections 2 to 4; binary `0x7724290`, `0x7727030`, `0x7732b60`.
 - Last updated: 2026-11-29 (T-043)
 ### Message type descriptions
@@ -330,7 +335,8 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Behavior: sent right after connecting. With no answer, the connection ends 10.0 s later
   and the game shows "NETWORK CONNECTION ISSUE". Different from the keep-alive ping
   (section 5: kind 4, component 0).
-- Our answer: none yet (T-047, T-050).
+- Our answer: the configured default reply (since T-050), not yet tried with the game
+  (T-052).
 - Evidence: R-013 "The Blaze connection"; protocol log session
   `20261130-003133Z-a8bacf`, connections 5, 7 and 9.
 - Last updated: 2026-11-29 (T-062)

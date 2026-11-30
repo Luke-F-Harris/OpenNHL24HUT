@@ -47,6 +47,24 @@ public sealed class ProtocolLogTests : IDisposable
     }
 
     [Fact]
+    public void A_records_message_identity_is_written_when_known()
+    {
+        using var log = ProtocolLog.Create(_root);
+
+        log.Write(1, MessageDirection.In, "blaze", handled: false, [1], "x", new MessageIdentity(9, 2, 7));
+        log.Write(1, MessageDirection.In, "blaze", handled: true, []);
+
+        var lines = ReadLines(log.FilePath);
+        var first = JsonDocument.Parse(lines[0]).RootElement;
+        Assert.Equal(9, first.GetProperty("component").GetInt32());
+        Assert.Equal(2, first.GetProperty("command").GetInt32());
+        Assert.Equal(7, first.GetProperty("messageNumber").GetInt32());
+        Assert.False(JsonDocument.Parse(lines[1]).RootElement.TryGetProperty("component", out _));
+        var read = ProtocolLog.Read(log.FilePath).First();
+        Assert.Equal((9, 2, 7), (read.Component, read.Command, read.MessageNumber));
+    }
+
+    [Fact]
     public void Raw_bytes_round_trip_exactly()
     {
         var bytes = new byte[70_000];

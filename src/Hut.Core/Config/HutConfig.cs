@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
 
@@ -5,6 +6,23 @@ namespace Hut.Core.Config;
 
 /// <summary>One TCP port the server listens on. With Tls, connections are encrypted.</summary>
 public sealed record ListenerConfig(string Name, int Port, bool Tls = false);
+
+/// <summary>How the Blaze listener behaves. An error code of 0 means no error.</summary>
+/// <param name="MaxPacketBytes">The largest packet accepted, header included.</param>
+/// <param name="HandlerErrorCode">Sent when a handler fails; never 0.</param>
+/// <param name="DefaultReplyErrorCode">
+/// The reply to a request nothing handles: 0, an empty success; else an error with this code.
+/// </param>
+/// <param name="ComponentReplyErrorCodes">The same, for single components.</param>
+public sealed record BlazeConfig(
+    int MaxPacketBytes,
+    int HandlerErrorCode,
+    int DefaultReplyErrorCode,
+    IReadOnlyDictionary<int, int> ComponentReplyErrorCodes)
+{
+    public int DefaultReplyError(ushort component) =>
+        ComponentReplyErrorCodes.TryGetValue(component, out var code) ? code : DefaultReplyErrorCode;
+}
 
 /// <summary>The configuration file is missing, unreadable or invalid.</summary>
 public sealed class ConfigException(string message) : Exception(message);
@@ -14,7 +32,8 @@ public sealed record HutConfig(
     IPAddress BindAddress,
     IReadOnlyList<ListenerConfig> Listeners,
     string LocalRoot,
-    bool RedirectorSecure)
+    bool RedirectorSecure,
+    BlazeConfig Blaze)
 {
     private static readonly JsonDocumentOptions JsonOptions = new()
     {
@@ -60,7 +79,12 @@ public sealed record HutConfig(
                 throw new ConfigException("paths.local_root must not be empty.");
             }
 
-            return new HutConfig(bindAddress, listeners, Path.GetFullPath(localRoot, baseDirectory), secure);
+            return new HutConfig(
+                bindAddress,
+                listeners,
+                Path.GetFullPath(localRoot, baseDirectory),
+                secure,
+                ParseBlaze(Section(root, "blaze")));
         }
         catch (JsonException e)
         {
@@ -114,6 +138,49 @@ public sealed record HutConfig(
 
         return listeners;
     }
+
+    private static BlazeConfig ParseBlaze(JsonElement? blaze)
+    {
+        // 16 bytes are the packet header.
+        const int Smallest = 16;
+        const int Largest = 64 * 1024 * 1024;
+        var max = Number(blaze, "max_packet_bytes", 1024 * 1024, "blaze.max_packet_bytes");
+        if (max is < Smallest or > Largest)
+        {
+            throw new ConfigException($"blaze.max_packet_bytes must be from {Smallest} to {Largest}.");
+        }
+
+        var handlerError = Number(blaze, "handler_error_code", 1, "blaze.handler_error_code");
+        if (handlerError == 0)
+        {
+            throw new ConfigException("blaze.handler_error_code must not be 0, which means no error.");
+        }
+
+        const string Label = "blaze.component_reply_error_codes";
+        var codes = new Dictionary<int, int>();
+        if (blaze is { } section && Section(section, "component_reply_error_codes", Label) is { } components)
+        {
+            foreach (var entry in components.EnumerateObject())
+            {
+                if (!ushort.TryParse(entry.Name, NumberStyles.None, CultureInfo.InvariantCulture, out var component)
+                    || !codes.TryAdd(component, Number(components, entry.Name, 0, $"{Label}: {component}")))
+                {
+                    throw new ConfigException(
+                        $"{Label}: '{entry.Name}' is not a component number from 0 to 65535, or repeats one.");
+                }
+            }
+        }
+
+        var defaultError = Number(blaze, "default_reply_error_code", 0, "blaze.default_reply_error_code");
+        return new BlazeConfig(max, handlerError, defaultError, codes);
+    }
+
+    private static int Number(JsonElement? section, string key, int fallback, string label) =>
+        section is { } s && s.TryGetProperty(key, out var value)
+            ? Require(value, JsonValueKind.Number, label).TryGetInt32(out var number)
+                ? number
+                : throw new ConfigException($"{label} must be a whole number that fits in 32 bits.")
+            : fallback;
 
     private static JsonElement? Section(JsonElement root, string name, string? label = null) =>
         root.TryGetProperty(name, out var section) ? Require(section, JsonValueKind.Object, label ?? name) : null;

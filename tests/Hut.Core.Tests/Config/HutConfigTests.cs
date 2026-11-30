@@ -28,6 +28,22 @@ public class HutConfigTests
         Assert.Equal(Defaults, config.Listeners);
         Assert.False(config.RedirectorSecure);
         Assert.Equal(Path.Combine(BaseDirectory, ".local"), config.LocalRoot);
+        AssertBlazeDefaults(config.Blaze);
+    }
+
+    [Fact]
+    public void The_Blaze_settings_are_read()
+    {
+        var blaze = Parse("""
+            { "blaze": { "max_packet_bytes": 16, "handler_error_code": -3, "default_reply_error_code": 4,
+              "component_reply_error_codes": { "0": 0, "65535": 2147483647 } } }
+            """).Blaze;
+
+        Assert.Equal(16, blaze.MaxPacketBytes);
+        Assert.Equal(-3, blaze.HandlerErrorCode);
+        Assert.Equal(4, blaze.DefaultReplyError(9));
+        Assert.Equal(0, blaze.DefaultReplyError(0));
+        Assert.Equal(int.MaxValue, blaze.DefaultReplyError(65535));
     }
 
     [Theory]
@@ -51,6 +67,15 @@ public class HutConfigTests
         Assert.Equal(Defaults, config.Listeners);
         Assert.False(config.RedirectorSecure);
         Assert.Equal(Path.Combine(repo, ".local"), config.LocalRoot);
+        AssertBlazeDefaults(config.Blaze);
+    }
+
+    private static void AssertBlazeDefaults(BlazeConfig blaze)
+    {
+        Assert.Equal(1024 * 1024, blaze.MaxPacketBytes);
+        Assert.Equal(1, blaze.HandlerErrorCode);
+        Assert.Equal(0, blaze.DefaultReplyErrorCode);
+        Assert.Empty(blaze.ComponentReplyErrorCodes);
     }
 
     [Fact]
@@ -138,6 +163,18 @@ public class HutConfigTests
     [InlineData("""{ "server": { "redirector": true } }""")]
     [InlineData("""{ "server": { "redirector": { "secure": "no" } } }""")]
     [InlineData("""{ "paths": { "local_root": "" } }""")]
+    [InlineData("""{ "blaze": 1 }""")]
+    [InlineData("""{ "blaze": { "max_packet_bytes": 15 } }""")]
+    [InlineData("""{ "blaze": { "max_packet_bytes": 67108865 } }""")]
+    [InlineData("""{ "blaze": { "max_packet_bytes": "1" } }""")]
+    [InlineData("""{ "blaze": { "handler_error_code": 0 } }""")]
+    [InlineData("""{ "blaze": { "default_reply_error_code": 1.5 } }""")]
+    [InlineData("""{ "blaze": { "default_reply_error_code": 2147483648 } }""")]
+    [InlineData("""{ "blaze": { "component_reply_error_codes": [] } }""")]
+    [InlineData("""{ "blaze": { "component_reply_error_codes": { "util": 1 } } }""")]
+    [InlineData("""{ "blaze": { "component_reply_error_codes": { "65536": 1 } } }""")]
+    [InlineData("""{ "blaze": { "component_reply_error_codes": { "9": "x" } } }""")]
+    [InlineData("""{ "blaze": { "component_reply_error_codes": { "9": 1, "09": 2 } } }""")]
     public void Invalid_content_is_rejected(string json)
     {
         Assert.Throws<ConfigException>(() => Parse(json));

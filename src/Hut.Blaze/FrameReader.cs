@@ -34,6 +34,12 @@ public sealed class FrameReader
     /// </summary>
     public string? Error { get; private set; }
 
+    /// <summary>
+    /// The bytes received that no packet was made of: the start of one, or after an
+    /// error what was refused. For logging.
+    /// </summary>
+    public byte[] Pending => [.. _pending];
+
     public void Append(ReadOnlySpan<byte> received)
     {
         if (Error is null)
@@ -63,7 +69,6 @@ public sealed class FrameReader
         if (total > _maxPacketBytes)
         {
             Error = $"a packet of {total} bytes is announced; the limit is {_maxPacketBytes}";
-            _pending.Clear();
             return FrameStatus.Invalid;
         }
 

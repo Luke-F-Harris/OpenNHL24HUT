@@ -14,8 +14,8 @@
     // scripts\make-certs.ps1 makes (start-server.ps1 runs it); the log then holds the
     // decrypted bytes. The redirector connection is TLS (R-005).
     // "blaze" is the server the redirector sends the game to: it listens on
-    // bind_address, so on this PC only. For now it only records what arrives (T-044).
-    // Its port is our own choice (R-011).
+    // bind_address, so on this PC only. It reads Blaze packets and answers them (see
+    // "blaze" below). Its port is our own choice (R-011).
     "listeners": [
       { "name": "test", "port": 42100 },
       { "name": "redirector", "port": 42230, "tls": true },
@@ -29,6 +29,23 @@
     // R-011 recommends false. With true the game is not expected to accept our
     // certificate: handing it our authority is not built.
     "redirector": { "secure": false }
+  },
+  "blaze": {
+    // REQ-103: the largest packet, in bytes with its header, that the "blaze" listener
+    // accepts; a connection announcing a larger one is closed. From 16 to 67108864.
+    // The value is our own choice: the game's limit is unknown (R-012).
+    "max_packet_bytes": 1048576,
+
+    // The reply to a request nothing handles (design 3.4 and 5): 0 sends an empty
+    // success; any other number sends an error reply with that code. What the game
+    // accepts, and what its error numbers mean, are unknown (R-012).
+    "default_reply_error_code": 0,
+    // The same for single components, by component number, for example { "9": 1 }.
+    "component_reply_error_codes": {},
+
+    // The error code sent when the server's own handling of a request fails. Any
+    // number but 0.
+    "handler_error_code": 1
   },
   "paths": {
     // REQ-112: folder for logs, state and other local data, never committed.

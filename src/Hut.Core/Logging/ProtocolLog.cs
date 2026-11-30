@@ -11,6 +11,9 @@ public enum MessageDirection
     Out,
 }
 
+/// <summary>Which message a record holds, where the protocol numbers its messages.</summary>
+public sealed record MessageIdentity(int Component, int Command, int MessageNumber);
+
 /// <summary>One line of the protocol log (design section 3.12). Raw is stored as base64.</summary>
 public sealed record ProtocolRecord(
     DateTimeOffset Time,
@@ -20,7 +23,10 @@ public sealed record ProtocolRecord(
     string Transport,
     bool Handled,
     byte[] Raw,
-    string? Decoded);
+    string? Decoded,
+    int? Component = null,
+    int? Command = null,
+    int? MessageNumber = null);
 
 /// <summary>
 /// Append-only JSON-lines log, one file per session (REQ-120, REQ-121). Safe to write
@@ -60,12 +66,28 @@ public sealed class ProtocolLog : IDisposable
     }
 
     public void Write(
-        long connection, MessageDirection direction, string transport, bool handled, byte[] raw, string? decoded = null)
+        long connection,
+        MessageDirection direction,
+        string transport,
+        bool handled,
+        byte[] raw,
+        string? decoded = null,
+        MessageIdentity? message = null)
     {
         lock (_gate)
         {
             var record = new ProtocolRecord(
-                DateTimeOffset.UtcNow, Session, connection, direction, transport, handled, raw, decoded);
+                DateTimeOffset.UtcNow,
+                Session,
+                connection,
+                direction,
+                transport,
+                handled,
+                raw,
+                decoded,
+                message?.Component,
+                message?.Command,
+                message?.MessageNumber);
             _writer.WriteLine(JsonSerializer.Serialize(record, JsonOptions));
         }
     }

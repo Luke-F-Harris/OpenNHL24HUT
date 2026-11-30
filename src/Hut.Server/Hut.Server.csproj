@@ -5,6 +5,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Hut.Blaze\Hut.Blaze.csproj" />
     <ProjectReference Include="..\Hut.Core\Hut.Core.csproj" />
   </ItemGroup>
 

@@ -35,6 +35,8 @@ try
     }
 
     var redirector = Redirector.FromConfig(config);
+    // No request has a handler yet: each gets the configured default reply.
+    var dispatcher = new Dispatcher(config.Blaze);
     log = ProtocolLog.Create(config.LocalRoot);
     Console.WriteLine($"Hut.Server {ProductInfo.Version}; protocol log {log.FilePath}");
     if (config.Listeners.Any(l => l.Tls))
@@ -51,9 +53,25 @@ try
             Responder? respond = redirector is not null && wanted.Name == Redirector.ListenerName
                 ? redirector.Respond
                 : null;
-            var listener = wanted.Tls
-                ? TlsListener.Start(config.BindAddress, wanted.Port, wanted.Name, log, certificate!, respond)
-                : RawListener.Start(config.BindAddress, wanted.Port, wanted.Name, log, respond: respond);
+            RawListener listener;
+            if (wanted.Name == Redirector.BlazeListenerName)
+            {
+                listener = BlazeListener.Start(
+                    config.BindAddress,
+                    wanted.Port,
+                    wanted.Name,
+                    log,
+                    dispatcher,
+                    config.Blaze.MaxPacketBytes,
+                    wanted.Tls ? certificate : null);
+            }
+            else
+            {
+                listener = wanted.Tls
+                    ? TlsListener.Start(config.BindAddress, wanted.Port, wanted.Name, log, certificate!, respond)
+                    : RawListener.Start(config.BindAddress, wanted.Port, wanted.Name, log, respond: respond);
+            }
+
             listeners.Add(listener);
             Console.WriteLine($"Listening: {wanted.Name} on {listener.LocalEndPoint}{(wanted.Tls ? " (TLS)" : "")}");
         }
