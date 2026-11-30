@@ -574,3 +574,21 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Notes: the T-067 description in `feature_list.json` is unchanged.
 - Next: by the priority rule T-067; T-072 is on the path to the gate, if the owner names
   it.
+
+## 2026-11-30  T-072  Spike: what the EA Sports sign-in sends and accepts
+- Changed: new `docs\research\R-024-sports-sign-in.md`; `docs\protocol.md` (the EA
+  Sports sign-in entry); `feature_list.json` (passes). No code, no setting, no run.
+- Verified: (1) R-024 has question, method, evidence, conclusion. (2) it states
+  transport and certificate check (section 3), address, path, headers and body (sections
+  1 and 2), the reply headers read and success and failure (sections 4 and 5), the two
+  settings (section 1, conclusion), a build proposal with a design change
+  ("Consequences") and what is unknown, with addresses and confidences. (3)
+  `docs\protocol.md` updated; `check-repo.ps1` and `scripts\init.ps1` exit 0.
+- Result: passes=true
+- Blockers: for T-073, the owner's approval of the design change in R-024
+  "Consequences" (the redirector listener also answers the sign-in).
+- Dead ends: none.
+- Notes: the reply is HTTP headers only. Correction to R-023 section 3: the
+  `300000000` set on the service is not a time limit but the margin in microseconds
+  before expiry at which the token is renewed (R-024 section 4).
+- Next: T-073 once the design change is approved; by the priority rule T-067.

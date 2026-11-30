@@ -732,19 +732,35 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Last updated: 2026-11-30 (T-071)
 
 ### EA Sports sign-in (after the Blaze login)
-- Status: the step and where it gets its settings are read in the code; its request and
-  reply are unknown. Not seen on a connection.
-- Direction: game to server (`SportsLoginService`)
-- Transport: unknown; the request path starts `nv2/auth` under a configured address
-  (confirmed, code).
-- Settings: the address is `CTS_AUTH_SERVER` and the product code `CTS_SKU` of section
-  `NHL_CTS_CONNECTION` (likely). We send both empty.
-- Behavior: with an empty address the call fails without calling back and the login
-  operation never tests the result, so it waits for ever (confirmed, code). That our
-  runs stop here is likely: the next step's request (2089.3) never appears. A successful
-  answer leads on; a reported failure fails the login (confirmed, code).
-- Evidence: R-023 sections 2 and 3; binary `0x6b73a00`, `0x8b58c40`, `0x8b5a400`.
-- Last updated: 2026-11-30 (T-071)
+- Status: the request and the accepted reply are read in the code. Not seen on a
+  connection.
+- Direction: game to server (`SportsLoginService`), and the reply
+- Transport: HTTP/1.1 through DirtySDK ProtoHttp on the console `sceHttp` functions,
+  plain or TLS as the address says (likely). No certificate check takes effect in our
+  build (likely; shown on the redirector connection, R-005).
+- Settings (section `NHL_CTS_CONNECTION`; that they come from it is likely):
+  `CTS_AUTH_SERVER` is the base address, any non-empty text; a `/` is added if missing
+  and the whole text is turned to lower case. `CTS_SKU` is any non-empty text. We send
+  both empty.
+- Request (confirmed, code): `GET <base>nv2/auth` with the query values `accesstoken`
+  (likely the account access token), `skuid` (`CTS_SKU`) and `locale` (value unknown);
+  header `Content-Type: text/html;charset=UTF-8`; no body. Headers added by lower
+  layers: unknown.
+- Reply (confirmed, code): status 200 to 399 and eight headers, all non-empty, names
+  matched without regard to case; the body is not read.
+  `EASW-Token`, `EASW-Token-Version`, `EASW-Nucleus-Display-Name`, `EASW-Session`
+  (text); `EASW-Nucleus-Persona` (number, not -1), `EASW-Nucleus-User`, `EASW-Userid`
+  (numbers); `EASW-Token-Expiry-Time` (number of microseconds from receipt).
+- Renewal (confirmed, code): once the expiry is within 300 s the game sends
+  `GET <base>extension?version=v2` with `EASW-Token` and `EASW-Version: 2.0`. Its
+  reply's conditions are unknown.
+- Behavior (confirmed, code): with an empty address the call fails without calling back
+  and the login operation never tests the result, so it waits for ever; that our runs
+  stop here is likely. A reply as above leads on to `TitleLogin`; any other fails the
+  login with code `0x1000a`.
+- Evidence: R-024; R-023 sections 2 and 3; binary `0x8b58c40`, `0x8b57b60`,
+  `0x8b57130`, `0x8b58a00`, `0x6b71420`.
+- Last updated: 2026-11-30 (T-072)
 
 ### ContentReporter: getContentReportNotifications
 - Status: read in the code; not seen on a connection.

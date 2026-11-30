@@ -767,7 +767,7 @@
       "The finding states, with binary addresses and a confidence for each: the transport, address, path, headers and body of the request; the reply fields the game reads and what it does on success and on failure; any certificate check; what the two settings CTS_AUTH_SERVER and CTS_SKU must hold; and a proposal for the build task, including any change to the design or an ADR. What was not established is listed as unknown.",
       "docs/protocol.md is updated; check-repo.ps1 exits 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-073",
