@@ -1282,3 +1282,28 @@ Entry template:
 - Dead ends: none.
 - Notes: the owner also approved uploading this repository. T-062 has not been started.
 - Next: T-062, when the owner names it (otherwise T-047 is next by task number).
+
+## 2026-11-29  T-062  The game reaches the Blaze listener and sends a Util ping
+- Changed: emulator commit `8e78e111` on `hut-local`, pushed (a TCP socket bound to the
+  reported network address on port 0 is bound to "any address" under `hut_local_mode`;
+  the address lookup moved to `src/core/net/hut_local_ip.h`; test `HutBindTest`);
+  `emulator\PIN`; `emulator\README.md`; R-013 section "The Blaze connection";
+  `docs/protocol.md` sections 4 to 6; `feature_list.json` (passes). Untracked, under
+  `.local\research\t062\`: a copy of the emulator settings.
+- Verified: without the change, of `HutBindTest` only the connect test failed (error 49);
+  with it all 5 pass. Test targets before and after: `net` 108 passed both times;
+  `net_lib` 80 passed, 1 skipped, 0 failed after (before: only the new test failed);
+  `settings` 72, `net_kernel` 7, `hut_http` 5 passed; `http` 296 passed, 1 skipped.
+  `build-emulator.ps1`: OK at the pin. MANUAL step carried out by the agent with the
+  `game-test` skill, as the owner asked: three connections to the `blaze` listener, each
+  one 16-byte plain request, Util command 2. Network report (strict) and
+  `snapshot-game.ps1 -Compare` exit 0; settings file identical to its copy. Server
+  stopped; firewall rules kept.
+- Result: passes=true.
+- Blockers: none. The server does not answer yet, so the game still shows the message.
+- Dead ends: a first version of the given-port test used a port the console reserves.
+- Notes: a 0-byte `.git\index.lock` in the emulator clone, no git process running, was
+  removed again before the commit; its origin is unknown. Not recorded in
+  `docs/design.md` (out of this task's files).
+- Next: T-046 can be closed without changes (R-013: the server reads the game's bytes);
+  then T-047.

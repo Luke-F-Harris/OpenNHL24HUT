@@ -181,3 +181,63 @@ not available".
   Not tried; the game might treat that address as having no network.
 - Not suitable: pointing the game at the PC's network address, because the server listens
   on loopback only (REQ-110).
+
+## The Blaze connection (T-062, 2026-11-29)
+
+### The change
+Emulator commit `8e78e111`: with `hut_local_mode` on, a TCP socket bound to the address
+the emulator reports as this PC's own, on port 0, is bound to "any address" instead.
+That address comes from the same lookup in both places, now in
+`src\core\net\hut_local_ip.h`. `HutBindTest` (`shadps4_net_lib_test`) shows the connect
+failing with the game's error on the old source and succeeding with the change; a bind
+with the switch off, on a UDP socket, with a given port or to another address behaves as
+before.
+
+### Method
+Run 5, as run 4 but with Hockey Ultimate Team selected too: `Lib.Net` and `Lib.Http` at
+debug, restored afterwards. Emulator log `20261130-003135-856Z.log`, protocol log session
+`20261130-003133Z-a8bacf`, pictures in `.local\agent-test\20261130-003133Z\`. The agent
+carried out the manual step, as the owner asked.
+
+### Evidence
+Three attempts (after the title screen, again about a minute later, and after selecting
+Hockey Ultimate Team), all alike:
+
+| Step | Observed |
+|---|---|
+| Bind to the PC's address, port 0; connect to 127.0.0.1:42127 | `SO_ERROR` 0: connected |
+| `blaze` listener (connections 5, 7, 9) | one packet of 16 bytes, right after connecting |
+| Our answer | none (the listener only records) |
+| 10.0 s later | the connection ends; the game's socket sent 16 bytes in 1 call, received 0 |
+| Screen | "NETWORK CONNECTION ISSUE" |
+
+The packet, read with R-012:
+
+| Offset | Field | Connection 5 | 7 | 9 |
+|---|---|---|---|---|
+| 0 | body length | 0 | 0 | 0 |
+| 4 | metadata length | 0 | 0 | 0 |
+| 6 | component | 9 (Util) | 9 | 9 |
+| 8 | command | 2 (`ping`) | 2 | 2 |
+| 10 | message number | 0 | 1 | 2 |
+| 13 | kind; user index | 0; 0 | 0; 0 | 0; 0 |
+| 14 | two bytes | 0 | 0 | 0 |
+
+### Conclusion
+
+| Question | Answer | Confidence |
+|---|---|---|
+| Does the connection reach the Blaze listener? | Yes | confirmed (server and emulator logs) |
+| TLS or a Blaze packet? | A plain Blaze packet; `secure` 0 is honoured | confirmed |
+| Does it match R-012? | Yes: 16-byte header, big-endian, every field where R-012 puts it. Kind 0 is a request (R-012: likely) | confirmed |
+| What does the game ask first? | Util `ping` (component 9, command 2; names from R-007), with an empty body. Not the keep-alive of R-012, which is kind 4 on component 0 | confirmed (numbers); names from the binary |
+| Why does it stop? | Nothing answers; the connection ends after 10 s | likely: not yet tried with an answer |
+| What reply does it need? | Not established | unknown |
+| Does the game use the address its socket now reports? | Not visible: the emulator does not log a successful `sceNetGetsockname`. The packets carry no address | unknown |
+
+### Consequences
+- T-046 (encryption on the Blaze connection) has nothing to do: the server already reads
+  the game's bytes. It can be closed with that evidence.
+- T-047 to T-050 are needed next: the server must read the packet and answer it.
+- R-012 section 1 is confirmed on a running connection; no body has been seen yet, so
+  section 2 (TDF) is still from code only.

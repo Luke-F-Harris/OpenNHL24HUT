@@ -223,27 +223,29 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 
 ### Blaze connection security
 - Status: confirmed (code) that the redirector reply's `secure` flag decides; the checks
-  below are likely (routines read in part). Not yet seen on a connection.
+  below are likely (routines read in part). Seen on a connection with `secure` off: the
+  game sends plain Blaze packets (confirmed, R-013, T-062).
 - Direction: both
 - Transport: Blaze, over console sockets
 - Behavior: plain when `secure` is off. When on, the game's own TLS code checks the
   certificate's dates, matches its name with the host connected to (`*` stands for one
   name part) and requires a signature by a trusted authority; a self-signed authority
   sent in `certificateList` is added to that list.
-- Connecting (confirmed, R-013 "After the fix"): the game makes a non-blocking TCP
-  socket, binds it to the PC's network address with port 0, and connects to the reply's
-  address. In our emulator build the connect to 127.0.0.1 fails with error 49 ("address
-  not available") because of that bind, and the socket is closed with nothing sent.
+- Connecting (confirmed, R-013): the game makes a non-blocking TCP socket, binds it to
+  the PC's network address with port 0, and connects to the reply's address. In our
+  emulator build before T-062 the connect to 127.0.0.1 failed with error 49 ("address not
+  available") because of that bind. Since T-062 it connects.
 - Our answer: `secure` off (R-011; sent since T-044). The `blaze` listener only
-  records what arrives; no connection from the game has reached it yet (R-013).
+  records what arrives.
 - Evidence: R-011 sections 3 to 5; R-013; binary `0x1323b40`, `0x1330810`, `0x13327f0`,
   `0x1335a00`.
-- Last updated: 2026-11-29 (T-061)
+- Last updated: 2026-11-29 (T-062)
 
 ## 5. Blaze framing and encoding
 
 ### Frame header
-- Status: confirmed (code), except where marked; not yet seen on a connection.
+- Status: confirmed (code), except where marked; request headers also seen on a
+  connection (R-013, T-062).
 - Direction: both
 - Transport: Blaze (`Fire2Connection`)
 - Layout: 16-byte header, then `M` bytes of metadata, then `N` bytes of body. Header
@@ -256,7 +258,7 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 | 6 | 2 | component | confirmed |
 | 8 | 2 | command (notification number in a notification: inferred) | confirmed |
 | 10 | 3 | message number | confirmed |
-| 13 | 1 | top 3 bits kind: 0 request (inferred), 1 reply, 2 notification, 3 error reply, 4 ping, 5 ping reply; low 5 bits user index | confirmed |
+| 13 | 1 | top 3 bits kind: 0 request (confirmed, R-013), 1 reply, 2 notification, 3 error reply, 4 ping, 5 ping reply; low 5 bits user index | confirmed |
 | 14 | 2 | zero when the game writes it; assumed ignored | confirmed (written) |
 
 - Behavior: replies are matched by message number. Metadata is a `Blaze::Fire2Metadata`
@@ -265,8 +267,9 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   built-in times 15 s quiet, 20 s wait (inferred).
 - Unknown: error numbers, largest packet size, when the session key is sent.
 - Our answer: none yet (T-047, T-050).
-- Evidence: R-012 section 1; binary `0x775cab0`, `0x775cf50`, `0x775f210`, `0x775ebf0`.
-- Last updated: 2026-11-29 (T-043)
+- Evidence: R-012 section 1; R-013; binary `0x775cab0`, `0x775cf50`, `0x775f210`,
+  `0x775ebf0`.
+- Last updated: 2026-11-29 (T-062)
 
 ### TDF encoding
 - Status: confirmed (code), except variable and generic contents (inferred); not yet
@@ -302,8 +305,8 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Not given: which type a command takes and returns (inferred from the names).
 - Last updated: 2026-11-29 (T-034)
 ### Component and command numbers
-- Status: confirmed (names and numbers in the binary; not yet seen on a connection,
-  except the redirector path). Redirector 5, Authentication 1, Util 9, GameManager 4,
+- Status: confirmed (names and numbers in the binary; seen on a connection: the
+  redirector path and Util command 2, R-013). Redirector 5, Authentication 1, Util 9, GameManager 4,
   CardHouse 2148, HutGameModes 2188; 35 components and 573 commands in all.
 - Examples: Redirector 1 `getServerInstance`, 17 `getServerInstanceHttp` (the HTTP path
   `redirector/getServerInstance` is recorded under 17); Authentication 10 `login`;
@@ -313,7 +316,22 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 
 ## 6. Blaze login and session
 
-- Status: unknown.
+- Status: unknown, apart from the first request.
+
+### Util: ping (first request on the Blaze connection)
+- Status: confirmed (the request, as received); the reply is unknown.
+- Direction: game to server
+- Transport: Blaze (component 9, command 2)
+- Identifiers: command name `ping` from the binary (R-007)
+- Layout: header only: no metadata, no body, kind 0, user index 0. The message number was
+  0, 1 and 2 on three successive connections.
+- Behavior: sent right after connecting. With no answer, the connection ends 10.0 s later
+  and the game shows "NETWORK CONNECTION ISSUE". Different from the keep-alive ping
+  (section 5: kind 4, component 0).
+- Our answer: none yet (T-047, T-050).
+- Evidence: R-013 "The Blaze connection"; protocol log session
+  `20261130-003133Z-a8bacf`, connections 5, 7 and 9.
+- Last updated: 2026-11-29 (T-062)
 
 ## 7. HUT
 

@@ -46,7 +46,7 @@ The first configure downloads GoogleTest from GitHub.
 | Target | Our tests in it |
 |---|---|
 | `shadps4_net_test` | `HutIdentityTest`, `HutNetLogTest`, `HutRedirectTest`, `HutPinTest`, `HutGuardTest`, `HutGuardSocketTest`, `NetP2PGuest.LocalModeRefusesAPeerElsewhere` |
-| `shadps4_net_lib_test` | `NetLib.ResolverUsesTheRedirectTable`, `HutLogSinkTest` |
+| `shadps4_net_lib_test` | `NetLib.ResolverUsesTheRedirectTable`, `HutLogSinkTest`, `HutBindTest` (T-062; needs a network adapter with a gateway, else skipped) |
 | `shadps4_settings_test` | `EmulatorSettingsTest.*Hut*` |
 | `shadps4_net_kernel_test` | `NetKernel.LocalModeAnswersTheIpWithoutAProbeAndStopsUPnP` |
 | `shadps4_hut_http_test` | `HutHttpPendingTest` (T-061; a request goes to a server on this PC) |
@@ -82,6 +82,9 @@ With the switch on, the loopback guard (T-023) also applies:
 - shadNet and UPnP are off, whatever their own settings say.
 - The local IP address comes from the PC's network adapter list, without the usual
   connection to 1.1.1.1 (T-039).
+- A TCP socket bound to that address on no particular port (port 0) is bound to "any
+  address" instead, because Windows would not let it connect to loopback (T-062). If the
+  game listens on such a socket, other adapters and loopback reach it too.
 
 The switch is off in a new `user\config.json`, and `build-emulator.ps1` does not set it;
 `scripts\run-game.ps1 -Network` switches it on and replaces `hut_redirects` with the list
