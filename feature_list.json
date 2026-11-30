@@ -491,6 +491,20 @@
     "passes": true
   },
   {
+    "id": "T-062",
+    "milestone": "M3",
+    "description": "Emulator: under hut_local_mode, a TCP socket that the game binds to this PC's network address with port 0 can still connect to 127.0.0.1 (R-013), so the game reaches the Blaze listener. The game run is then repeated and R-013 records what follows.",
+    "req_ids": ["REQ-002", "REQ-003", "REQ-111", "REQ-142", "REQ-150"],
+    "verification_steps": [
+      "An emulator unit test, which fails without the change, shows that with hut_local_mode on, a TCP socket bound to this PC's network address with port 0 connects to a listener on 127.0.0.1; and that binds with the switch off, on other socket kinds, with a given port or to other addresses are passed on as before. The network test targets named in emulator\\README.md show no failure that the unchanged source does not also show.",
+      "The change is committed on hut-local and pushed, emulator\\PIN names that commit, and build-emulator.ps1 builds it.",
+      "MANUAL (the owner, or the agent with the game-test skill as the owner asked): a networked run with Lib.Net logged at debug, restored afterwards, shows the game's connect to the Blaze port no longer failing with 'address not available'.",
+      "R-013 and docs/protocol.md record whether the connection reaches the Blaze listener, whether the first bytes are TLS or a Blaze packet, and how they compare with R-012; on failure, why, as far as the logs show.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0; check-repo.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
     "id": "T-046",
     "milestone": "M3",
     "description": "If the Blaze connection is encrypted and does not complete as it is, make it complete by the smallest change R-011 and R-013 support (server setting, or a memory patch in our emulator build), so the server records the game's decrypted bytes.",

@@ -618,7 +618,8 @@ is invented: each comes from the binary or from what the running game accepts.
 | T-044 | build | The redirector answers with our Blaze address | 002, 003, 103 | T-042 |
 | T-045 | spike (manual) | The first Blaze connection | 002, 003, 111, 150; U2, U6 | T-043, T-044 |
 | T-061 | build (manual) | Emulator: the game can read the answer to a web request | 002, 003, 111, 142, 150 | T-045 |
-| T-046 | build (manual, conditional) | Make the encrypted Blaze connection complete | 002, 003, 112 | T-045, T-061 |
+| T-062 | build (manual) | Emulator: the game can connect to this PC after binding its network address | 002, 003, 111, 142, 150 | T-061 |
+| T-046 | build (manual, conditional) | Make the encrypted Blaze connection complete | 002, 003, 112 | T-045, T-061, T-062 |
 | T-047 | build | `Hut.Blaze` project and the packet frame codec | 003, 103, 143 | T-043 |
 | T-048 | build | TDF decoder | 003, 103, 121, 143 | T-043, T-047 |
 | T-049 | build | TDF encoder | 003, 143 | T-048 |
@@ -675,6 +676,21 @@ Added 2026-11-29, owner approved, after R-013. Done before T-046.
   and record in R-013 whether it connects to the Blaze listener and what it sends first.
   If the game still does not read the reply, record why and stop; do not add further
   emulator changes without the owner's approval.
+- Verify: see `feature_list.json`.
+
+### T-062 Build: Emulator: the game can connect to this PC after binding its network address
+Added 2026-11-29, owner approved, after T-061 (R-013 "After the fix"). Done before T-046.
+- Files: EMUSRC network library (where a guest socket is bound), an emulator unit test,
+  `emulator\PIN`, `emulator\README.md` (test list), R-013, `docs/protocol.md`.
+- Do: only with `hut_local_mode` on, when the game binds a TCP socket to this PC's own
+  network address with port 0, bind it to "any address" instead, so that Windows picks a
+  source address that can reach 127.0.0.1. Other binds (switch off, other socket kinds,
+  a given port, other addresses) stay as they are. Commit on `hut-local`, push, update
+  the pin, rebuild, then run the game with `Lib.Net` logged at debug and record in
+  R-013 whether it connects to the Blaze listener, what it sends first, and any later
+  use of the address the socket now reports as its own. If the connection still fails,
+  record why and stop; do not add further emulator changes without the owner's approval.
+- The loopback guard, the firewall rules and the server's loopback binding do not change.
 - Verify: see `feature_list.json`.
 
 ### T-046 Build: Make the encrypted Blaze connection complete
@@ -801,8 +817,8 @@ tasks yet.
 | REQ | Priority | Design | Tasks (M1 to M3) | Later |
 |---|---|---|---|---|
 | 001 Signed-in state | MUST | D2, D4 | T-027, T-028, T-029, T-033 | |
-| 002 Local redirection | MUST | D2, D3 | T-020, T-022, T-026, T-029, T-030, T-031, T-032, T-033, T-042, T-044, T-045, T-046, T-061 | |
-| 003 Login and session | MUST | D4, D5, D15 | T-029, T-033, T-034, T-040, T-042 to T-050, T-052, T-060, T-061 | |
+| 002 Local redirection | MUST | D2, D3 | T-020, T-022, T-026, T-029, T-030, T-031, T-032, T-033, T-042, T-044, T-045, T-046, T-061, T-062 | |
+| 003 Login and session | MUST | D4, D5, D15 | T-029, T-033, T-034, T-040, T-042 to T-050, T-052, T-060, T-061, T-062 | |
 | 010 Starter club | MUST | D6, D11 | | M4 |
 | 011 Persistence | MUST | D6, D11 | | M4 |
 | 012 Collection | MUST | D6, D11 | | M4 |
@@ -831,7 +847,7 @@ tasks yet.
 | 102 Database backup and reset | MUST | D11, D12 | | M4 |
 | 103 Robust server | MUST | D5, D15 | T-007, T-044, T-047, T-048, T-050 | |
 | 110 Loopback only | MUST | D3 | T-005, T-007 | |
-| 111 No external game traffic | MUST | D2, D3 | T-021, T-023, T-024, T-025, T-026, T-033, T-039, T-041, T-045, T-046, T-052, T-060, T-040, T-061 | every manual run |
+| 111 No external game traffic | MUST | D2, D3 | T-021, T-023, T-024, T-025, T-026, T-033, T-039, T-041, T-045, T-046, T-052, T-060, T-040, T-061, T-062 | every manual run |
 | 112 Clean repository | MUST | D17 | T-001, T-003, T-011, T-031, T-046 | |
 | 113 Untrusted data | MUST | Design section 1 note | | AGENTS.md (Phase 4) |
 | 114 No real money | MUST | D3, D6 | | M5 |
@@ -842,7 +858,7 @@ tasks yet.
 | 131 No gameplay cost | SHOULD | D16 | | M6 |
 | 140 One-command setup | MUST | D17 | T-002, T-003, T-004 | init.ps1 (Phase 4) |
 | 141 Start and stop | MUST | D17 | T-008, T-024, T-037 | |
-| 142 Separate emulator build | MUST | D2, D17 | T-010, T-011, T-012, T-013, T-061 | |
+| 142 Separate emulator build | MUST | D2, D17 | T-010, T-011, T-012, T-013, T-061, T-062 | |
 | 143 Tests without the game | SHOULD | D16 | T-002, T-003, T-047, T-048, T-049 | |
-| 150 Evidence-based protocol record | MUST | D14 | T-020, T-034, T-042, T-043, T-045, T-052, T-061 | protocol.md (Phase 4) |
+| 150 Evidence-based protocol record | MUST | D14 | T-020, T-034, T-042, T-043, T-045, T-052, T-061, T-062 | protocol.md (Phase 4) |
 | 151 Session-independent memory | MUST | Phase 4 harness | T-001, T-004 | AGENTS.md, progress.md |

@@ -1271,3 +1271,14 @@ Entry template:
   Not recorded in `docs/design.md` (out of this task's files).
 - Next: the owner decides on the emulator change proposed in R-013; T-047 does not depend
   on it.
+
+## 2026-11-29  Plan: T-062 added (owner approved; no task closed)
+- Changed: `docs/tasks.md` section 5 (T-062, now also a dependency of T-046) and
+  traceability; `feature_list.json` (new entry T-062, passes=false).
+- Verified: `feature_list.json` parses, the diff only adds the new entry;
+  `check-repo.ps1` exit 0. Documents only.
+- Result: no passes change.
+- Blockers: none.
+- Dead ends: none.
+- Notes: the owner also approved uploading this repository. T-062 has not been started.
+- Next: T-062, when the owner names it (otherwise T-047 is next by task number).
