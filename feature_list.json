@@ -663,6 +663,53 @@
     "passes": false
   },
   {
+    "id": "T-063",
+    "milestone": "M3",
+    "description": "Spike: from the binary, find the XML form of the redirector reply's certificateList, the fields of the GetAuthForPs4Client request and reply, and what the game's code requires of that connection. Finding in docs/research/R-019-account-connection.md.",
+    "req_ids": ["REQ-002", "REQ-003", "REQ-150"],
+    "verification_steps": [
+      "docs/research/R-019-account-connection.md exists with question, method, evidence, conclusion.",
+      "The finding lists, with binary addresses and a confidence for each: the XML form of certificateList and whether its authorities serve the account connection; the fields of the GetAuthForPs4Client request and reply with their numbers and types; the protocol versions and TLS settings the connection needs. What was not established is listed as unknown.",
+      "docs/protocol.md is updated; check-repo.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-064",
+    "milestone": "M3",
+    "description": "The redirector reply hands the game our authority, the account name points at this PC, and the game completes a TLS handshake with a listener there.",
+    "req_ids": ["REQ-002", "REQ-111", "REQ-143"],
+    "verification_steps": [
+      "dotnet test --filter Redirector passes: with the setting on, the reply holds our authority in the form R-019 gives; with it off, the reply is as before.",
+      "MANUAL: the owner runs the game signed in; the protocol log shows a completed TLS handshake on the account listener. After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0.",
+      "docs/protocol.md is updated; no certificate or key is committed; ci.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-065",
+    "milestone": "M3",
+    "description": "A gRPC listener on a loopback port, on ASP.NET Core's web server (ADR-0010), records each request and answers one it has no handler for as not implemented.",
+    "req_ids": ["REQ-003", "REQ-110", "REQ-143"],
+    "verification_steps": [
+      "dotnet test --filter Grpc passes: the listener binds only to loopback; a request over HTTP/2 with TLS is recorded in the protocol log; one without a handler is marked UNHANDLED and answered with the gRPC status for not implemented.",
+      "ci.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-066",
+    "milestone": "M3",
+    "description": "The account listener answers GetAuthForPs4Client with a local placeholder code, and the game goes on to send its login.",
+    "req_ids": ["REQ-002", "REQ-003", "REQ-111", "REQ-143"],
+    "verification_steps": [
+      "dotnet test --filter AccountStub passes: the request is answered with the reply fields R-019 gives, holding local placeholder values; any other request there is logged as UNHANDLED.",
+      "MANUAL: the owner runs the game signed in; the protocol log shows the account request answered and then a login request on the Blaze connection. After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0.",
+      "docs/protocol.md records each reply field with its evidence; no PSN or EA credential is used or stored; ci.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
     "id": "T-060",
     "milestone": "M3",
     "description": "Gate: with the login requests answered, the game reports an online state, reaches its online main menu and lets Hockey Ultimate Team be selected. Recorded in docs/research/R-015-m3-gate.md.",

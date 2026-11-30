@@ -198,7 +198,7 @@ read. That is far beyond the usual task size, includes unknowns that are spike w
 needs a decision on how to speak HTTP/2 (the web server of ASP.NET Core, whose runtime
 is installed on this PC, would be a new dependency; writing our own is the other way).
 
-### Proposed split (needs the owner's approval; nothing added)
+### Proposed split (approved 2026-11-29: steps a to d are T-063 to T-066; ADR-0010)
 | Step | Type | Content |
 |---|---|---|
 | a | spike | Static: the XML form of `certificateList`; the fields of `GetAuthForPs4ClientResponse`; what the SDK's connection requires (protocol version negotiation) |

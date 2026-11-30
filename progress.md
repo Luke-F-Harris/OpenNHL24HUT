@@ -1574,3 +1574,18 @@ Entry template:
 - Dead ends: a TLS listener with our certificate alone is not enough.
 - Notes: T-058 was not started. This record is a "WIP T-057" commit, not pushed.
 - Next: the owner decides; then T-057.
+
+## 2026-11-29  Plan: T-057 split into T-063 to T-066, ADR-0010 (owner approved; no task closed)
+- Changed: `feature_list.json` (four new entries, passes=false); `docs\tasks.md`
+  section 5 and traceability; new `docs\decisions\ADR-0010-account-listener-aspnet-core.md`
+  (the account listener uses ASP.NET Core's web server); R-018 (note of approval).
+- Verified: `feature_list.json` parses and the diff only adds the new entries;
+  `scripts\init.ps1`: "init: OK". Documents only.
+- Result: no passes change.
+- Blockers: none.
+- Dead ends: none.
+- Notes: the owner also asked for the push, including the "WIP T-057" commit. T-057
+  keeps its entry and now depends on the four tasks. Not approved or added: the task to
+  list every online-configuration name screens ask for, and the note for
+  `docs\design.md` 3.3 (R-018).
+- Next: T-063.

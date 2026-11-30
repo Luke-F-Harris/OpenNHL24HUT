@@ -630,7 +630,11 @@ is invented: each comes from the binary or from what the running game accepts.
 | T-054 | build | Answer `ping` and `preAuth` | 003, 143, 150 | T-053 |
 | T-055 | build | Answer `fetchClientConfig` from a settings file | 003, 143, 150 | T-053, T-054 |
 | T-056 | spike (manual) | What does the game ask once these are answered? | 003, 111, 150; U2 | T-054, T-055 |
-| T-057 | build (manual, conditional) | Local stand-in for the EA account step | 002, 003, 111, 143 | T-056 |
+| T-063 | spike | The certificate list, the account messages and what the connection needs | 002, 003, 150; U1, U6 | T-056 |
+| T-064 | build (manual) | The game completes a TLS handshake with this PC for the account name | 002, 111, 143 | T-063 |
+| T-065 | build | A gRPC listener on loopback | 003, 110, 143 | T-063, T-064 |
+| T-066 | build (manual) | Answer `GetAuthForPs4Client` | 002, 003, 111, 143 | T-064, T-065 |
+| T-057 | build (manual, conditional) | Local stand-in for the EA account step | 002, 003, 111, 143 | T-056, T-063 to T-066 |
 | T-058 | build (manual) | Answer login, `postAuth` and the notifications | 003, 111, 143, 150 | T-056, T-057 |
 | T-060 | build (manual) | **Gate**: the online menu opens and HUT can be selected | 003, 111 | T-052 to T-058 and any answer task added later |
 | T-040 | spike (manual) | Do HUT screens run stably in the emulator? | 003; U5 | T-060 |
@@ -774,6 +778,8 @@ T-059 stays free.
 - Do: design 3.3, only what R-018 calls for; skip with a note in `progress.md` if
   nothing is needed. Loopback only. A needed emulator change, or anything outside the
   design, is proposed first.
+- Split 2026-11-29 (owner approved, R-018) into T-063 to T-066, done first. T-057 then
+  only closes the step: run its verification steps and record the result.
 - Verify: see `feature_list.json`.
 
 ### T-058 Build: Answer login, `postAuth` and the notifications
@@ -787,6 +793,33 @@ T-059 stays free.
 - Do: no new code unless an earlier task left a gap. Not to be picked before the answer
   tasks that follow T-052 are written and pass.
 - Result: `docs/research/R-015-m3-gate.md` with the proposed gate outcome.
+- Verify: see `feature_list.json`.
+
+### T-063 Spike: The certificate list, the account messages and the connection
+T-063 to T-066 added 2026-11-29, owner approved, splitting T-057.
+- Output: `docs/research/R-019-account-connection.md`. Time box: 3 sessions.
+- Question: in what XML form does `certificateList` reach the game and does it serve the
+  account connection; what are the fields of `GetAuthForPs4Client` and its reply; what
+  does the game require of the connection?
+- Method: static reading of the 1.60 binary. The game is not changed.
+- Verified by: see `feature_list.json`.
+
+### T-064 Build: The game completes a TLS handshake with this PC for the account name
+- Files: `src/Hut.Server/Redirector.cs`, config, `scripts/make-certs.ps1` if needed,
+  tests, `docs/protocol.md`.
+- Do: as R-019 shows. `accounts.grpc.ea.com` points at 127.0.0.1 and the certificate is
+  remade to name it. If this route does not work, record why and stop; an emulator
+  change or a patch is proposed first.
+- Verify: see `feature_list.json`.
+
+### T-065 Build: A gRPC listener on loopback
+- Files: `src/Hut.Server`, config, tests.
+- Do: ADR-0010. It takes over the account port from the listener of T-064.
+- Verify: see `feature_list.json`.
+
+### T-066 Build: Answer `GetAuthForPs4Client`
+- Files: `src/Hut.Server` handler, config, tests, `docs/protocol.md`.
+- Do: only the fields R-019 supports, with local placeholder values.
 - Verify: see `feature_list.json`.
 
 ### T-040 Spike: Do HUT screens run stably in the emulator?
@@ -867,8 +900,8 @@ tasks yet.
 | REQ | Priority | Design | Tasks (M1 to M3) | Later |
 |---|---|---|---|---|
 | 001 Signed-in state | MUST | D2, D4 | T-027, T-028, T-029, T-033 | |
-| 002 Local redirection | MUST | D2, D3 | T-020, T-022, T-026, T-029, T-030, T-031, T-032, T-033, T-042, T-044, T-045, T-046, T-057, T-061, T-062 | |
-| 003 Login and session | MUST | D4, D5, D15 | T-029, T-033, T-034, T-040, T-042 to T-050, T-052 to T-058, T-060, T-061, T-062 | |
+| 002 Local redirection | MUST | D2, D3 | T-020, T-022, T-026, T-029, T-030, T-031, T-032, T-033, T-042, T-044, T-045, T-046, T-057, T-061 to T-064, T-066 | |
+| 003 Login and session | MUST | D4, D5, D15 | T-029, T-033, T-034, T-040, T-042 to T-050, T-052 to T-058, T-060 to T-063, T-065, T-066 | |
 | 010 Starter club | MUST | D6, D11 | | M4 |
 | 011 Persistence | MUST | D6, D11 | | M4 |
 | 012 Collection | MUST | D6, D11 | | M4 |
@@ -896,8 +929,8 @@ tasks yet.
 | 101 Backups before risk | MUST | D17 | T-013, T-024 | |
 | 102 Database backup and reset | MUST | D11, D12 | | M4 |
 | 103 Robust server | MUST | D5, D15 | T-007, T-044, T-047, T-048, T-050 | |
-| 110 Loopback only | MUST | D3 | T-005, T-007 | |
-| 111 No external game traffic | MUST | D2, D3 | T-021, T-023, T-024, T-025, T-026, T-033, T-039, T-041, T-045, T-046, T-052, T-056, T-057, T-058, T-060, T-040, T-061, T-062 | every manual run |
+| 110 Loopback only | MUST | D3 | T-005, T-007, T-065 | |
+| 111 No external game traffic | MUST | D2, D3 | T-021, T-023, T-024, T-025, T-026, T-033, T-039, T-041, T-045, T-046, T-052, T-056, T-057, T-058, T-060, T-040, T-061, T-062, T-064, T-066 | every manual run |
 | 112 Clean repository | MUST | D17 | T-001, T-003, T-011, T-031, T-046 | |
 | 113 Untrusted data | MUST | Design section 1 note | | AGENTS.md (Phase 4) |
 | 114 No real money | MUST | D3, D6 | | M5 |
@@ -909,6 +942,6 @@ tasks yet.
 | 140 One-command setup | MUST | D17 | T-002, T-003, T-004 | init.ps1 (Phase 4) |
 | 141 Start and stop | MUST | D17 | T-008, T-024, T-037 | |
 | 142 Separate emulator build | MUST | D2, D17 | T-010, T-011, T-012, T-013, T-061, T-062 | |
-| 143 Tests without the game | SHOULD | D16 | T-002, T-003, T-047, T-048, T-049, T-054, T-055, T-057, T-058 | |
-| 150 Evidence-based protocol record | MUST | D14 | T-020, T-034, T-042, T-043, T-045, T-052 to T-056, T-058, T-061, T-062 | protocol.md (Phase 4) |
+| 143 Tests without the game | SHOULD | D16 | T-002, T-003, T-047, T-048, T-049, T-054, T-055, T-057, T-058, T-064 to T-066 | |
+| 150 Evidence-based protocol record | MUST | D14 | T-020, T-034, T-042, T-043, T-045, T-052 to T-056, T-058, T-061 to T-063 | protocol.md (Phase 4) |
 | 151 Session-independent memory | MUST | Phase 4 harness | T-001, T-004 | AGENTS.md, progress.md |
