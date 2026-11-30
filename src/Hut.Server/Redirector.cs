@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
+using System.Security.Cryptography;
 using System.Text;
 using System.Xml;
 using Hut.Core.Config;
@@ -27,17 +28,25 @@ public sealed class Redirector
     public const string ListenerName = "redirector";
     public const string BlazeListenerName = "blaze";
 
+    // The largest authority the game takes (R-011).
+    private const int MaxAuthorityBytes = 4096;
+
     // The game's request is about 1,100 bytes (protocol.md section 3).
     private const int MaxRequestBytes = 16 * 1024;
 
     private readonly RequestVerdict _answer;
 
-    private Redirector(IPAddress address, int port, bool secure)
+    private Redirector(IPAddress address, int port, bool secure, byte[]? authority)
     {
         // The reply carries the address as one number, its first byte highest (R-011).
         var ip = BinaryPrimitives.ReadUInt32BigEndian(address.GetAddressBytes());
-        var body = string.Join(
-            '\n',
+        // R-019: one child element per authority, its text the certificate in Base64 with
+        // no spaces or line breaks. The game does not check the child's name.
+        string[] certificates = authority is null
+            ? []
+            : ["  <certificatelist>", $"    <entry>{Encode(authority)}</entry>", "  </certificatelist>"];
+        string[] lines =
+        [
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
             "<serverinstanceinfo>",
             "  <address member=\"0\">",
@@ -47,11 +56,15 @@ public sealed class Redirector
             "    </valu>",
             "  </address>",
             $"  <secure>{(secure ? 1 : 0)}</secure>",
+            .. certificates,
             "</serverinstanceinfo>",
-            "");
+            "",
+        ];
+        var body = string.Join('\n', lines);
         var reply = "HTTP/1.1 200 OK\r\nContent-Type: application/xml\r\n"
             + $"Content-Length: {body.Length}\r\nConnection: close\r\n\r\n{body}";
-        Description = $"Blaze at {address}:{port}, secure {(secure ? "on" : "off")}";
+        Description = $"Blaze at {address}:{port}, secure {(secure ? "on" : "off")}"
+            + (authority is null ? "" : ", with our authority");
         _answer = new RequestVerdict(
             Encoding.ASCII.GetBytes(reply), "getServerInstance request", $"getServerInstance reply: {Description}");
     }
@@ -82,7 +95,35 @@ public sealed class Redirector
                 $"server.redirector.secure and \"tls\" of the '{BlazeListenerName}' listener must both be true or both false.");
         }
 
-        return new Redirector(config.BindAddress, blaze.Port, config.RedirectorSecure);
+        var authority = config.RedirectorSendsAuthority ? ReadAuthority(config.LocalRoot) : null;
+        return new Redirector(config.BindAddress, blaze.Port, config.RedirectorSecure, authority);
+    }
+
+    // The certificate goes in its text (PEM) form. The game takes the length of the Base64
+    // text for the certificate's, so bytes of no meaning follow it: the running game
+    // refused the binary (DER) form and accepted this one (R-019 "Follow-up").
+    private static string Encode(byte[] certificate) =>
+        Convert.ToBase64String(Encoding.ASCII.GetBytes(PemEncoding.WriteString("CERTIFICATE", certificate) + "\n"));
+
+    // The authority's certificate, as scripts\make-certs.ps1 writes it (DER form).
+    private static byte[] ReadAuthority(string localRoot)
+    {
+        const string Remedy = "run scripts\\make-certs.ps1 -Force, or set server.redirector.send_authority to false.";
+        var path = Path.Combine(localRoot, "certs", "ca.cer");
+        byte[] bytes;
+        try
+        {
+            bytes = File.ReadAllBytes(path);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new ConfigException($"Cannot read the authority certificate {path}: {e.Message} Then {Remedy}");
+        }
+
+        return bytes.Length is > 0 and <= MaxAuthorityBytes
+            ? bytes
+            : throw new ConfigException(
+                $"The authority certificate {path} has {bytes.Length} bytes; the game takes 1 to {MaxAuthorityBytes}: {Remedy}");
     }
 
     /// <summary>The <see cref="Responder"/> of the redirector listener.</summary>

@@ -17,8 +17,15 @@ public static class TlsListener
         string name,
         ProtocolLog log,
         TlsCertificate certificate,
-        Responder? respond = null) =>
-        RawListener.Start(address, port, name, log, certificate.AuthenticateAsync, respond);
+        Responder? respond = null,
+        bool http2 = false) =>
+        RawListener.Start(
+            address,
+            port,
+            name,
+            log,
+            (connection, cancel) => certificate.AuthenticateAsync(connection, http2, cancel),
+            respond);
 }
 
 /// <summary>
@@ -77,18 +84,28 @@ public sealed class TlsCertificate : IDisposable
         return new TlsCertificate(publicPart.CopyWithPrivateKey(stored), key, keyName);
     }
 
-    /// <summary>The server side of the handshake. Returns the decrypted stream and the version used.</summary>
-    public async Task<(Stream Stream, string Note)> AuthenticateAsync(Stream connection, CancellationToken cancel)
+    /// <summary>The server side of the handshake, offering no protocol of its own.</summary>
+    public Task<(Stream Stream, string Note)> AuthenticateAsync(Stream connection, CancellationToken cancel) =>
+        AuthenticateAsync(connection, http2: false, cancel);
+
+    /// <summary>
+    /// The server side of the handshake. Returns the decrypted stream and the version used.
+    /// With http2 it also offers to speak HTTP/2 (ALPN "h2"), and the note says so when
+    /// the client agrees.
+    /// </summary>
+    public async Task<(Stream Stream, string Note)> AuthenticateAsync(
+        Stream connection, bool http2, CancellationToken cancel)
     {
         var tls = new SslStream(connection);
         try
         {
-            // The versions the game offers (R-005). Windows picks the cipher suite.
+            // The versions the game offers (R-005, R-019). Windows picks the cipher suite.
             await tls.AuthenticateAsServerAsync(
                 new SslServerAuthenticationOptions
                 {
                     ServerCertificate = _certificate,
                     EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13,
+                    ApplicationProtocols = http2 ? [SslApplicationProtocol.Http2] : null,
                 },
                 cancel);
         }
@@ -98,7 +115,9 @@ public sealed class TlsCertificate : IDisposable
             throw;
         }
 
-        return (tls, $"TLS handshake complete ({tls.SslProtocol})");
+        var agreed = tls.NegotiatedApplicationProtocol;
+        var protocol = agreed.Protocol.IsEmpty ? "" : $", {agreed}";
+        return (tls, $"TLS handshake complete ({tls.SslProtocol}{protocol})");
     }
 
     public void Dispose()

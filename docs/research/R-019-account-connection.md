@@ -192,3 +192,28 @@ Unknown:
 ## Not done
 - Nothing was run (T-064 to T-066 prove it).
 - Other `AuthService` messages and the other `eadp` services were not read.
+
+## Follow-up: the running game (T-064, 2026-11-30)
+
+Runs by the agent with the `game-test` skill: title screen, X, wait.
+
+| Authority in `certificatelist` | Result on the account connection | Protocol log session |
+|---|---|---|
+| Binary (DER) form in Base64, 759 or 760 bytes | refused: "CA fetch request failed", as without it | `20261130-142913Z-20e901` |
+| Text (PEM) form in Base64 (the file `ca.cer` replaced for one run, then restored) | handshake complete, TLS 1.3, `h2`; the request arrives | `20261130-143323Z-3c7595` |
+| PEM form, sent by the server's own code | the same | `20261130-143906Z-7a4b45` |
+
+**Correction.** Section 3 and the first conclusion say DER or PEM. Only PEM worked.
+The likely reason, read in the code: the XML blob decoder sets one size field of the
+blob to the length of the Base64 text (`0x7c65701`) and another to the number of bytes
+decoded (`0x7c658f1`), and the redirector reply's handler passes the first to the
+routine that adds the authority (`0x775bab7`). The certificate is then followed by bytes
+of no meaning. In text form the routine finds the certificate between its marker lines
+and ignores the rest. That the extra bytes are why DER fails is inferred: the binary
+parser was not read to its end.
+
+Confirmed by these runs: the list's XML form for one entry; that its authorities serve
+the account connection; ALPN `h2`; TLS 1.3; our RSA 2048 certificates. With no reply the
+game gives up after 30 s (`FoundationError(1004)`), shows "NETWORK CONNECTION ISSUE",
+and OK gives the main menu. Each run's strict network report passed and the game folder
+was unchanged.

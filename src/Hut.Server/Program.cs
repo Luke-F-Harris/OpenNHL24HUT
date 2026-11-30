@@ -75,8 +75,16 @@ try
             }
             else
             {
+                // The game's account connection offers only HTTP/2 (R-019).
                 listener = wanted.Tls
-                    ? TlsListener.Start(config.BindAddress, wanted.Port, wanted.Name, log, certificate!, respond)
+                    ? TlsListener.Start(
+                        config.BindAddress,
+                        wanted.Port,
+                        wanted.Name,
+                        log,
+                        certificate!,
+                        respond,
+                        http2: wanted.Name == "account")
                     : RawListener.Start(config.BindAddress, wanted.Port, wanted.Name, log, respond: respond);
             }
 

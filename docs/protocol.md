@@ -123,12 +123,13 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 
 ### AuthService::GetAuthForPs4Client (gRPC)
 - Status: confirmed (the request, as the SDK logs it; both layouts, read in the code).
-  No reply has been sent and the request has never reached a server.
+  The request has reached our listener (confirmed, T-064). No reply has been sent.
 - Direction: game to server, and the reply
 - Transport: gRPC over the game's own HTTP/2 client (`ProtoHttp2`) on its own TLS code
   (ProtoSSL), not `sceHttp`. It offers ALPN `h2` only (confirmed, code). TLS 1.2 or 1.3
   and 17 cipher suites by default (likely). No client certificate unless configured
-  (likely).
+  (likely). Seen on the connection (confirmed, T-064): TLS 1.3 with `h2` agreed, then
+  the HTTP/2 opening text and settings (51 bytes) and 325 bytes holding the request.
 - Identifiers: `https://accounts.grpc.ea.com`, path
   `/eadp.nexus.connect.grpc.v1.AuthService/GetAuthForPs4Client`; messages
   `GetAuthForPs4ClientRequest` and `GetAuthResponse` of that package
@@ -171,10 +172,14 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   With the name pointed at this PC (one experiment), the game connects to port 443 and
   fails on our certificate ("CA fetch request failed", -25). A successful call with a
   non-empty `code` is taken as success (confirmed, code); otherwise a non-empty
-  `redirectUri` is read as a web address holding the answer.
-- Our answer: none. The name is listed as unreachable.
-- Evidence: R-018; R-019; binary `0x7960390`, `0x78f3110`, `0x79f28e0`, `0x7876ca0`.
-- Last updated: 2026-11-30 (T-063)
+  `redirectUri` is read as a web address holding the answer. With our authority trusted
+  and no reply, the game gives up after 30 s (`FoundationError(1004)`, "did not receive
+  a HTTP2 success response") and shows the same message (confirmed, T-064).
+- Our answer: none yet. Since T-064 the name points at this PC, where the `account`
+  listener completes the handshake and records what arrives.
+- Evidence: R-018; R-019 and its "Follow-up"; binary `0x7960390`, `0x78f3110`,
+  `0x79f28e0`, `0x7876ca0`; protocol log session `20261130-143906Z-7a4b45`.
+- Last updated: 2026-11-30 (T-064)
 
 ## 3. Redirector
 
@@ -265,7 +270,7 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 | `ip` | number, used when `hostname` is empty; 127.0.0.1 is 2130706433 | confirmed |
 | `port` | port to connect to | confirmed |
 | `secure` | `1` or `true`: TLS; `0` or `false`: plain | confirmed |
-| `certificatelist` | authorities the game adds to its trusted list: one child element (any name) per authority, its text the certificate (DER or PEM) in Base64 with no spaces or line breaks; more than one child unknown | confirmed (code) |
+| `certificatelist` | authorities the game adds to its trusted list: one child element (any name) per authority, its text the certificate in its PEM (text) form, encoded again in Base64 with no spaces or line breaks. The binary (DER) form was refused by the running game; more than one child unknown | confirmed (code; PEM seen to work, T-064) |
 | `trialservicename` | copied if not empty | confirmed |
 | other fields | not used on this path | unknown elsewhere |
 
@@ -273,31 +278,33 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Our answer: since T-044, status 200, `Content-Type: application/xml`,
   `Content-Length`, `Connection: close`, and an XML body with `address member="0"`
   (`ip` 2130706433, `port` of the `blaze` listener, 42127 by default) and `secure` 0
-  (setting `server.redirector.secure`); no `hostname`, no `certificatelist`. Since T-061
+  (setting `server.redirector.secure`); no `hostname`. Since T-064, with setting
+  `server.redirector.send_authority` on, also `certificatelist` holding our authority.
+  Since T-061
   the game reads it (status 200, all 213 body bytes) and starts a connection to
   127.0.0.1:42127 (confirmed). In the T-045 runs it never read the reply, because the
   emulator answered its early status request with the wrong code (R-013).
 - Evidence: R-011; R-013; R-019; `RedirectorTests`; binary `0x77618d0`, `0x7c69800`,
   `0x775b9d0`, `0x7759d50`, `0x7c6aa10`.
-- Last updated: 2026-11-30 (T-063)
+- Last updated: 2026-11-30 (T-064)
 
 ## 4. Transport security (ProtoSSL)
 
 ### Certificate verification
 - Status: confirmed for the redirector: no check takes effect in our emulator build.
-  Confirmed for the account (gRPC) connection: the game's own TLS code does not accept
-  our authority, and asks for it at `gosca18.ea.com:44325`, path
-  `/redirector/findCACertificates` (a `sceHttp` request; reply format unknown).
-  The trusted list is one for the whole program and the account connection uses the same
-  TLS code, so an authority from `certificateList` likely serves it (R-019).
+  Confirmed for the account (gRPC) connection: the game's own TLS code checks the
+  certificate. Without our authority it asks for it at `gosca18.ea.com:44325`, path
+  `/redirector/findCACertificates` (a `sceHttp` request; reply format unknown). With our
+  authority sent in `certificateList` (PEM form) it accepts our server certificate
+  (RSA 2048, signed with SHA-256) and asks nothing of `gosca18` (T-064).
 - Behavior: not all traffic uses it. DirtySDK's ProtoHttp runs on the console
   `sceHttp`/`sceHttps` functions (confirmed in code), and there the emulator turns
   certificate checking off once the game has loaded its own authorities (confirmed in
   emulator source). This covers the redirector request: a certificate with an unknown
   authority, and an expired one with a wrong name, were accepted (confirmed, R-005).
 - Evidence: `docs/design.md` E8; R-002 sections 2, 4 and 5; R-005; R-018 "Follow-up";
-  R-019.
-- Last updated: 2026-11-30 (T-063)
+  R-019 and its "Follow-up".
+- Last updated: 2026-11-30 (T-064)
 
 ### Blaze connection security
 - Status: confirmed (code) that the redirector reply's `secure` flag decides; the checks

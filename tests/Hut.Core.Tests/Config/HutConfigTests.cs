@@ -12,6 +12,7 @@ public class HutConfigTests
         new ListenerConfig("test", 42100),
         new ListenerConfig("redirector", 42230, Tls: true),
         new ListenerConfig("blaze", 42127),
+        new ListenerConfig("account", 443, Tls: true),
     ];
 
     private static HutConfig Parse(string json) => HutConfig.Parse(json, BaseDirectory);
@@ -27,6 +28,7 @@ public class HutConfigTests
         Assert.Equal(IPAddress.Loopback, config.BindAddress);
         Assert.Equal(Defaults, config.Listeners);
         Assert.False(config.RedirectorSecure);
+        Assert.False(config.RedirectorSendsAuthority);
         Assert.Equal(Path.Combine(BaseDirectory, ".local"), config.LocalRoot);
         AssertBlazeDefaults(config.Blaze);
     }
@@ -56,6 +58,16 @@ public class HutConfigTests
         Assert.Equal(expected, config.RedirectorSecure);
     }
 
+    [Theory]
+    [InlineData("true", true)]
+    [InlineData("false", false)]
+    public void The_redirector_send_authority_setting_is_read(string written, bool expected)
+    {
+        var config = Parse($$"""{ "server": { "redirector": { "send_authority": {{written}} } } }""");
+
+        Assert.Equal(expected, config.RedirectorSendsAuthority);
+    }
+
     [Fact]
     public void Committed_config_file_loads_the_defaults_relative_to_the_repository()
     {
@@ -66,6 +78,8 @@ public class HutConfigTests
         Assert.Equal(IPAddress.Loopback, config.BindAddress);
         Assert.Equal(Defaults, config.Listeners);
         Assert.False(config.RedirectorSecure);
+        // On in the file, so that the game trusts the account listener (R-019).
+        Assert.True(config.RedirectorSendsAuthority);
         Assert.Equal(Path.Combine(repo, ".local"), config.LocalRoot);
         AssertBlazeDefaults(config.Blaze);
     }

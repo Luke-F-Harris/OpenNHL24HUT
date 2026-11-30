@@ -68,6 +68,7 @@ public sealed record HutConfig(
     IReadOnlyList<ListenerConfig> Listeners,
     string LocalRoot,
     bool RedirectorSecure,
+    bool RedirectorSendsAuthority,
     BlazeConfig Blaze)
 {
     private static readonly JsonDocumentOptions JsonOptions = new()
@@ -108,6 +109,7 @@ public sealed record HutConfig(
             var listeners = ParseListeners(server);
             var redirector = server is { } s ? Section(s, "redirector", "server.redirector") : null;
             var secure = Flag(redirector, "secure", "server.redirector.secure");
+            var sendAuthority = Flag(redirector, "send_authority", "server.redirector.send_authority");
             var localRoot = Text(paths, "local_root", ".local", "paths.local_root");
             if (string.IsNullOrWhiteSpace(localRoot))
             {
@@ -119,6 +121,7 @@ public sealed record HutConfig(
                 listeners,
                 Path.GetFullPath(localRoot, baseDirectory),
                 secure,
+                sendAuthority,
                 ParseBlaze(Section(root, "blaze")));
         }
         catch (JsonException e)
@@ -143,6 +146,7 @@ public sealed record HutConfig(
                 new ListenerConfig("test", 42100),
                 new ListenerConfig("redirector", 42230, Tls: true),
                 new ListenerConfig("blaze", 42127),
+                new ListenerConfig("account", 443, Tls: true),
             ];
         }
 

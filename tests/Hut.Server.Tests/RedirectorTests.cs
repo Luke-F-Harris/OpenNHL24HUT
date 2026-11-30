@@ -169,6 +169,58 @@ public sealed class RedirectorTests : IAsyncLifetime
     }
 
     [Fact]
+    public void With_send_authority_on_the_reply_holds_our_authority()
+    {
+        // Longer than one Base64 line, so that a wrapped encoding would show.
+        var authority = Enumerable.Range(0, 800).Select(i => (byte)i).ToArray();
+        WriteAuthority(authority);
+
+        var reply = Reply(Config(Listeners(), redirector: """{ "send_authority": true }"""));
+
+        // R-019: one child per authority, its text the certificate in Base64 on one line.
+        // The certificate is in its text (PEM) form: the running game refused the binary one.
+        var pem = "-----BEGIN CERTIFICATE-----\n"
+            + string.Concat(Convert.ToBase64String(authority).Chunk(64).Select(line => new string(line) + "\n"))
+            + "-----END CERTIFICATE-----\n";
+        var body = ExpectedBody.Replace(
+            "  <secure>0</secure>\n",
+            "  <secure>0</secure>\n  <certificatelist>\n    <entry>"
+                + Convert.ToBase64String(Encoding.ASCII.GetBytes(pem)) + "</entry>\n  </certificatelist>\n",
+            StringComparison.Ordinal);
+        Assert.Equal(
+            "HTTP/1.1 200 OK\r\nContent-Type: application/xml\r\n"
+                + $"Content-Length: {body.Length}\r\nConnection: close\r\n\r\n{body}",
+            reply);
+    }
+
+    [Fact]
+    public void With_send_authority_off_the_reply_is_as_before()
+    {
+        WriteAuthority([1, 2, 3]);
+
+        Assert.Equal(Expected, Reply(Config(Listeners(), redirector: """{ "send_authority": false }""")));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0)]
+    [InlineData(4097)]
+    public void An_authority_the_game_could_not_take_is_refused(int? length)
+    {
+        // R-011: the game takes at most 4,096 bytes.
+        if (length is { } bytes)
+        {
+            WriteAuthority(new byte[bytes]);
+        }
+
+        var config = Config(Listeners(), redirector: """{ "send_authority": true }""");
+
+        var error = Assert.Throws<ConfigException>(() => Redirector.FromConfig(config));
+
+        Assert.Contains("make-certs.ps1", error.Message);
+    }
+
+    [Fact]
     public void Without_a_redirector_listener_there_is_nothing_to_answer() =>
         Assert.Null(Redirector.FromConfig(Config("""{ "name": "test", "port": 1 }""")));
 
@@ -190,9 +242,23 @@ public sealed class RedirectorTests : IAsyncLifetime
     private static string Listeners() =>
         $$"""{ "name": "redirector", "port": 1 }, { "name": "blaze", "port": {{BlazePort}} }""";
 
-    private HutConfig Config(string listeners, string address = "127.0.0.1") =>
+    private HutConfig Config(string listeners, string address = "127.0.0.1", string redirector = "{}") =>
         HutConfig.Parse(
-            $$"""{ "server": { "bind_address": "{{address}}", "listeners": [ {{listeners}} ] } }""", _root);
+            $$"""
+            { "server": { "bind_address": "{{address}}", "redirector": {{redirector}},
+              "listeners": [ {{listeners}} ] } }
+            """,
+            _root);
+
+    private static string Reply(HutConfig config) =>
+        Encoding.ASCII.GetString(Redirector.FromConfig(config)!.Respond(Request())!.Reply!);
+
+    // Where scripts\make-certs.ps1 puts it, in the test's local data folder.
+    private void WriteAuthority(byte[] bytes)
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(_root, ".local", "certs")).FullName;
+        File.WriteAllBytes(Path.Combine(folder, "ca.cer"), bytes);
+    }
 
     // Headers as the game sends them (protocol.md section 3), with a made-up body.
     private static byte[] Request() => Encoding.ASCII.GetBytes(

@@ -282,3 +282,27 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Dead ends: none.
 - Notes: T-067 is a static spike. By the priority rule T-064 comes first.
 - Next: T-064.
+
+## 2026-11-30  T-064  The game completes a TLS handshake for the account name (manual step pending)
+- Changed: `Redirector.cs` (the reply holds our authority when
+  `server.redirector.send_authority` is on, in PEM form); `HutConfig.cs`,
+  `TlsListener.cs`, `Program.cs` (new `account` listener, port 443, agrees on HTTP/2);
+  `config\hut.jsonc` (the setting, on; the listener; `accounts.grpc.ea.com` at
+  127.0.0.1); tests; `docs\protocol.md`; R-019 "Follow-up". Local only:
+  `make-certs.ps1 -Force` remade the certificates so that they name the account host.
+- Verified: the new tests did not compile, then failed, before the code existed;
+  `dotnet test Hut.sln --filter Redirector`: 4 and 30 passed; `scripts\init.ps1`:
+  "init: OK" (runs `ci.ps1`). Agent runs with the `game-test` skill: DER form refused;
+  PEM form, with the final code (session `20261130-143906Z-7a4b45`): redirector reply
+  "with our authority", account connection "TLS handshake complete (Tls13, h2)", the
+  account request arrives; strict network report and game folder check passed; title
+  screen, message, OK, main menu. The MANUAL step awaits the owner.
+- Result: not finished; passes=false until the owner reports or accepts the agent run.
+- Blockers: the MANUAL step.
+- Dead ends: the authority in binary (DER) form (R-019 "Follow-up" says why, likely).
+- Notes: the first agent run's account handshake failed; two more runs followed (one
+  with `ca.cer` replaced by its PEM form for that run, then restored and compared).
+  `make-certs.ps1` keeps existing certificates, so another PC with older ones would need
+  `-Force`; not changed. A failed handshake appears at each server start for `account`
+  and `redirector`: it is the start script's connection check.
+- Next: the owner's report, then close T-064. Then T-065.
