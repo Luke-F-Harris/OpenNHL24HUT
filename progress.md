@@ -366,3 +366,15 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Notes: T-057, T-058, T-060 and T-040 wait on this. T-067 is independent. Committed as
   "WIP T-066", not pushed.
 - Next: the owner's decision.
+
+## 2026-11-30  Plan: T-068 and T-069 added (owner approved; no task closed)
+- Changed: `feature_list.json` (two new entries, passes=false); `docs\tasks.md` section
+  5 and traceability (T-066 now also depends on T-069); R-019 (note of approval).
+- Verified: `feature_list.json` parses and the only change is the new entries.
+  `scripts\init.ps1` was run before the commit. Documents only.
+- Result: no passes change.
+- Blockers: none.
+- Dead ends: none.
+- Notes: the owner's push includes the "WIP T-066" commit.
+- Next: by the priority rule T-067, the lowest unblocked number; T-068 unblocks the
+  login path, if the owner names it.

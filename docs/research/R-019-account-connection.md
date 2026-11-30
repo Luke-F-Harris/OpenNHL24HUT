@@ -239,3 +239,5 @@ The strict network report passed and the game folder was unchanged.
 |---|---|---|
 | a | spike | Static, by the method of this finding: the fields of `GrantTokenByAuthorizationCodeRequest` and `GrantTokenResponse`; what the login job reads from the reply, including what it expects inside a `JWS` token; which calls the job makes after it (its further states), and their layouts |
 | b | build (manual) | Answer the calls that step a shows are needed, with local placeholder values, until a run shows the Blaze login |
+
+Approved by the owner 2026-11-30: steps a and b are T-068 and T-069.

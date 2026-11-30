@@ -722,6 +722,30 @@
     "passes": false
   },
   {
+    "id": "T-068",
+    "milestone": "M3",
+    "description": "Spike: from the binary, find the fields of the GrantTokenByAuthorizationCode request and its reply, what the game reads from the reply and its token, and the account calls the login job makes afterwards. Finding in docs/research/R-021-account-token.md.",
+    "req_ids": ["REQ-002", "REQ-003", "REQ-150"],
+    "verification_steps": [
+      "docs/research/R-021-account-token.md exists with question, method, evidence, conclusion.",
+      "The finding lists, with binary addresses and a confidence for each: the fields of the token request and reply with their numbers and types; what the game reads from the reply and from the token, including any signature check; the calls made after it up to the Blaze login, with their fields and what their replies must hold. What was not established is listed as unknown.",
+      "docs/protocol.md is updated; check-repo.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-069",
+    "milestone": "M3",
+    "description": "The account listener answers the calls R-021 shows the login needs, with local placeholder values, and the game goes on to send its login.",
+    "req_ids": ["REQ-002", "REQ-003", "REQ-111", "REQ-143", "REQ-150"],
+    "verification_steps": [
+      "dotnet test --filter AccountToken passes: each call R-021 lists as needed is answered with the fields it gives, holding local placeholder values; any other request there is logged as UNHANDLED.",
+      "MANUAL: the owner runs the game signed in; the protocol log shows those calls answered and then a login request on the Blaze connection. After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0.",
+      "docs/protocol.md records each reply field with its evidence; no PSN or EA credential is used or stored; ci.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
     "id": "T-060",
     "milestone": "M3",
     "description": "Gate: with the login requests answered, the game reports an online state, reaches its online main menu and lets Hockey Ultimate Team be selected. Recorded in docs/research/R-015-m3-gate.md.",
