@@ -822,20 +822,52 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Last updated: 2026-11-30 (T-074)
 
 
-### Content file download (Hockey Ultimate Team entry)
-- Status: unknown; only the failure is seen.
-- Direction: not known (an internal game service; what it asks the server is not read)
-- Transport: unknown. Selecting Hockey Ultimate Team sends `getContentReportNotifications`,
-  2180.1, 2268.3 and `fetchClientConfig` `NHL_ROSTER` (answered empty), then shows
-  "Failed to retrieve data", number 9999, from the service
-  `nhl:online:content-manager:file:download:get:01.00.00`. The program reads
-  `NHL_ROSTER` in `ContentManager::VerifyCurrentFile` (confirmed, code); that the empty
-  list causes the failure is likely.
-- Our answer: an empty list for `NHL_ROSTER` (the file has no such section).
-- Evidence: R-015; session `20261130-220125Z-6776dc`, connection 6, messages 26 to 30;
-  binary `0x513f8c0`.
-- Last updated: 2026-11-30 (T-060)
+### Content version check: fetchClientConfig `NHL_ROSTER`
+- Status: confirmed (code and runs).
+- Direction: game to server, and the reply
+- Transport: Blaze `fetchClientConfig` (9.1), asked by the content manager before a
+  mode that needs an up-to-date roster or tuning set. Hockey Ultimate Team checks
+  `roster_h2h`, then `tuner_h2h`.
+- Reply names: `<type>_<file version>_crc` (when the local version is not empty), else
+  `<type>_crc`. Types: `roster_h2h`, `roster_hut`, `tuner_h2h`, `playerclass`,
+  `csv_3v3`, `proam`, `free_for_all_couch`, `creation_zone`.
+- Behavior: the file is current only if the value equals the local CRC exactly;
+  otherwise the game downloads the file with that CRC. A missing name counts as an
+  empty value. Local CRCs: roster, 54 characters computed from the loaded database;
+  tuner, a decimal number from the user profile (`0` on ours).
+- Our answer: an empty list (the file has no such section), so the game tries to
+  download and fails. With both CRCs set for a test run, no download and HUT goes on.
+- Evidence: R-026, sessions `20261130-223803Z-4ee855` and `20261130-224331Z-4b5ae2`;
+  binary `0x513f8c0`, `0x5146450`, `0x3c79010`, `0x8172030`, `0x398ee60`.
+- Last updated: 2026-11-30 (T-076)
 
+### Content file download: search
+- Status: the request is confirmed (as received); the reply and the file transfer are
+  unknown.
+- Direction: game to server
+- Transport: HTTPS to `CTS_XMSHD_BASE_URL` (in lower case); with it empty no request is
+  seen and the screen shows "Failed to retrieve data", number 9999.
+- Layout: `POST <base>/search?apikey=&auth=&page=1&pagesize=10&sku=&style=long`; JSON
+  body `metadata`, a list of `name`, `type` (`String`), `match` (`exact`), `value`:
+  `CRC` (the value from `NHL_ROSTER`) and `File_Type`.
+- Our answer: none (`CTS_XMSHD_BASE_URL` is empty). In the test runs the request got no
+  reply and the game showed "Download has failed".
+- Evidence: R-026, sessions `20261130-223040Z-48ddf9` and `20261130-223803Z-4ee855`,
+  connection 9.
+- Last updated: 2026-11-30 (T-076)
+
+### CardHouse: first requests of Hockey Ultimate Team
+- Status: the requests are confirmed (as received); the replies are unknown.
+- Direction: game to server
+- Transport: Blaze (component 2148), after the content version checks
+- Layout: 819 `getStockInfo`: `INTY` (0, 3, 4, 5, 7 seen). 101 `login`: `AGT`, `CLNT`,
+  `CP`, `FTID`, `JPN`, `LANG`, `NAME`, `PERS`, `PLFM`, `PUR`, `TMAB`, `TMCT`, `UID`.
+  5002 `GetCardEnhancementInfo`: `ABIL`, `SYNR`.
+- Behavior: with the default error replies, "Failed to retrieve data" from the service
+  `nhl:ut:hub:enter-status:get:01.00.00`; OK returns to the main menu.
+- Our answer: the default error reply.
+- Evidence: R-026, session `20261130-224331Z-4b5ae2`, connection 6, messages 39 to 45.
+- Last updated: 2026-11-30 (T-076)
 
 ### Keep-alive
 - Status: confirmed (seen on a connection).

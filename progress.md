@@ -743,3 +743,23 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
   (ADR-0008: ideas only).
 - Next: T-076, named by the owner (by the priority rule T-067 would come first).
 
+## 2026-11-30  T-076  What the content file download needs
+- Changed: new `docs\research\R-026-content-download.md`; `docs\protocol.md` (version
+  check, download search and the first `CardHouse` requests); `feature_list.json`
+  (passes). No code. `config\client-config.jsonc` was changed for the runs and restored.
+- Verified: (1) R-026 exists with question, method, evidence, conclusion. (2) it states
+  the `NHL_ROSTER` names, the download request and transport, the file asked for,
+  success and error, that the download can be skipped with only this PC, proposed tasks
+  and unknowns. (3) it states OpenFUT20-Local's like step, revision `50002fc`; nothing
+  copied or run. (4) three agent runs, protocol log sessions `20261130-223040Z-48ddf9`,
+  `20261130-223803Z-4ee855`, `20261130-224331Z-4b5ae2`; `net-report.ps1` (strict) and
+  `snapshot-game.ps1 -Compare` exit 0 after each; the setting restored (`git diff` of
+  `config` empty). (5) `docs\protocol.md` updated; `check-repo.ps1` exit 0.
+- Result: passes=true
+- Blockers: none for this task. T-060 waits for Hockey Ultimate Team to open.
+- Dead ends: a first memory reading looked for 60-character texts; the length is 54.
+- Notes: with `roster_h2h_crc` and `tuner_h2h_crc` set, the download is skipped and HUT
+  fails later at `nhl:ut:hub:enter-status:get` after `CardHouse` requests. Run 1 read the
+  memory of our own emulator process (read only) for the roster CRC, a method the task
+  did not list. Three build or spike tasks are proposed in R-026.
+- Next: the owner decides on the proposed tasks; by the priority rule T-067.
