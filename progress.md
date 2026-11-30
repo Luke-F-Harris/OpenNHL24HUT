@@ -763,3 +763,15 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
   memory of our own emulator process (read only) for the roster CRC, a method the task
   did not list. Three build or spike tasks are proposed in R-026.
 - Next: the owner decides on the proposed tasks; by the priority rule T-067.
+
+## 2026-11-30  Plan: T-077 to T-079 added (owner approved; no task closed)
+- Changed: `feature_list.json` (new entries T-077, T-079, T-078, passes=false);
+  `docs	asks.md` (rows, details, traceability; T-060 now also depends on T-077 and
+  T-079).
+- Verified: `feature_list.json` parses and the only change is the new entries;
+  `check-repo.ps1` exit 0; `init.ps1` exit 0 before the edit. Documents only.
+- Result: nothing closed.
+- Blockers: none.
+- Dead ends: none.
+- Notes: the three tasks are the ones proposed in R-026.
+- Next: T-077, named by the owner (ahead of T-067).

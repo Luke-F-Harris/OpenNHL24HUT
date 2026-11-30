@@ -145,7 +145,10 @@ is invented: each comes from the binary or from what the running game accepts.
 | T-074 | spike (manual) | Which request causes "Failed to retrieve data"? | 003, 150; U2 | T-073 |
 | T-075 | build (manual) | Answer `ThirdPartyOptIn.getStatus` | 003, 111, 143 | T-074 |
 | T-076 | spike | What does the content file download need? | 003, 111, 150; U2 | T-075 |
-| T-060 | build (manual) | **Gate**: the online menu opens and HUT can be selected | 003, 111 | T-052 to T-058, T-071 to T-076 and any answer task added later |
+| T-077 | build (manual) | Answer `NHL_ROSTER` as current | 003, 111, 143 | T-076 |
+| T-079 | spike | What does Hockey Ultimate Team need to open? | 003, 111, 150; U2 | T-077 |
+| T-078 | build (manual, optional) | A command that reads the roster checksum from the running game | 003, 111, 143 | T-077 |
+| T-060 | build (manual) | **Gate**: the online menu opens and HUT can be selected | 003, 111 | T-052 to T-058, T-071 to T-077, T-079 and any answer task added later |
 | T-067 | spike | Which online settings do screens ask for while connected? | 003, 150; U2 | T-056 |
 | T-040 | spike (manual) | Do HUT screens run stably in the emulator? | 003; U5 | T-060 |
 
@@ -420,6 +423,31 @@ Added 2026-11-30, owner approved (R-015 "Consequences").
   files fetched (ADR-0008, REQ-112). No code is changed; build tasks are proposed.
 - Verify: see `feature_list.json`.
 
+### T-077 Build: Answer `NHL_ROSTER` as current
+T-077 to T-079 added 2026-11-30, owner approved (R-026 "Consequences").
+- Files: `config/client-config.jsonc`, tests, `docs/protocol.md`.
+- Do: add the section `NHL_ROSTER` with `roster_h2h_crc` and `tuner_h2h_crc` (`"0"`),
+  each with a comment citing R-026. The owner approved committing the roster checksum.
+  Tests first. No server code change is expected; if one is needed, say why. The
+  `CTS_XMSHD_` values stay empty.
+- Verify: see `feature_list.json`.
+
+### T-079 Spike: What does Hockey Ultimate Team need to open?
+- Output: `docs/research/R-027-hut-entry.md`. Time box: 3 sessions.
+- Question: which of the unanswered requests are required for
+  `nhl:ut:hub:enter-status:get`, and what replies does the game accept?
+- Method: static reading of the 1.60 binary, the screen files and the logs; game runs may
+  change settings if restored. No code is changed; build tasks are proposed.
+- Verify: see `feature_list.json`.
+
+### T-078 Build (optional): Read the roster checksum from the running game
+- Files: `src`, tests, `AGENTS.md` (command table).
+- Do: open only our emulator process, with query and read rights, and write nothing to it
+  (the owner approved reading its memory). Print the value; change no config. Follow the
+  stack in `AGENTS.md` (the research script is not shipped). Stop and propose a split if
+  it grows well past the task size.
+- Verify: see `feature_list.json`.
+
 ### T-040 Spike: Do HUT screens run stably in the emulator?
 - Output: `docs/research/R-016-hut-screens.md`. Time box: 2 sessions.
 - Question: do the HUT screens that can be reached run stably in our build (U5)?
@@ -499,7 +527,7 @@ tasks yet.
 |---|---|---|---|---|
 | 001 Signed-in state | MUST | D2, D4 | T-027, T-028, T-029, T-033 | |
 | 002 Local redirection | MUST | D2, D3 | T-020, T-022, T-026, T-029, T-030, T-031, T-032, T-033, T-042, T-044, T-045, T-046, T-057, T-061 to T-064, T-066, T-068, T-069, T-073 | |
-| 003 Login and session | MUST | D4, D5, D15 | T-029, T-033, T-034, T-040, T-042 to T-050, T-052 to T-058, T-060 to T-063, T-065 to T-069, T-071, T-072, T-073, T-074, T-075, T-076 | |
+| 003 Login and session | MUST | D4, D5, D15 | T-029, T-033, T-034, T-040, T-042 to T-050, T-052 to T-058, T-060 to T-063, T-065 to T-069, T-071, T-072, T-073, T-074, T-075, T-076, T-077, T-078, T-079 | |
 | 010 Starter club | MUST | D6, D11 | | M4 |
 | 011 Persistence | MUST | D6, D11 | | M4 |
 | 012 Collection | MUST | D6, D11 | | M4 |
@@ -528,7 +556,7 @@ tasks yet.
 | 102 Database backup and reset | MUST | D11, D12 | | M4 |
 | 103 Robust server | MUST | D5, D15 | T-007, T-044, T-047, T-048, T-050 | |
 | 110 Loopback only | MUST | D3 | T-005, T-007, T-065 | |
-| 111 No external game traffic | MUST | D2, D3 | T-021, T-023, T-024, T-025, T-026, T-033, T-039, T-041, T-045, T-046, T-052, T-056, T-057, T-058, T-060, T-040, T-061, T-062, T-064, T-066, T-069, T-073, T-075, T-076 | every manual run |
+| 111 No external game traffic | MUST | D2, D3 | T-021, T-023, T-024, T-025, T-026, T-033, T-039, T-041, T-045, T-046, T-052, T-056, T-057, T-058, T-060, T-040, T-061, T-062, T-064, T-066, T-069, T-073, T-075, T-076, T-077, T-078, T-079 | every manual run |
 | 112 Clean repository | MUST | D17 | T-001, T-003, T-011, T-031, T-046 | |
 | 113 Untrusted data | MUST | Design section 1 note | | AGENTS.md (Phase 4) |
 | 114 No real money | MUST | D3, D6 | | M5 |
@@ -540,6 +568,6 @@ tasks yet.
 | 140 One-command setup | MUST | D17 | T-002, T-003, T-004 | init.ps1 (Phase 4) |
 | 141 Start and stop | MUST | D17 | T-008, T-024, T-037 | |
 | 142 Separate emulator build | MUST | D2, D17 | T-010, T-011, T-012, T-013, T-061, T-062 | |
-| 143 Tests without the game | SHOULD | D16 | T-002, T-003, T-047, T-048, T-049, T-054, T-055, T-057, T-058, T-064 to T-066, T-069, T-073, T-075 | |
-| 150 Evidence-based protocol record | MUST | D14 | T-020, T-034, T-042, T-043, T-045, T-052 to T-056, T-058, T-061 to T-063, T-067 to T-069, T-071, T-072, T-074, T-076 | protocol.md (Phase 4) |
+| 143 Tests without the game | SHOULD | D16 | T-002, T-003, T-047, T-048, T-049, T-054, T-055, T-057, T-058, T-064 to T-066, T-069, T-073, T-075, T-077, T-078 | |
+| 150 Evidence-based protocol record | MUST | D14 | T-020, T-034, T-042, T-043, T-045, T-052 to T-056, T-058, T-061 to T-063, T-067 to T-069, T-071, T-072, T-074, T-076, T-079 | protocol.md (Phase 4) |
 | 151 Session-independent memory | MUST | Phase 4 harness | T-001, T-004 | AGENTS.md, progress.md |
