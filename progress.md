@@ -1307,3 +1307,16 @@ Entry template:
   `docs/design.md` (out of this task's files).
 - Next: T-046 can be closed without changes (R-013: the server reads the game's bytes);
   then T-047.
+
+## 2026-11-29  T-046  Nothing to change: the server already reads the game's Blaze bytes
+- Changed: `feature_list.json` (passes). No code, setting or patch.
+- Verified: R-013 "The Blaze connection" (T-062 run, protocol log session
+  `20261130-003133Z-a8bacf`): connections 5, 7 and 9 on the `blaze` listener each logged a
+  16-byte request from the game, unencrypted (`secure` 0), readable with R-012: component
+  9, command 2, kind 0. The first verification step applies; the other two are for the
+  other case and were not needed.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: the owner asked that each completed task be pushed without asking.
+- Next: T-047.

@@ -514,7 +514,7 @@
       "Otherwise: automated tests of the changed server or emulator part pass; a patch entry holds only an address, the replacement bytes and our own explanation, and the emulator log shows it applied for 01.60.",
       "Otherwise, MANUAL: after the owner's run, the protocol log holds decrypted bytes from the game on the Blaze listener. After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-047",
