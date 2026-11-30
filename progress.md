@@ -1456,3 +1456,26 @@ Entry template:
 - Notes: `docs/design.md` still marks the game's acceptance of the redirector reply as a
   hypothesis, although R-013 shows it connects; not part of this change.
 - Next: T-053.
+
+## 2026-11-29  T-053  What the game reads at login, and the cause of the crash
+- Changed: new `docs\research\R-017-login-replies.md`; `docs\protocol.md` sections 2
+  and 6; `feature_list.json` (passes). No code or setting. Untracked, under
+  `.local\research\t053\`: disassembly and small tools.
+- Verified: (1) R-017 exists with question, method, evidence, conclusion. (2) It lists,
+  with addresses and confidence, the `preAuth` fields and section keys the game reads,
+  the source of the SDK's client id, secret and redirect URL (likely) and application id
+  (inferred), and the cause of the crash: a missing `FeaturedIdList` (confirmed from
+  both crash dumps), built from `MAIN_HUB_FEATURED_TILE_1` to `_4` of the `preAuth`
+  configuration (likely). What was not established is listed as unknown. (3) It proposes
+  the contents for T-054 and T-055; `docs\protocol.md` updated; `check-repo.ps1`: OK.
+  `scripts\init.ps1`: "init: OK".
+- Result: passes=true
+- Blockers: none. No value the game accepts is known; the proposed ones are labeled
+  placeholders for T-056 to try.
+- Dead ends: the string search finds no `identityParams` or `OSDK_` sections.
+- Notes: the owner asked for T-053 to T-058 in this session, each closed in turn. With a
+  Blaze connection open, any online-configuration key we do not send is an error to the
+  screen asking for it; which other keys matter is unknown. Proposed for
+  `docs\design.md` 3.3 (owner approval): the SDK's settings are keys of the `preAuth`
+  configuration.
+- Next: T-054.

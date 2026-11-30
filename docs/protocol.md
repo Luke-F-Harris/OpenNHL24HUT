@@ -109,9 +109,14 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `gcs.ea.com` fails. It also requests `update.layer.ea.com`, `assets.layer.ea.com` and
   `assets.layer2.ea.com` (not resolved). It prints default gRPC addresses
   (`accounts.grpc.ea.com`, `gateway.grpc.ea.com`); no lookup for them was seen.
-- Inferred: the missing values come from the `preAuth` reply or the configuration.
-- Evidence: R-014.
-- Last updated: 2026-11-29 (T-052)
+- Settings (confirmed in code, R-017): the game's configuration provider reads
+  `consoleClientId`, `consoleClientSecret`, `identityRedirectUri`, `nucleusConnect`,
+  `nucleusProxy`, `consoleProductId`, `projectId`, `environment`, `nucleusEnvironment`,
+  `NUCLEUS_SCOPE` and others from the `preAuth` reply's configuration. That the SDK takes
+  its client id, secret and redirect URL from the first three is likely. The application
+  id probably follows from the client id (inferred, not traced).
+- Evidence: R-014; R-017 section 3.
+- Last updated: 2026-11-29 (T-053)
 
 ## 3. Redirector
 
@@ -367,12 +372,22 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `TYPE`), `CINF` message (13 fields: SDK and game versions, client name, platform, SKU,
   country, locale, environment, title ID), `FCCR` message (`CFID` = `BlazeSDK`), `LADD`
   number (this PC's network address, bytes reversed). Values in R-014.
-- Reply type: `PreAuthResponse`, 15 fields (R-014); paired by name. Which are needed is
-  unknown.
+- Reply type: `PreAuthResponse`, 15 fields (R-014); paired by name. The reply handler
+  (`0x76ee9b0`) copies `CONF`, `CIDS`, `SVER`, `PLAT`, `INST`, `CLID`, `RELT`, `NASP`,
+  `MAID` and `QOSS` (confirmed, code). Which are needed is unknown.
+- Configuration (`CONF`, the `BlazeSDK` section; confirmed, code): name and value texts,
+  searched without letter case, so in that order. The Blaze library reads `pingPeriod`,
+  `defaultRequestTimeout`, `connIdleTimeout`, `autoReconnectEnabled`,
+  `maxReconnectAttempts` and others and keeps its defaults without them. The game reads
+  the SDK settings of section 2 and, through its online configuration,
+  `MAIN_HUB_FEATURED_TILE_1` to `_4` (numbers). While connected, a missing
+  online-configuration key is an error to the screen that asks; for the tile keys that
+  likely leads to the crash below. Valid values are unknown.
 - Our answer: the default reply. With empty success the game goes on to
   `fetchClientConfig`.
-- Evidence: R-014, sessions `20261130-014819Z-3b4a71` and `20261130-015233Z-afd978`.
-- Last updated: 2026-11-29 (T-052)
+- Evidence: R-014, sessions `20261130-014819Z-3b4a71` and `20261130-015233Z-afd978`;
+  R-017.
+- Last updated: 2026-11-29 (T-053)
 
 ### Util: fetchClientConfig
 - Status: confirmed (the request, as received); the reply is unknown.
@@ -380,12 +395,17 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Transport: Blaze (component 9, command 1), third request
 - Layout (as received): `CFID` text `NHL_CTS_CONNECTION` (the configuration section).
 - Reply type: `FetchConfigResponse`, `CONF` map of text to text; paired by name.
+- Keys of this section the game reads (R-017 section 4): `CTS_AUTH_SERVER`, `CTS_SKU`,
+  `CTS_XMSHD_ENVIRONMENT`, `CTS_XMSHD_APIKEY`, `CTS_XMSHD_BASE_URL` (reading them:
+  confirmed; that they come from this section: likely). Empty text without them. Values
+  unknown.
 - Our answer: the default reply. With empty success no further request follows; leaving
   the title screen shows "NETWORK CONNECTION ISSUE" and OK crashes the game at binary
-  address `0x3BA988F`, in the code that builds the main menu (confirmed, two runs; that
-  the empty reply causes it is likely).
-- Evidence: R-014.
-- Last updated: 2026-11-29 (T-052)
+  address `0x3BA988F`, in the code that builds the main menu (confirmed, two runs). The
+  code reads a missing list of featured tiles (confirmed from the crash dumps), which the
+  game builds from keys of the `preAuth` configuration, not from this reply (R-017).
+- Evidence: R-014; R-017 section 5.
+- Last updated: 2026-11-29 (T-053)
 
 ### Keep-alive
 - Status: confirmed (seen on a connection).

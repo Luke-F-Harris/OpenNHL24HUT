@@ -597,7 +597,7 @@
       "The finding lists, with binary addresses and a confidence for each: the preAuth reply fields and the keys of the BlazeSDK and NHL_CTS_CONNECTION sections the game reads; the source of the EA SDK's client id, client secret, redirect URL and application id; the missing item behind the crash at binary address 0x3BA988F. What was not established is listed as unknown.",
       "The finding proposes the reply contents for T-054 and T-055, each tied to evidence; docs/protocol.md is updated; check-repo.ps1 exits 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-054",
