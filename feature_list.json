@@ -849,6 +849,32 @@
     "passes": true
   },
   {
+    "id": "T-080",
+    "milestone": "M3",
+    "description": "Answer the Hockey Ultimate Team entry as a new player: CardHouse login gets the error CARDHOUSE_ERR_NO_PLAYER_INFO (67684), a value held in the config with a comment citing R-027; getStockInfo and GetCardEnhancementInfo get empty success replies.",
+    "req_ids": ["REQ-003", "REQ-111", "REQ-143"],
+    "verification_steps": [
+      "dotnet test Hut.sln --filter CardHouse passes: login gets an error reply with the configured number, getStockInfo and GetCardEnhancementInfo get empty success replies, and config/hut.jsonc holds 67684 with a comment citing R-027.",
+      "MANUAL: the game is run signed in; after Hockey Ultimate Team is selected the protocol log shows the three requests answered and no 'Failed to retrieve data' appears for the entry; whether team creation appears, and what the game shows and asks next, is recorded in progress.md.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0.",
+      "docs/protocol.md records the replies; scripts/init.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-081",
+    "milestone": "M3",
+    "description": "Spike: find what Hockey Ultimate Team team creation needs: its screens, its requests and the replies the game accepts, including whether the empty stock lists are enough. Finding in docs/research/R-028-team-creation.md.",
+    "req_ids": ["REQ-003", "REQ-111", "REQ-150"],
+    "verification_steps": [
+      "docs/research/R-028-team-creation.md exists with question, method, evidence, conclusion.",
+      "The finding states, with binary addresses and a confidence for each: the screens and requests of team creation, the reply fields read, the behavior on success and on error, the proposed build tasks, and what is unknown.",
+      "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, and any setting changed for the run is restored.",
+      "docs/protocol.md is updated; check-repo.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
     "id": "T-078",
     "milestone": "M3",
     "description": "Optional: a command that reads the roster checksum from our own running game, for when the game's roster data changes. It opens only our emulator process, with query and read rights, writes nothing to it, prints the value and changes no config.",

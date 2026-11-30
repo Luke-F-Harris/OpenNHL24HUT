@@ -819,3 +819,15 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
   with the crash. Two build and spike tasks are proposed in R-027; error 67684 (no
   player info) has not been tried in a run.
 - Next: T-078, named by the owner after T-079; the R-027 proposals wait for approval.
+
+## 2026-11-30  Plan: T-080 and T-081 added (owner approved; no task closed)
+- Changed: `feature_list.json` (new entries T-080, T-081, passes=false);
+  `docs	asks.md` (rows, details, traceability; T-060 now also depends on T-080).
+- Verified: `feature_list.json` parses and the only change is the new entries;
+  `check-repo.ps1` exit 0. Documents only.
+- Result: nothing closed.
+- Blockers: none.
+- Dead ends: none.
+- Notes: the two tasks are the ones proposed in R-027. Whether a team creation screen
+  satisfies T-060 is the owner's decision, still open.
+- Next: T-080, ahead of T-078.
