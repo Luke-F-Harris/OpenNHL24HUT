@@ -1,0 +1,67 @@
+using Hut.Core.Config;
+
+namespace Hut.Admin;
+
+/// <summary>The command line of hut-admin.</summary>
+public static class AdminCli
+{
+    private const string Usage = """
+        Usage: hut-admin unhandled [--log <file or folder>] [--show <component>.<command>[:<n>]]
+                                   [--config <path to hut.jsonc>]
+
+        Lists the Blaze requests nothing in the server handled. With --show, prints one of
+        them decoded: the first of that kind, or the n-th. Without --log, every session in
+        logs\protocol of the local data folder is read; --config names the settings file
+        (default config\hut.jsonc in the current folder).
+        """;
+
+    /// <returns>0, or 1 when the command could not be carried out.</returns>
+    public static int Run(string[] args, TextWriter output, TextWriter error)
+    {
+        if (args is not ["unhandled", .. var rest] || Options(rest) is not { } options)
+        {
+            error.WriteLine(Usage);
+            return 1;
+        }
+
+        ShowRequest? show = null;
+        if (options.TryGetValue("--show", out var wanted) && (show = ShowRequest.Parse(wanted)) is null)
+        {
+            error.WriteLine(Usage);
+            return 1;
+        }
+
+        try
+        {
+            if (!options.TryGetValue("--log", out var path))
+            {
+                var config = HutConfig.Load(options.GetValueOrDefault("--config", Path.Combine("config", "hut.jsonc")));
+                path = Path.Combine(config.LocalRoot, "logs", "protocol");
+            }
+
+            return UnhandledCommand.Run(path, show, output, error);
+        }
+        catch (Exception e) when (e is ConfigException or IOException or UnauthorizedAccessException)
+        {
+            error.WriteLine(e.Message);
+            return 1;
+        }
+    }
+
+    // Null unless the arguments are known options, each once and with a value.
+    private static Dictionary<string, string>? Options(string[] args)
+    {
+        var options = new Dictionary<string, string>();
+        for (var i = 0; i < args.Length; i += 2)
+        {
+            if (args[i] is not ("--log" or "--show" or "--config")
+                || i + 1 >= args.Length
+                || !options.TryAdd(args[i], args[i + 1]))
+            {
+                return null;
+            }
+        }
+
+        return options;
+    }
+}

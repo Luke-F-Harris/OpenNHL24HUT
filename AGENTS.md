@@ -85,6 +85,7 @@ Run from REPO. Commands marked (T-xxx) exist only after that task is done.
 | Script tests (Pester 5) | `powershell -File scripts\test-scripts.ps1` (add `-Path tests\scripts\<script>.Tests.ps1` for one file) |
 | Start server only | `powershell -File scripts\start-server.ps1` (T-008) |
 | Stop server only | `powershell -File scripts\stop-server.ps1` (T-008) |
+| Blaze requests nothing handled, from the protocol logs | `dotnet run --project src\Hut.Admin -- unhandled` (add `--log <file or folder>`, `--show <component>.<command>[:<n>]` to decode one) (T-051) |
 | Certificates for the TLS listeners (starting the server makes missing ones) | `powershell -File scripts\make-certs.ps1` (T-031; `-Force` replaces them) |
 | Start everything (backup, firewall rules, server) | `powershell -File scripts\start.ps1` (T-024) |
 | Stop everything and restore settings | `powershell -File scripts\stop.ps1` (T-024) |

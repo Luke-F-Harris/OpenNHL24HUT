@@ -92,12 +92,15 @@ public sealed class ProtocolLog : IDisposable
         }
     }
 
-    /// <summary>Reads a session file, also while it is open. Incomplete lines are skipped.</summary>
-    public static IEnumerable<ProtocolRecord> Read(string path)
+    /// <summary>
+    /// Reads a session file, also while it is open. A line that is not a whole record is
+    /// skipped, and its number, from 1, is given to <paramref name="damaged"/>.
+    /// </summary>
+    public static IEnumerable<ProtocolRecord> Read(string path, Action<int>? damaged = null)
     {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
         using var reader = new StreamReader(stream);
-        while (reader.ReadLine() is { } line)
+        for (var number = 1; reader.ReadLine() is { } line; number++)
         {
             ProtocolRecord? record;
             try
@@ -106,12 +109,17 @@ public sealed class ProtocolLog : IDisposable
             }
             catch (JsonException)
             {
-                continue;
+                record = null;
             }
 
-            if (record is not null)
+            // A line can be valid JSON and still lack what every record has.
+            if (record is { Transport: not null, Raw: not null })
             {
                 yield return record;
+            }
+            else
+            {
+                damaged?.Invoke(number);
             }
         }
     }

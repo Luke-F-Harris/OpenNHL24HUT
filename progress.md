@@ -1397,3 +1397,22 @@ Entry template:
   size is our own value; the game's limit is unknown. Names of components and commands
   are not in the server log yet (T-051 brings the list). Larger than the usual task size.
 - Next: T-051.
+
+## 2026-11-29  T-051  hut-admin lists the unhandled Blaze requests
+- Changed: new `src\Hut.Admin` (program `hut-admin`) and `tests\Hut.Admin.Tests`, both
+  in `Hut.sln`; `ProtocolLog.Read` reports the numbers of damaged lines; `AGENTS.md`
+  command table; `feature_list.json` (passes).
+- Verified: the tests did not compile before the code existed; then
+  `dotnet test Hut.sln --filter Unhandled`: 20 passed in `Hut.Admin.Tests`. By hand,
+  `dotnet run --project src\Hut.Admin -- unhandled --log` on the T-062 session
+  `20261130-003133Z-a8bacf` listed `9.2 Util.ping`, count 3, first connection 5;
+  `--show 9.2` printed it. `scripts\init.ps1` (which runs `ci.ps1`): "init: OK" before
+  the commit.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: the requests are read from the logged bytes, so logs from before T-050 work.
+  The names are a short list in `CommandNames.cs` (from `docs\protocol.md` and R-007);
+  other numbers show as "?". Other unhandled Blaze records (cut or unreadable streams,
+  replies) are only counted. Larger than the usual task size.
+- Next: T-052.

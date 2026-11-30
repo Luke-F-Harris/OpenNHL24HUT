@@ -572,7 +572,7 @@
       "The command run by hand on a sample log prints the list; AGENTS.md lists it.",
       "ci.ps1 exits 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-052",

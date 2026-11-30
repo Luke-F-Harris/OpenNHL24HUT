@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>hut-admin</AssemblyName>
+    <RootNamespace>Hut.Admin</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Hut.Blaze\Hut.Blaze.csproj" />
+    <ProjectReference Include="..\Hut.Core\Hut.Core.csproj" />
+  </ItemGroup>
+
+</Project>

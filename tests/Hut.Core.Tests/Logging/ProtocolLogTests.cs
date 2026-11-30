@@ -65,6 +65,22 @@ public sealed class ProtocolLogTests : IDisposable
     }
 
     [Fact]
+    public void Reading_reports_the_number_of_each_damaged_line()
+    {
+        using var log = ProtocolLog.Create(_root);
+        log.Write(1, MessageDirection.In, "test", handled: true, []);
+        var good = ReadLines(log.FilePath)[0];
+        var path = Path.Combine(_root, "damaged.jsonl");
+        File.WriteAllLines(path, [good, "{", "{}", good]);
+        var damaged = new List<int>();
+
+        var records = ProtocolLog.Read(path, damaged.Add).ToList();
+
+        Assert.Equal(2, records.Count);
+        Assert.Equal([2, 3], damaged);
+    }
+
+    [Fact]
     public void Raw_bytes_round_trip_exactly()
     {
         var bytes = new byte[70_000];
