@@ -218,3 +218,24 @@ the account connection; ALPN `h2`; TLS 1.3; our RSA 2048 certificates. With no r
 game gives up after 30 s (`FoundationError(1004)`), shows "NETWORK CONNECTION ISSUE",
 and OK gives the main menu. Each run's strict network report passed and the game folder
 was unchanged.
+
+## Follow-up: the account reply (T-066, 2026-11-30)
+
+One run by the agent with the reply of "Consequences" (status OK, `GetAuthResponse` with
+`code` only). Protocol log session `20261130-151126Z-9dd670`, emulator log
+`20261130-151129-532Z.log`.
+
+| Observation | Confidence |
+|---|---|
+| The game accepts the reply: its log says "onAuthCodeResponse: hasCode" | confirmed |
+| It then calls `TokenService/GrantTokenByAuthorizationCode` on the same connection, with our code, client id and secret, and `tokenFormat` `JWS` | confirmed |
+| Answered "not implemented", its login job fails at "Get access token" and no Blaze login follows | confirmed |
+| That a Blaze login would follow once this call is answered | unknown: further calls may come first |
+
+The strict network report passed and the game folder was unchanged.
+
+### Proposed follow-up (not added)
+| Step | Type | Content |
+|---|---|---|
+| a | spike | Static, by the method of this finding: the fields of `GrantTokenByAuthorizationCodeRequest` and `GrantTokenResponse`; what the login job reads from the reply, including what it expects inside a `JWS` token; which calls the job makes after it (its further states), and their layouts |
+| b | build (manual) | Answer the calls that step a shows are needed, with local placeholder values, until a run shows the Blaze login |

@@ -69,6 +69,7 @@ public sealed record HutConfig(
     string LocalRoot,
     bool RedirectorSecure,
     bool RedirectorSendsAuthority,
+    string AccountAuthCode,
     BlazeConfig Blaze)
 {
     private static readonly JsonDocumentOptions JsonOptions = new()
@@ -110,6 +111,13 @@ public sealed record HutConfig(
             var redirector = server is { } s ? Section(s, "redirector", "server.redirector") : null;
             var secure = Flag(redirector, "secure", "server.redirector.secure");
             var sendAuthority = Flag(redirector, "send_authority", "server.redirector.send_authority");
+            var authCode = Text(
+                Section(root, "account"), "auth_code", "HUTLOCAL-auth-code", "account.auth_code");
+            if (string.IsNullOrWhiteSpace(authCode))
+            {
+                throw new ConfigException("account.auth_code must not be empty: the game takes that as no answer.");
+            }
+
             var localRoot = Text(paths, "local_root", ".local", "paths.local_root");
             if (string.IsNullOrWhiteSpace(localRoot))
             {
@@ -122,6 +130,7 @@ public sealed record HutConfig(
                 Path.GetFullPath(localRoot, baseDirectory),
                 secure,
                 sendAuthority,
+                authCode,
                 ParseBlaze(Section(root, "blaze")));
         }
         catch (JsonException e)

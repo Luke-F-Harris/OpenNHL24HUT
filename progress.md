@@ -346,3 +346,23 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
   requests only; account requests show as UNHANDLED in the protocol log. Longer than
   the usual task size, mostly tests.
 - Next: T-066.
+
+## 2026-11-30  T-066  Answer GetAuthForPs4Client (not finished: a second account call follows)
+- Changed: new `src\Hut.Server\AccountHandlers.cs`; `GrpcListener.cs` (handlers,
+  successful reply with trailers); `Program.cs`; `HutConfig.cs` and `config\hut.jsonc`
+  (`account.auth_code`); new `AccountStubTests.cs` and `AccountStubConfigTests.cs`;
+  `GrpcListenerTests.cs` (shared test client); `docs\protocol.md`; R-019 "Follow-up".
+- Verified: (1) the tests did not compile before the code existed; then
+  `dotnet test Hut.sln --filter AccountStub`: 7 and 6 passed. (2) MANUAL: not passable
+  as things stand. One agent run: the reply is accepted, the game then calls
+  `TokenService/GrantTokenByAuthorizationCode`, gets "not implemented" and sends no
+  Blaze login (session `20261130-151126Z-9dd670`). Message, OK, main menu; strict
+  network report and game folder check passed. (3) `docs\protocol.md` updated;
+  placeholder values only. `scripts\init.ps1` was run before the commit.
+- Result: not finished; passes=false.
+- Blockers: the task expects the login after this one reply. Answering the token call is
+  outside it and its layout is unknown; the owner decides the follow-up (R-019).
+- Dead ends: none.
+- Notes: T-057, T-058, T-060 and T-040 wait on this. T-067 is independent. Committed as
+  "WIP T-066", not pushed.
+- Next: the owner's decision.

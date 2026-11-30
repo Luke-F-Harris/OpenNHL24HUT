@@ -140,15 +140,20 @@ public sealed class GrpcListenerTests : IAsyncLifetime
             IPAddress.Loopback, _listener.LocalEndPoint.Port, "account", _log, _certificate));
     }
 
+    private HttpClient Client() => Client(_listener, _authority);
+
+    private Task<HttpResponseMessage> SendAsync(HttpClient client, byte[] body) =>
+        SendAsync(client, _listener, Method, body);
+
     // A client that trusts only the test authority and speaks only HTTP/2.
-    private HttpClient Client()
+    internal static HttpClient Client(GrpcListener listener, X509Certificate2 authority)
     {
         var policy = new X509ChainPolicy
         {
             TrustMode = X509ChainTrustMode.CustomRootTrust,
             RevocationMode = X509RevocationMode.NoCheck,
         };
-        policy.CustomTrustStore.Add(_authority);
+        policy.CustomTrustStore.Add(authority);
         var handler = new SocketsHttpHandler
         {
             SslOptions = new SslClientAuthenticationOptions
@@ -159,17 +164,18 @@ public sealed class GrpcListenerTests : IAsyncLifetime
             ConnectCallback = async (_, cancel) =>
             {
                 var socket = new Socket(SocketType.Stream, ProtocolType.Tcp);
-                await socket.ConnectAsync(_listener.LocalEndPoint, cancel);
+                await socket.ConnectAsync(listener.LocalEndPoint, cancel);
                 return new NetworkStream(socket, ownsSocket: true);
             },
         };
         return new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(20) };
     }
 
-    private async Task<HttpResponseMessage> SendAsync(HttpClient client, byte[] body)
+    internal static async Task<HttpResponseMessage> SendAsync(
+        HttpClient client, GrpcListener listener, string method, byte[] body)
     {
         using var request = new HttpRequestMessage(
-            HttpMethod.Post, $"https://{TlsListenerTests.Host}:{_listener.LocalEndPoint.Port}{Method}")
+            HttpMethod.Post, $"https://{TlsListenerTests.Host}:{listener.LocalEndPoint.Port}{method}")
         {
             Version = HttpVersion.Version20,
             VersionPolicy = HttpVersionPolicy.RequestVersionExact,

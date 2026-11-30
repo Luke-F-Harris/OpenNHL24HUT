@@ -74,7 +74,12 @@ try
                 }
 
                 var account = await GrpcListener.StartAsync(
-                    config.BindAddress, wanted.Port, wanted.Name, log, certificate!);
+                    config.BindAddress,
+                    wanted.Port,
+                    wanted.Name,
+                    log,
+                    certificate!,
+                    AccountHandlers.Create(config));
                 listeners.Add(account);
                 endPoint = account.LocalEndPoint;
             }

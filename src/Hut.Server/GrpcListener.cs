@@ -16,17 +16,25 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Hut.Server;
 
+/// <summary>A successful reply: the framed message and the protocol log's note on it.</summary>
+public sealed record GrpcReply(byte[] Frame, string Note);
+
+/// <summary>Answers one method. Gets the request as it arrived, framing included.</summary>
+public delegate GrpcReply GrpcHandler(byte[] request);
+
 /// <summary>
 /// A gRPC listener on a loopback port (ADR-0010): HTTP/2 over TLS on ASP.NET Core's web
-/// server. It records connections and requests in the protocol log. It has no handlers
-/// yet: every request is answered with the gRPC status for "not implemented".
+/// server. It records connections and requests in the protocol log. A request with no
+/// handler for its path is marked UNHANDLED and answered with the gRPC status for
+/// "not implemented".
 /// </summary>
 public sealed class GrpcListener : IAsyncDisposable
 {
     /// <summary>The listener in server.listeners that this class serves.</summary>
     public const string AccountListenerName = "account";
 
-    // The gRPC status code "unimplemented".
+    // The gRPC status codes "OK" and "unimplemented".
+    private const string Ok = "0";
     private const string Unimplemented = "12";
 
     // The game's request is a few hundred bytes (R-019); a longer one than this is refused.
@@ -53,7 +61,12 @@ public sealed class GrpcListener : IAsyncDisposable
 
     /// <summary>Binds the port and starts accepting. Throws IOException if the port is taken.</summary>
     public static async Task<GrpcListener> StartAsync(
-        IPAddress address, int port, string name, ProtocolLog log, TlsCertificate certificate)
+        IPAddress address,
+        int port,
+        string name,
+        ProtocolLog log,
+        TlsCertificate certificate,
+        IReadOnlyDictionary<string, GrpcHandler>? handlers = null)
     {
         if (!IPAddress.IsLoopback(address))
         {
@@ -81,7 +94,8 @@ public sealed class GrpcListener : IAsyncDisposable
             });
         });
         var app = builder.Build();
-        app.Run(context => AnswerAsync(context, name, log));
+        handlers ??= new Dictionary<string, GrpcHandler>();
+        app.Run(context => AnswerAsync(context, name, log, handlers));
         try
         {
             await app.StartAsync();
@@ -161,7 +175,8 @@ public sealed class GrpcListener : IAsyncDisposable
         return next(connection);
     }
 
-    private static async Task AnswerAsync(HttpContext context, string name, ProtocolLog log)
+    private static async Task AnswerAsync(
+        HttpContext context, string name, ProtocolLog log, IReadOnlyDictionary<string, GrpcHandler> handlers)
     {
         var id = (long)context.Features.Get<IConnectionItemsFeature>()!.Items[ConnectionKey]!;
         var request = context.Request;
@@ -169,19 +184,36 @@ public sealed class GrpcListener : IAsyncDisposable
         await request.Body.CopyToAsync(body, context.RequestAborted);
         var headers = string.Join("; ", request.Headers.Select(h => $"{h.Key.ToLowerInvariant()}: {h.Value}"));
         var bytes = body.ToArray();
+        var handler = HttpMethods.IsPost(request.Method)
+            ? handlers.GetValueOrDefault(request.Path.Value ?? "")
+            : null;
         log.Write(
             id,
             MessageDirection.In,
             name,
-            false,
+            handler is not null,
             bytes[..Math.Min(bytes.Length, RawListener.MaxLoggedBytes)],
-            $"UNHANDLED gRPC request {request.Method} {request.Path} ({bytes.Length} bytes); {headers}");
+            $"{(handler is null ? "UNHANDLED " : "")}gRPC request {request.Method} {request.Path} "
+                + $"({bytes.Length} bytes); {headers}");
 
-        // A reply without a message: the status goes with the headers ("trailers only").
-        context.Response.StatusCode = StatusCodes.Status200OK;
-        context.Response.ContentType = "application/grpc";
-        context.Response.Headers["grpc-status"] = Unimplemented;
-        log.Write(id, MessageDirection.Out, name, true, [], "gRPC reply: status 12 (unimplemented)");
-        await context.Response.CompleteAsync();
+        var response = context.Response;
+        response.StatusCode = StatusCodes.Status200OK;
+        response.ContentType = "application/grpc";
+        if (handler is null)
+        {
+            // A reply without a message: the status goes with the headers ("trailers only").
+            response.Headers["grpc-status"] = Unimplemented;
+            log.Write(id, MessageDirection.Out, name, true, [], "gRPC reply: status 12 (unimplemented)");
+        }
+        else
+        {
+            var reply = handler(bytes);
+            log.Write(id, MessageDirection.Out, name, true, reply.Frame, $"gRPC reply: {reply.Note}, status 0");
+            await response.Body.WriteAsync(reply.Frame, context.RequestAborted);
+            // After the message, in the trailers.
+            response.AppendTrailer("grpc-status", Ok);
+        }
+
+        await response.CompleteAsync();
     }
 }

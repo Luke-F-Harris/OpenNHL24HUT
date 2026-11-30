@@ -123,7 +123,8 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 
 ### AuthService::GetAuthForPs4Client (gRPC)
 - Status: confirmed (the request, as the SDK logs it; both layouts, read in the code).
-  The request has reached our listener (confirmed, T-064). No reply has been sent.
+  The request has reached our listener (confirmed, T-064) and the game accepts our
+  reply (confirmed, T-066).
 - Direction: game to server, and the reply
 - Transport: gRPC over the game's own HTTP/2 client (`ProtoHttp2`) on its own TLS code
   (ProtoSSL), not `sceHttp`. It offers ALPN `h2` only (confirmed, code). TLS 1.2 or 1.3
@@ -175,13 +176,35 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `redirectUri` is read as a web address holding the answer. With our authority trusted
   and no reply, the game gives up after 30 s (`FoundationError(1004)`, "did not receive
   a HTTP2 success response") and shows the same message (confirmed, T-064).
-- Our answer: since T-064 the name points at this PC. Since T-065 the `account` listener
-  is a gRPC server: it records each request and answers it with status 12 (not
-  implemented), HTTP status 200 and no message. Not yet seen by the game.
+- Our answer: since T-064 the name points at this PC; the `account` listener is a gRPC
+  server (T-065). Since T-066: status 0 and a `GetAuthResponse` holding only `code`
+  (setting `account.auth_code`, a local placeholder). The SDK logs it as having a code
+  and goes on to `GrantTokenByAuthorizationCode` (below). Any other request there gets
+  status 12 (not implemented).
 - Evidence: R-018; R-019 and its "Follow-up"; binary `0x7960390`, `0x78f3110`,
   `0x79f28e0`, `0x7876ca0`; protocol log sessions `20261130-143906Z-7a4b45` and
-  `20261130-144836Z-aa5608`.
-- Last updated: 2026-11-30 (T-064)
+  `20261130-144836Z-aa5608`; for the reply `AccountStubTests` and session
+  `20261130-151126Z-9dd670`.
+- Last updated: 2026-11-30 (T-066)
+
+### TokenService::GrantTokenByAuthorizationCode (gRPC)
+- Status: confirmed (the request, as the SDK logs it); field numbers, types and the
+  reply are unknown.
+- Direction: game to server
+- Transport: the same connection as `GetAuthForPs4Client`, the next stream.
+- Identifiers: path
+  `/eadp.nexus.connect.grpc.v1.TokenService/GrantTokenByAuthorizationCode`; message
+  `GrantTokenByAuthorizationCodeRequest`; the binary also names `GrantTokenResponse`
+- Layout (names as logged, text values in wrappers): `clientId` and `clientSecret` (our
+  `preAuth` values), `code` (our reply's), `tokenFormat` (`JWS`), `releaseType`
+  (`unknown`), and the redirect URL.
+- Behavior: sent 65 ms after our account reply. With status 12 the SDK's login job fails
+  while getting the access token (`ID20LoginJob`, state 4), the game shows "NETWORK
+  CONNECTION ISSUE" and sends no Blaze login; OK gives the main menu.
+- Our answer: status 12 (not implemented).
+- Evidence: R-019 "Follow-up"; session `20261130-151126Z-9dd670`, emulator log
+  `20261130-151129-532Z.log`.
+- Last updated: 2026-11-30 (T-066)
 
 ## 3. Redirector
 

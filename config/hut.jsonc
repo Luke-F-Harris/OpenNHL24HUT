@@ -17,8 +17,8 @@
     // bind_address, so on this PC only. It reads Blaze packets and answers them (see
     // "blaze" below). Its port is our own choice (R-011).
     // "account" stands in for EA's account server (accounts.grpc.ea.com, port 443, R-018):
-    // a gRPC server (ADR-0010) that needs "tls": true. It records every request and, for
-    // now, answers each as not implemented.
+    // a gRPC server (ADR-0010) that needs "tls": true. It records every request, answers
+    // the account request (see "account" below) and any other as not implemented.
     "listeners": [
       { "name": "test", "port": 42100 },
       { "name": "redirector", "port": 42230, "tls": true },
@@ -97,6 +97,13 @@
         "MAIN_HUB_RECOMMENDED_EXPERT_4": "0"
       }
     }
+  },
+  // What the "account" listener answers.
+  "account": {
+    // The code in the reply to the game's GetAuthForPs4Client request, the only field
+    // sent (R-019). Any text but an empty one. A made-up local placeholder: never put a
+    // real PSN or EA credential here.
+    "auth_code": "HUTLOCAL-auth-code"
   },
   "paths": {
     // REQ-112: folder for logs, state and other local data, never committed.
