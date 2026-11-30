@@ -101,6 +101,18 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Evidence: `docs/design.md` E7; R-002 sections 5 and 6.
 - Last updated: 2026-11-28 (T-020)
 
+### EA account and online SDK (EADP) in the game
+- Status: confirmed (the game's own log lines); the source of its settings is inferred.
+- Behavior: with a Blaze connection open and `preAuth` answered empty, leaving the title
+  screen starts the SDK. It reports a missing client id (needed for its hub), no client
+  secret, an empty redirect URL and an empty application id, and its request to
+  `gcs.ea.com` fails. It also requests `update.layer.ea.com`, `assets.layer.ea.com` and
+  `assets.layer2.ea.com` (not resolved). It prints default gRPC addresses
+  (`accounts.grpc.ea.com`, `gateway.grpc.ea.com`); no lookup for them was seen.
+- Inferred: the missing values come from the `preAuth` reply or the configuration.
+- Evidence: R-014.
+- Last updated: 2026-11-29 (T-052)
+
 ## 3. Redirector
 
 ### Redirector host
@@ -266,7 +278,7 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   reply an error. Ping: component 0, command 0, empty, answered with kind 5 (confirmed);
   built-in times 15 s quiet, 20 s wait (inferred).
 - Unknown: error numbers, largest packet size, when the session key is sent.
-- Our answer (since T-050, not yet tried with the game): a request nothing handles gets
+- Our answer (since T-050; seen by the game in T-052): a request nothing handles gets
   the configured default: an empty reply (kind 1, no metadata, no body) or an error
   reply (kind 3, metadata `ERRC`), with the request's component, command, message number
   and user index. A ping (kind 4) gets kind 5. Other kinds are recorded and not
@@ -277,8 +289,9 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Last updated: 2026-11-29 (T-050)
 
 ### TDF encoding
-- Status: confirmed (code), except variable and generic contents (inferred); not yet
-  seen on a connection.
+- Status: confirmed (code), except variable and generic contents (inferred). Numbers,
+  text and nested messages confirmed on a connection (R-014); the other kinds not yet
+  seen.
 - Direction: both
 - Transport: Blaze body and metadata (the game's `Heat2Encoder` and `Heat2Decoder`)
 - Layout: fields in rising tag order, each 3 bytes tag, 1 byte wire type, value; no end
@@ -302,9 +315,11 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Behavior: unknown or ill-typed fields are skipped; missing fields are passed over.
 - Our side: `Hut.Blaze` reads these forms since T-048 and writes them since T-049; it
   refuses variable and generic values, and reads an element of type 3 as a message. The
-  server decodes request bodies for the log since T-050.
+  server decodes request bodies for the log since T-050; the game's `preAuth` and
+  `fetchClientConfig` bodies decode completely.
 - Evidence: `TdfDecodeTests`; `TdfEncodeTests`; R-012 sections 2 to 4; binary `0x7724290`, `0x7727030`, `0x7732b60`.
-- Last updated: 2026-11-29 (T-043)
+- Last updated: 2026-11-29 (T-052)
+
 ### Message type descriptions
 - Status: confirmed (R-007). The binary gives each message's fields (four-character tag,
   name, type, order, text size limits) and each enumeration's values. Layouts are read
@@ -323,10 +338,11 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 
 ## 6. Blaze login and session
 
-- Status: unknown, apart from the first request.
+- Status: the first three requests are known (R-014); no login request has been seen.
 
 ### Util: ping (first request on the Blaze connection)
-- Status: confirmed (the request, as received); the reply is unknown.
+- Status: confirmed (the request, as received); an empty reply is accepted far enough
+  that the game goes on (confirmed, R-014); the full reply is unknown.
 - Direction: game to server
 - Transport: Blaze (component 9, command 2)
 - Identifiers: command name `ping` from the binary (R-007)
@@ -335,11 +351,48 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Behavior: sent right after connecting. With no answer, the connection ends 10.0 s later
   and the game shows "NETWORK CONNECTION ISSUE". Different from the keep-alive ping
   (section 5: kind 4, component 0).
-- Our answer: the configured default reply (since T-050), not yet tried with the game
-  (T-052).
-- Evidence: R-013 "The Blaze connection"; protocol log session
-  `20261130-003133Z-a8bacf`, connections 5, 7 and 9.
-- Last updated: 2026-11-29 (T-062)
+- Reply type: `PingResponse`, one field `STIM` serverTime (uint32); paired by name.
+- Our answer: the configured default reply. Empty success: `preAuth` follows. Error
+  code 1 (the current setting): the game closes the connection 25 ms later and tries
+  again at the next occasion (confirmed, R-014).
+- Evidence: R-013 "The Blaze connection"; R-014; protocol log sessions
+  `20261130-003133Z-a8bacf`, `20261130-014819Z-3b4a71`, `20261130-015512Z-ad34e5`.
+- Last updated: 2026-11-29 (T-052)
+
+### Util: preAuth
+- Status: confirmed (the request, as received); the reply is unknown.
+- Direction: game to server
+- Transport: Blaze (component 9, command 7), second request, 33 ms after connecting
+- Layout (as received): `CDAT` message (`CTRY`, `IITO`, `LANG` numbers, `SVCN` text,
+  `TYPE`), `CINF` message (13 fields: SDK and game versions, client name, platform, SKU,
+  country, locale, environment, title ID), `FCCR` message (`CFID` = `BlazeSDK`), `LADD`
+  number (this PC's network address, bytes reversed). Values in R-014.
+- Reply type: `PreAuthResponse`, 15 fields (R-014); paired by name. Which are needed is
+  unknown.
+- Our answer: the default reply. With empty success the game goes on to
+  `fetchClientConfig`.
+- Evidence: R-014, sessions `20261130-014819Z-3b4a71` and `20261130-015233Z-afd978`.
+- Last updated: 2026-11-29 (T-052)
+
+### Util: fetchClientConfig
+- Status: confirmed (the request, as received); the reply is unknown.
+- Direction: game to server
+- Transport: Blaze (component 9, command 1), third request
+- Layout (as received): `CFID` text `NHL_CTS_CONNECTION` (the configuration section).
+- Reply type: `FetchConfigResponse`, `CONF` map of text to text; paired by name.
+- Our answer: the default reply. With empty success no further request follows; leaving
+  the title screen shows "NETWORK CONNECTION ISSUE" and OK crashes the game at binary
+  address `0x3BA988F`, in the code that builds the main menu (confirmed, two runs; that
+  the empty reply causes it is likely).
+- Evidence: R-014.
+- Last updated: 2026-11-29 (T-052)
+
+### Keep-alive
+- Status: confirmed (seen on a connection).
+- Behavior: after 15 s without traffic the game sends kind 4, component 0, command 0, no
+  body; answered with kind 5 and the same message number, the connection stays open.
+- Evidence: R-012 section 1; R-014.
+- Last updated: 2026-11-29 (T-052)
 
 ## 7. HUT
 

@@ -1416,3 +1416,30 @@ Entry template:
   other numbers show as "?". Other unhandled Blaze records (cut or unreadable streams,
   replies) are only counted. Larger than the usual task size.
 - Next: T-052.
+
+## 2026-11-29  T-052  The game sends ping, preAuth and fetchClientConfig, then stops
+- Changed: new `docs\research\R-014-login-sequence.md`; `docs\protocol.md` sections 2,
+  5 and 6; `config\hut.jsonc` (three more EA names unreachable, as design 3.2 says;
+  default reply now error code 1); the same default in `HutConfig.cs` and its test;
+  `feature_list.json` (passes). Untracked, under `.local\research\t052\`: a copy of the
+  emulator settings, type layouts and the disassembly at the crash address.
+- Verified: MANUAL step carried out by the agent with the `game-test` skill, as the owner
+  asked: three runs, `Lib.Net` and `Lib.Http` at debug. Runs 1 and 2 (empty replies):
+  `ping`, `preAuth`, `fetchClientConfig`, keep-alives; message after the title screen;
+  crash on OK. Run 3 (error code 1): connection dropped at `ping`, main menu reached,
+  Hockey Ultimate Team shows "NETWORK CONNECTION ISSUE". Network report (strict): runs 2
+  and 3 exit 0; run 1 failed on the three unlisted names (refused, nothing left the PC)
+  and, run again with a settings file that lists them (`-Config`), all three logs exit
+  0. `snapshot-game.ps1 -Compare` exit 0. Settings file
+  restored, identical to its copy. Server stopped; firewall rules kept. The default
+  reply test failed before the code change; `scripts\init.ps1`: "init: OK" before the
+  commit.
+- Result: passes=true
+- Blockers: login needs real `preAuth` and configuration replies; no answer task exists.
+- Dead ends: empty replies take the game further but crash it.
+- Notes: proposed, needs approval: tasks T-053 to T-058 and a note in `docs\design.md`
+  3.3 (R-014 "Consequences"). `CommandNames.cs` already names all requests seen. Two
+  crash dumps remain in `.local\emu\user\log\`.
+  A 0-byte `.git\index.lock` (20:45 local time, no git process running) was removed
+  before the commit; its origin is unknown.
+- Next: the owner decides on the answer tasks.

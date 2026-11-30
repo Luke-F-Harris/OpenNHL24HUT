@@ -39,7 +39,10 @@
     // The reply to a request nothing handles (design 3.4 and 5): 0 sends an empty
     // success; any other number sends an error reply with that code. What the game
     // accepts, and what its error numbers mean, are unknown (R-012).
-    "default_reply_error_code": 0,
+    // R-014: with 1 the game drops the connection at its first request and its offline
+    // modes work. With 0 it sends two more requests, then crashes on returning to the
+    // main menu. Keep 1 until the replies it needs are built.
+    "default_reply_error_code": 1,
     // The same for single components, by component number, for example { "9": 1 }.
     "component_reply_error_codes": {},
 
@@ -56,9 +59,9 @@
     // REQ-002, ADR-0004: host names the emulator answers itself on a networked run
     // (scripts\run-game.ps1 -Network). "host" is a name, or * followed by the end of
     // one; "address" is 127.x.x.x, or "" to make the lookup fail. Names not listed fail.
-    // The first four are the redirector names of R-002. The last three are other EA
-    // names the game looks up (R-003, R-004): deliberately unreachable. Listing them
-    // tells scripts\net-report.ps1 that their failure is expected.
+    // The first four are the redirector names of R-002. The others are further EA
+    // names the game looks up (R-003, R-004, R-014): deliberately unreachable. Listing
+    // them tells scripts\net-report.ps1 that their failure is expected.
     "redirects": [
       { "host": "spring18.gosredirector.ea.com", "address": "127.0.0.1" },
       { "host": "spring18.gosredirector.sdev.ea.com", "address": "127.0.0.1" },
@@ -66,7 +69,10 @@
       { "host": "spring18.gosredirector.scert.ea.com", "address": "127.0.0.1" },
       { "host": "collector.errors.ea.com", "address": "" },
       { "host": "gcs.ea.com", "address": "" },
-      { "host": "freeform-river.data.ea.com", "address": "" }
+      { "host": "freeform-river.data.ea.com", "address": "" },
+      { "host": "update.layer.ea.com", "address": "" },
+      { "host": "assets.layer.ea.com", "address": "" },
+      { "host": "assets.layer2.ea.com", "address": "" }
     ]
   }
 }

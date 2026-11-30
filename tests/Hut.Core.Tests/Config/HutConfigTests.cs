@@ -74,7 +74,8 @@ public class HutConfigTests
     {
         Assert.Equal(1024 * 1024, blaze.MaxPacketBytes);
         Assert.Equal(1, blaze.HandlerErrorCode);
-        Assert.Equal(0, blaze.DefaultReplyErrorCode);
+        // An error: with empty replies the game crashes later (R-014).
+        Assert.Equal(1, blaze.DefaultReplyErrorCode);
         Assert.Empty(blaze.ComponentReplyErrorCodes);
     }
 

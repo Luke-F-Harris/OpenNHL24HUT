@@ -171,7 +171,7 @@ public sealed record HutConfig(
             }
         }
 
-        var defaultError = Number(blaze, "default_reply_error_code", 0, "blaze.default_reply_error_code");
+        var defaultError = Number(blaze, "default_reply_error_code", 1, "blaze.default_reply_error_code");
         return new BlazeConfig(max, handlerError, defaultError, codes);
     }
 

@@ -585,7 +585,7 @@
       "The finding lists the requests in order with component, command and decoded fields, where the game stopped, whether an EA account or PSN WebApi step is in the way, and the proposed answer tasks.",
       "docs/protocol.md is updated. After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-060",
