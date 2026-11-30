@@ -10,7 +10,7 @@ namespace Hut.Server.Tests;
 
 public sealed class TlsListenerTests : IAsyncLifetime
 {
-    private const string Host = "redirector.invalid";
+    internal const string Host = "redirector.invalid";
 
     private readonly string _root = Directory.CreateTempSubdirectory("hut-tls-").FullName;
     private X509Certificate2 _authority = null!;
@@ -107,26 +107,6 @@ public sealed class TlsListenerTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_listener_for_HTTP2_agrees_on_it_with_the_client()
-    {
-        // The game offers only "h2" on the account connection (R-019).
-        await using var listener = TlsListener.Start(
-            IPAddress.Loopback, 0, "account", _log, _certificate, http2: true);
-        using (var client = new TcpClient())
-        {
-            await client.ConnectAsync(listener.LocalEndPoint);
-            await using var tls = await AuthenticateAsync(
-                client, _authority, SslProtocols.Tls13, SslApplicationProtocol.Http2);
-            Assert.Equal(SslApplicationProtocol.Http2, tls.NegotiatedApplicationProtocol);
-            await tls.ShutdownAsync();
-            await tls.CopyToAsync(Stream.Null);
-        }
-
-        var records = await WaitForClosedAsync(1);
-        Assert.Contains("TLS handshake complete (Tls13, h2)", records.Select(r => r.Decoded));
-    }
-
-    [Fact]
     public void A_missing_certificate_names_the_script_that_makes_it()
     {
         var path = Path.Combine(_root, "none.pfx");
@@ -163,10 +143,7 @@ public sealed class TlsListenerTests : IAsyncLifetime
 
     // A client that trusts only the test authority and checks the server's name.
     internal static async Task<SslStream> AuthenticateAsync(
-        TcpClient client,
-        X509Certificate2 authority,
-        SslProtocols version = SslProtocols.None,
-        SslApplicationProtocol? offered = null)
+        TcpClient client, X509Certificate2 authority, SslProtocols version = SslProtocols.None)
     {
         var tls = new SslStream(client.GetStream());
         var policy = new X509ChainPolicy
@@ -180,7 +157,6 @@ public sealed class TlsListenerTests : IAsyncLifetime
             TargetHost = Host,
             EnabledSslProtocols = version,
             CertificateChainPolicy = policy,
-            ApplicationProtocols = offered is { } protocol ? [protocol] : null,
         });
         return tls;
     }

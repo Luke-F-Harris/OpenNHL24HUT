@@ -54,6 +54,9 @@ public sealed class RawListener : IAsyncDisposable
         _log = log;
     }
 
+    /// <summary>The next connection number of the protocol log, shared by all listeners.</summary>
+    public static long NextConnection() => Interlocked.Increment(ref _lastConnection);
+
     public IPEndPoint LocalEndPoint => (IPEndPoint)_listener.LocalEndpoint;
 
     /// <summary>Binds the port and starts accepting. Throws SocketException if the port is taken.</summary>
@@ -114,7 +117,7 @@ public sealed class RawListener : IAsyncDisposable
                 continue;
             }
 
-            var id = Interlocked.Increment(ref _lastConnection);
+            var id = NextConnection();
             var handling = Task.Run(() => HandleAsync(socket, id));
             _connections[id] = handling;
             _ = handling.ContinueWith(_ => _connections.TryRemove(id, out Task? _), TaskScheduler.Default);

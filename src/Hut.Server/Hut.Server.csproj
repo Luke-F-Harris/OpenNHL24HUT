@@ -5,6 +5,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- ADR-0010: the web server of ASP.NET Core, for the account listener only. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Hut.Blaze\Hut.Blaze.csproj" />
     <ProjectReference Include="..\Hut.Core\Hut.Core.csproj" />
   </ItemGroup>

@@ -17,7 +17,8 @@
     // bind_address, so on this PC only. It reads Blaze packets and answers them (see
     // "blaze" below). Its port is our own choice (R-011).
     // "account" stands in for EA's account server (accounts.grpc.ea.com, port 443, R-018):
-    // a TLS listener that agrees on HTTP/2 and, for now, only records what arrives.
+    // a gRPC server (ADR-0010) that needs "tls": true. It records every request and, for
+    // now, answers each as not implemented.
     "listeners": [
       { "name": "test", "port": 42100 },
       { "name": "redirector", "port": 42230, "tls": true },

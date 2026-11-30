@@ -175,8 +175,9 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `redirectUri` is read as a web address holding the answer. With our authority trusted
   and no reply, the game gives up after 30 s (`FoundationError(1004)`, "did not receive
   a HTTP2 success response") and shows the same message (confirmed, T-064).
-- Our answer: none yet. Since T-064 the name points at this PC, where the `account`
-  listener completes the handshake and records what arrives.
+- Our answer: since T-064 the name points at this PC. Since T-065 the `account` listener
+  is a gRPC server: it records each request and answers it with status 12 (not
+  implemented), HTTP status 200 and no message. Not yet seen by the game.
 - Evidence: R-018; R-019 and its "Follow-up"; binary `0x7960390`, `0x78f3110`,
   `0x79f28e0`, `0x7876ca0`; protocol log sessions `20261130-143906Z-7a4b45` and
   `20261130-144836Z-aa5608`.

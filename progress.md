@@ -325,3 +325,24 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
   with `-AllowDenied`, so a step asking for the strict report needs it run separately.
   `scripts\play.ps1` (the desktop shortcut) still starts the game offline.
 - Next: T-065.
+
+## 2026-11-30  T-065  A gRPC listener on loopback
+- Changed: new `src\Hut.Server\GrpcListener.cs` (ASP.NET Core's web server, ADR-0010;
+  framework reference in `Hut.Server.csproj`); `Program.cs` (the `account` listener is
+  it); `RawListener.cs` (shared connection numbers); `TlsListener.cs` (its certificate
+  is readable; the HTTP/2 offer of T-064 is removed, with its one test, whose check is
+  now made by the new tests); `config\hut.jsonc` comment; new
+  `tests\Hut.Server.Tests\GrpcListenerTests.cs`; `docs\protocol.md`.
+- Verified: the tests did not compile before the code existed; then
+  `dotnet test Hut.sln --filter Grpc`: 9 passed (loopback only; a request over HTTP/2
+  with TLS is in the protocol log, marked UNHANDLED and answered with status 12). The
+  real server started with the project's settings, listened on 127.0.0.1:443 and
+  stopped. `scripts\init.ps1` (runs `ci.ps1`) was run before the commit.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: `ExclusiveAddressUse` cannot be set on the socket the web server binds
+  itself; the listener binds its own.
+- Notes: not tried with the game (T-066). `hut-admin unhandled` still lists Blaze
+  requests only; account requests show as UNHANDLED in the protocol log. Longer than
+  the usual task size, mostly tests.
+- Next: T-066.

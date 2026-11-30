@@ -695,7 +695,7 @@
       "dotnet test --filter Grpc passes: the listener binds only to loopback; a request over HTTP/2 with TLS is recorded in the protocol log; one without a handler is marked UNHANDLED and answered with the gRPC status for not implemented.",
       "ci.ps1 exits 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-066",

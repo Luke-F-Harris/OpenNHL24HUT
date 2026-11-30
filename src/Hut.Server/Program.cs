@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using Hut.Core;
@@ -9,7 +10,7 @@ using Hut.Server;
 // Default config: config\hut.jsonc in the current folder. --log sends output to a file.
 // Exit codes: 0 stopped normally, 1 could not start.
 var configPath = args.Length > 0 ? args[0] : Path.Combine("config", "hut.jsonc");
-var listeners = new List<RawListener>();
+var listeners = new List<IAsyncDisposable>();
 ProtocolLog? log = null;
 TlsCertificate? certificate = null;
 StreamWriter? output = null;
@@ -61,8 +62,23 @@ try
             Responder? respond = redirector is not null && wanted.Name == Redirector.ListenerName
                 ? redirector.Respond
                 : null;
-            RawListener listener;
-            if (wanted.Name == Redirector.BlazeListenerName)
+            RawListener? listener = null;
+            IPEndPoint? endPoint = null;
+            if (wanted.Name == GrpcListener.AccountListenerName)
+            {
+                // The game's account connection is gRPC over TLS (R-019, ADR-0010).
+                if (!wanted.Tls)
+                {
+                    Console.Error.WriteLine($"The '{wanted.Name}' listener needs \"tls\": true.");
+                    return 1;
+                }
+
+                var account = await GrpcListener.StartAsync(
+                    config.BindAddress, wanted.Port, wanted.Name, log, certificate!);
+                listeners.Add(account);
+                endPoint = account.LocalEndPoint;
+            }
+            else if (wanted.Name == Redirector.BlazeListenerName)
             {
                 listener = BlazeListener.Start(
                     config.BindAddress,
@@ -75,23 +91,20 @@ try
             }
             else
             {
-                // The game's account connection offers only HTTP/2 (R-019).
                 listener = wanted.Tls
-                    ? TlsListener.Start(
-                        config.BindAddress,
-                        wanted.Port,
-                        wanted.Name,
-                        log,
-                        certificate!,
-                        respond,
-                        http2: wanted.Name == "account")
+                    ? TlsListener.Start(config.BindAddress, wanted.Port, wanted.Name, log, certificate!, respond)
                     : RawListener.Start(config.BindAddress, wanted.Port, wanted.Name, log, respond: respond);
             }
 
-            listeners.Add(listener);
-            Console.WriteLine($"Listening: {wanted.Name} on {listener.LocalEndPoint}{(wanted.Tls ? " (TLS)" : "")}");
+            if (listener is not null)
+            {
+                listeners.Add(listener);
+                endPoint = listener.LocalEndPoint;
+            }
+
+            Console.WriteLine($"Listening: {wanted.Name} on {endPoint}{(wanted.Tls ? " (TLS)" : "")}");
         }
-        catch (SocketException e)
+        catch (Exception e) when (e is SocketException or IOException)
         {
             Console.Error.WriteLine($"Cannot listen on port {wanted.Port} ({wanted.Name}): {e.Message}");
             return 1;
