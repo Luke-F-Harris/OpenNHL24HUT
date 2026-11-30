@@ -537,7 +537,7 @@
       "A value kind R-012 leaves unknown is rejected with its position, not guessed.",
       "ci.ps1 exits 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-049",

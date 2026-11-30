@@ -1336,3 +1336,23 @@ Entry template:
   7 are read and kept, having no known meaning. The owner asked for T-047 to T-049 in
   this session.
 - Next: T-048.
+
+## 2026-11-29  T-048  Hut.Blaze: the TDF decoder
+- Changed: `src\Hut.Blaze\TdfValue.cs`, `TdfDecoder.cs`;
+  `tests\Hut.Blaze.Tests\TdfDecodeTests.cs`; `docs/protocol.md` section 5;
+  `feature_list.json` (passes).
+- Verified: the tests did not compile before the code existed; then
+  `dotnet test Hut.sln --filter TdfDecode`: 50 passed (hand-made bytes for each confirmed
+  kind, broken, over-deep and 20,000 random or damaged inputs). `dotnet format` clean.
+  `scripts\init.ps1` (which runs `ci.ps1`): "init: OK" before the commit.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: variable (wire type 7) and generic (12) values are refused with their position,
+  as R-012 only calls their form likely; if the game sends one, that finding has to be
+  extended first. An element of wire type 3 is read as a message, although the game's
+  reader would also take it for a choice, list or map where it expects one: without the
+  message layout this cannot be told apart. The decoder keeps fields that arrive out of
+  order. Larger than the usual task size (about 260 lines of code and tests as long);
+  not split, as the owner asked for the task as listed.
+- Next: T-049.
