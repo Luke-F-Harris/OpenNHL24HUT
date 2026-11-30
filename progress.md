@@ -1521,3 +1521,34 @@ Entry template:
 - Notes: a settings file that does not exist is treated as having no sections (the
   server prints that at start). Not tried with the game (T-056).
 - Next: T-056.
+
+## 2026-11-29  T-056  The login replies are accepted; the game stops at EA's account step
+- Changed: new `docs\research\R-018-login-after-replies.md`; correction in R-017;
+  `docs\protocol.md` sections 2 and 6; `config\hut.jsonc`, `HutConfig.cs` and
+  `UtilHandlerTests.cs` (16 `MAIN_HUB_RECOMMENDED_` names added to the `preAuth`
+  configuration, test first); `config\hut.jsonc` (`accounts.grpc.ea.com` listed as
+  unreachable, design 3.2; comment on the default reply); `feature_list.json` (passes).
+  Untracked, under `.local\research\t056\`: a copy of the emulator settings, scripts.
+- Verified: (1) R-018 exists with question, method, evidence, conclusion. (2) MANUAL
+  step carried out by the agent with the `game-test` skill, as the owner asked, three
+  runs with `Lib.Net` and `Lib.Http` at debug. Run 1 (default reply 0): crash on OK at
+  `0x3BA988F` again. Runs 2 (default 0) and 3 (default 1), with the 16 names: after the
+  title screen "NETWORK CONNECTION ISSUE", OK gives the main menu; Hockey Ultimate Team
+  shows the same message (run 2); Play Now opens team selection (run 3); no crash.
+  (3) R-018 lists the requests, the SDK's web and gRPC requests, where the game stops,
+  that T-057 is needed, that T-058's requests were not seen, a proposed follow-up, and
+  the setting left: `default_reply_error_code` 1. (4) `docs\protocol.md` updated;
+  `net-report.ps1` (strict) exit 0 on all three logs (run 1 after listing the new name);
+  `snapshot-game.ps1 -Compare` exit 0. Emulator settings restored, identical to the
+  copy. Server stopped; firewall rules kept. The extended test failed before the code
+  change; `scripts\init.ps1`: "init: OK" before the commit.
+- Result: passes=true
+- Blockers: for T-057, see R-018 "For T-057": the reply, how to point the SDK at this PC,
+  and whether the game accepts our certificate are unknown.
+- Dead ends: the four `MAIN_HUB_FEATURED_TILE_` names do not stop the crash; R-017 took
+  the key list from the wrong caller.
+- Notes: this spike changed server settings (the 16 names), because without them no run
+  could pass the step "the game does not crash". Proposed, not added: a static task to
+  list every online-configuration name screens ask for; a `docs\design.md` 3.3 note
+  (R-018 "Documents").
+- Next: T-057.

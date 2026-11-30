@@ -39,9 +39,9 @@
     // The reply to a request nothing handles (design 3.4 and 5): 0 sends an empty
     // success; any other number sends an error reply with that code. What the game
     // accepts, and what its error numbers mean, are unknown (R-012).
-    // R-014: with 1 the game drops the connection at its first request and its offline
-    // modes work. With 0 it sends two more requests, then crashes on returning to the
-    // main menu. Keep 1 until the replies it needs are built.
+    // R-018: ping, preAuth and fetchClientConfig are answered, and the game sends
+    // nothing that reaches this default before it stops at EA's account step; with 1
+    // the main menu and Play Now work. (R-014, before those answers: 0 led to a crash.)
     "default_reply_error_code": 1,
     // The same for single components, by component number, for example { "9": 1 }.
     "component_reply_error_codes": {},
@@ -64,12 +64,31 @@
         "consoleClientId": "HUTLOCAL-client-id",
         "consoleClientSecret": "HUTLOCAL-client-secret",
         "identityRedirectUri": "http://127.0.0.1/hutlocal-redirect",
-        // R-017 section 5: the main menu reads a number from each; without them it
-        // likely crashes. 0 is what its offline path produces (likely).
+        // R-017 section 5: another screen's featured tiles, a number each. R-018
+        // corrected which screen: not the main menu.
         "MAIN_HUB_FEATURED_TILE_1": "0",
         "MAIN_HUB_FEATURED_TILE_2": "0",
         "MAIN_HUB_FEATURED_TILE_3": "0",
-        "MAIN_HUB_FEATURED_TILE_4": "0"
+        "MAIN_HUB_FEATURED_TILE_4": "0",
+        // R-018: the main menu asks for one group of four, chosen by a game setting, and
+        // crashes without them. Each is read as a number; which numbers EA sends is
+        // unknown, and 0 is our placeholder.
+        "MAIN_HUB_RECOMMENDED_NEW_1": "0",
+        "MAIN_HUB_RECOMMENDED_NEW_2": "0",
+        "MAIN_HUB_RECOMMENDED_NEW_3": "0",
+        "MAIN_HUB_RECOMMENDED_NEW_4": "0",
+        "MAIN_HUB_RECOMMENDED_NOT_RECENT_1": "0",
+        "MAIN_HUB_RECOMMENDED_NOT_RECENT_2": "0",
+        "MAIN_HUB_RECOMMENDED_NOT_RECENT_3": "0",
+        "MAIN_HUB_RECOMMENDED_NOT_RECENT_4": "0",
+        "MAIN_HUB_RECOMMENDED_EXPERIENCED_1": "0",
+        "MAIN_HUB_RECOMMENDED_EXPERIENCED_2": "0",
+        "MAIN_HUB_RECOMMENDED_EXPERIENCED_3": "0",
+        "MAIN_HUB_RECOMMENDED_EXPERIENCED_4": "0",
+        "MAIN_HUB_RECOMMENDED_EXPERT_1": "0",
+        "MAIN_HUB_RECOMMENDED_EXPERT_2": "0",
+        "MAIN_HUB_RECOMMENDED_EXPERT_3": "0",
+        "MAIN_HUB_RECOMMENDED_EXPERT_4": "0"
       }
     }
   },
@@ -83,8 +102,8 @@
     // (scripts\run-game.ps1 -Network). "host" is a name, or * followed by the end of
     // one; "address" is 127.x.x.x, or "" to make the lookup fail. Names not listed fail.
     // The first four are the redirector names of R-002. The others are further EA
-    // names the game looks up (R-003, R-004, R-014): deliberately unreachable. Listing
-    // them tells scripts\net-report.ps1 that their failure is expected.
+    // names the game looks up (R-003, R-004, R-014, R-018): deliberately unreachable.
+    // Listing them tells scripts\net-report.ps1 that their failure is expected.
     "redirects": [
       { "host": "spring18.gosredirector.ea.com", "address": "127.0.0.1" },
       { "host": "spring18.gosredirector.sdev.ea.com", "address": "127.0.0.1" },
@@ -95,7 +114,8 @@
       { "host": "freeform-river.data.ea.com", "address": "" },
       { "host": "update.layer.ea.com", "address": "" },
       { "host": "assets.layer.ea.com", "address": "" },
-      { "host": "assets.layer2.ea.com", "address": "" }
+      { "host": "assets.layer2.ea.com", "address": "" },
+      { "host": "accounts.grpc.ea.com", "address": "" }
     ]
   }
 }

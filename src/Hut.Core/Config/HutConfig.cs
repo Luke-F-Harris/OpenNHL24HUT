@@ -13,9 +13,11 @@ public sealed record ListenerConfig(string Name, int Port, bool Tls = false);
 /// </summary>
 public sealed record PreAuthConfig(string ClientId, IReadOnlyDictionary<string, string> Config)
 {
-    public static PreAuthConfig Default { get; } = new(
-        "HUTLOCAL-client-id",
-        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    public static PreAuthConfig Default { get; } = new("HUTLOCAL-client-id", DefaultPairs());
+
+    private static Dictionary<string, string> DefaultPairs()
+    {
+        var pairs = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["consoleClientId"] = "HUTLOCAL-client-id",
             ["consoleClientSecret"] = "HUTLOCAL-client-secret",
@@ -24,7 +26,19 @@ public sealed record PreAuthConfig(string ClientId, IReadOnlyDictionary<string, 
             ["MAIN_HUB_FEATURED_TILE_2"] = "0",
             ["MAIN_HUB_FEATURED_TILE_3"] = "0",
             ["MAIN_HUB_FEATURED_TILE_4"] = "0",
-        });
+        };
+
+        // The main menu asks for one of these four groups of four (R-018).
+        foreach (var group in new[] { "NEW", "NOT_RECENT", "EXPERIENCED", "EXPERT" })
+        {
+            for (var tile = 1; tile <= 4; tile++)
+            {
+                pairs[$"MAIN_HUB_RECOMMENDED_{group}_{tile}"] = "0";
+            }
+        }
+
+        return pairs;
+    }
 }
 
 /// <summary>How the Blaze listener behaves. An error code of 0 means no error.</summary>

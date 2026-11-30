@@ -634,7 +634,7 @@
       "The finding lists the requests in order with component, command and decoded fields, any web or gRPC request of the EA SDK, where the game stopped, whether T-057 is needed, what T-058 must answer, and any further task it proposes. It states the default reply setting left in place; with that setting the game does not crash.",
       "docs/protocol.md is updated. After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-057",

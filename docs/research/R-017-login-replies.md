@@ -3,6 +3,12 @@
 Task: T-053. Date: 2026-11-29. Time spent: 1 of 3 sessions.
 Unknowns addressed: U2.
 
+**Correction (T-056, R-018):** the main menu does not ask for the
+`MAIN_HUB_FEATURED_TILE_` names. It asks for four `MAIN_HUB_RECOMMENDED_` names, chosen
+by a game setting; with those sent, the crash is gone. The list at `0x438D130` (section
+5) belongs to another caller of the same job. What section 5 says about the dumps, the
+job and the lookup holds.
+
 ## Question
 Which `preAuth` reply fields and which keys of the `BlazeSDK` and `NHL_CTS_CONNECTION`
 sections does the game read, where do the EA SDK's client id, client secret, redirect URL

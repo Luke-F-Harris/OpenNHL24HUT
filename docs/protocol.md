@@ -109,14 +109,33 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `gcs.ea.com` fails. It also requests `update.layer.ea.com`, `assets.layer.ea.com` and
   `assets.layer2.ea.com` (not resolved). It prints default gRPC addresses
   (`accounts.grpc.ea.com`, `gateway.grpc.ea.com`); no lookup for them was seen.
+- Seen in runs (R-018): with our `preAuth` reply the three complaints above are gone,
+  the client id is used as the application id in the `gcs.ea.com` request, and the SDK
+  goes on to `GetAuthForPs4Client` (below).
 - Settings (confirmed in code, R-017): the game's configuration provider reads
   `consoleClientId`, `consoleClientSecret`, `identityRedirectUri`, `nucleusConnect`,
   `nucleusProxy`, `consoleProductId`, `projectId`, `environment`, `nucleusEnvironment`,
   `NUCLEUS_SCOPE` and others from the `preAuth` reply's configuration. That the SDK takes
   its client id, secret and redirect URL from the first three is likely. The application
   id probably follows from the client id (inferred, not traced).
-- Evidence: R-014; R-017 section 3.
-- Last updated: 2026-11-29 (T-053)
+- Evidence: R-014; R-017 section 3; R-018.
+- Last updated: 2026-11-29 (T-056)
+
+### AuthService::GetAuthForPs4Client (gRPC)
+- Status: confirmed (the request, as the SDK logs it); the reply is unknown.
+- Direction: game to server
+- Transport: gRPC; the lookup is made by the game itself, so the connection likely uses
+  its own encryption (not `sceHttp`). Never seen on a connection.
+- Identifiers: `https://accounts.grpc.ea.com`, path
+  `/eadp.nexus.connect.grpc.v1.AuthService/GetAuthForPs4Client`
+- Layout (names as logged): `clientId`, `swapXo`, `locale`, `nativeUi`, `ps4Environment`,
+  `ps4Ticket` (the authorization code), `redirectUri`, `releaseType`, `responseType`
+  (`code`). Protobuf field numbers and types are unknown.
+- Behavior: sent after the title screen and again on selecting Hockey Ultimate Team. It
+  fails at the name lookup; the game shows "NETWORK CONNECTION ISSUE" and sends no login.
+- Our answer: none. The name is listed as unreachable.
+- Evidence: R-018.
+- Last updated: 2026-11-29 (T-056)
 
 ## 3. Redirector
 
@@ -343,7 +362,8 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 
 ## 6. Blaze login and session
 
-- Status: the first three requests are known (R-014); no login request has been seen.
+- Status: the first three requests are answered and accepted (R-018); no login request
+  has been seen.
 
 ### Util: ping (first request on the Blaze connection)
 - Status: confirmed (the request, as received); an empty reply is accepted far enough
@@ -358,8 +378,8 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   (section 5: kind 4, component 0).
 - Reply type: `PingResponse`, one field `STIM` serverTime (uint32); paired by name.
 - Our answer: since T-054, a reply with `STIM` set to the server's clock in seconds
-  since 1970 (the field from the binary, R-014; the unit inferred from its name; not yet
-  seen by the game). Before: the default reply. Empty success: `preAuth` follows; an
+  since 1970 (the field from the binary, R-014; the unit inferred from its name). The
+  game goes on to `preAuth` (R-018). Before: the default reply. Empty success: `preAuth` follows; an
   error reply with code 1: the game closes the connection 25 ms later and tries again at
   the next occasion (confirmed, R-014).
 - Evidence: R-013 "The Blaze connection"; R-014; `UtilHandlerTests`; protocol log
@@ -382,14 +402,15 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   searched without letter case, so in that order. The Blaze library reads `pingPeriod`,
   `defaultRequestTimeout`, `connIdleTimeout`, `autoReconnectEnabled`,
   `maxReconnectAttempts` and others and keeps its defaults without them. The game reads
-  the SDK settings of section 2 and, through its online configuration,
-  `MAIN_HUB_FEATURED_TILE_1` to `_4` (numbers). While connected, a missing
-  online-configuration key is an error to the screen that asks; for the tile keys that
-  likely leads to the crash below. Valid values are unknown.
+  the SDK settings of section 2 and, through its online configuration, numbers such as
+  the `MAIN_HUB_RECOMMENDED_` names below. While connected, a missing
+  online-configuration key is an error to the screen that asks; for the main menu's
+  names that is a crash (the one below, R-018). Valid values are unknown.
 - Our answer: since T-054, the two fields below (settings `blaze.pre_auth` in
   `config\hut.jsonc`), every value our own placeholder, none of them known to be what
-  EA sends, not yet seen by the game. No other field is sent. Before: the default reply;
-  with empty success the game goes on to `fetchClientConfig` (confirmed, R-014).
+  EA sends. The game accepts the reply (R-018). No other field is sent. Before: the
+  default reply; with empty success the game goes on to `fetchClientConfig` (confirmed,
+  R-014).
 
 | Field or configuration name | Value sent | Why (R-017) |
 |---|---|---|
@@ -397,12 +418,13 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 | `consoleClientId` | `HUTLOCAL-client-id` | read for the SDK (section 3; use likely) |
 | `consoleClientSecret` | `HUTLOCAL-client-secret` | the SDK refuses an empty one (R-014 log) |
 | `identityRedirectUri` | `http://127.0.0.1/hutlocal-redirect` | the SDK reports an empty one (R-014 log); loopback |
-| `MAIN_HUB_FEATURED_TILE_1` to `_4` | `0` | numbers the main menu reads (section 5; that 0 will do is likely) |
+| `MAIN_HUB_FEATURED_TILE_1` to `_4` | `0` | read by another featured list (section 5), not the main menu |
+| `MAIN_HUB_RECOMMENDED_NEW_1` to `_4`, and the same for `NOT_RECENT`, `EXPERIENCED`, `EXPERT` | `0` | the main menu reads four of them and crashes without (R-018, confirmed); `0` shows as "Play Now" |
 
   The pairs are in `CONF.CONF`, in name order with letter case ignored (section 2).
 - Evidence: R-014, sessions `20261130-014819Z-3b4a71` and `20261130-015233Z-afd978`;
-  R-017; `UtilHandlerTests`.
-- Last updated: 2026-11-29 (T-054)
+  R-017; R-018; `UtilHandlerTests`.
+- Last updated: 2026-11-29 (T-056)
 
 ### Util: fetchClientConfig
 - Status: confirmed (the request, as received); the reply is unknown.
@@ -418,14 +440,16 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `CONF`, name and value texts in name order with letter case ignored; a section the
   file lacks gets an empty list. The file holds `NHL_CTS_CONNECTION` with the five
   `CTS_` names above, each with empty text: our own placeholder, the same as absent to
-  the code that reads them (R-017), not yet seen by the game.
+  the code that reads them (R-017). The game takes the reply and does not crash
+  (R-018).
 - Before T-055: the default reply. With empty success no further request follows; leaving
   the title screen shows "NETWORK CONNECTION ISSUE" and OK crashes the game at binary
   address `0x3BA988F`, in the code that builds the main menu (confirmed, two runs). The
   code reads a missing list of featured tiles (confirmed from the crash dumps), which the
-  game builds from keys of the `preAuth` configuration, not from this reply (R-017).
-- Evidence: R-014; R-017 sections 4 and 5; `ClientConfigHandlerTests`.
-- Last updated: 2026-11-29 (T-055)
+  game builds from keys of the `preAuth` configuration, not from this reply (R-017;
+  the names: R-018).
+- Evidence: R-014; R-017 sections 4 and 5; R-018; `ClientConfigHandlerTests`.
+- Last updated: 2026-11-29 (T-056)
 
 ### Keep-alive
 - Status: confirmed (seen on a connection).
