@@ -797,3 +797,25 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
   and 2268.3, both unanswered, are sent on selecting Hockey Ultimate Team before the
   version checks; T-079 should include them. The game was not owner-run.
 - Next: T-079, named by the owner (then T-078).
+
+## 2026-11-30  T-079  What Hockey Ultimate Team needs to open
+- Changed: new `docs\research\R-027-hut-entry.md`; `docs\protocol.md` (`CardHouse` entry
+  requests, error numbers); `feature_list.json` (passes). No code.
+  `config\hut.jsonc` was changed for the run and restored.
+- Verified: (1) R-027 exists with question, method, evidence, conclusion. (2) it states
+  the required request (`CardHouse` `login`), the reply fields, success and error
+  behavior, proposed tasks and unknowns, with addresses and confidence. (3) agent run,
+  protocol log session `20261130-232233Z-391ce1`, emulator log
+  `20261130-232236-188Z.log`: `net-report.ps1` (strict) and `snapshot-game.ps1
+  -Compare` exit 0; setting restored with `git checkout`. (4) `docs\protocol.md`
+  updated; `check-repo.ps1` exit 0 (in `init.ps1`, exit 0; again with the new file
+  staged).
+- Result: passes=true
+- Blockers: none for this task. T-060 waits for Hockey Ultimate Team to open.
+- Dead ends: answering all of `CardHouse` with empty success passes the entry but
+  crashes the game while it builds the hub (`0x4c35a1e`, `LogoTeamId` missing; crash
+  dump `.local\emu\user\log\crash_1796081064.dmp`).
+- Notes: `run-game.ps1` reported FAILED for that run only because the emulator ended
+  with the crash. Two build and spike tasks are proposed in R-027; error 67684 (no
+  player info) has not been tried in a run.
+- Next: T-078, named by the owner after T-079; the R-027 proposals wait for approval.

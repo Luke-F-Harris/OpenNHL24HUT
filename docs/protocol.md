@@ -434,7 +434,9 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   message (`ERRC` error code, `SKEY` session key and others); a non-zero `ERRC` makes a
   reply an error. Ping: component 0, command 0, empty, answered with kind 5 (confirmed);
   built-in times 15 s quiet, 20 s wait (inferred).
-- Unknown: error numbers, largest packet size, when the session key is sent.
+- Unknown: most error numbers (some of `CardHouse`: see its entry; a component's own
+  error is likely `code * 65536 + component`), largest packet size, when the session
+  key is sent.
 - Our answer (since T-050; seen by the game in T-052): a request nothing handles gets
   the configured default: an empty reply (kind 1, no metadata, no body) or an error
   reply (kind 3, metadata `ERRC`), with the request's component, command, message number
@@ -865,19 +867,36 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Last updated: 2026-11-30 (T-076)
 
 ### CardHouse: first requests of Hockey Ultimate Team
-- Status: the requests are confirmed (as received); the replies are unknown.
-- Direction: game to server
-- Transport: Blaze (component 2148), after the content version checks
-- Layout: 819 `getStockInfo`: `INTY` (0, 3, 4, 5, 7 seen). 101 `login`: `AGT`, `CLNT`,
-  `CP`, `FTID`, `JPN`, `LANG`, `NAME`, `PERS`, `PLFM`, `PUR`, `TMAB`, `TMCT`, `UID`.
-  5002 `GetCardEnhancementInfo`: `ABIL`, `SYNR`.
-- Behavior: with the default error replies, "Failed to retrieve data" from the service
-  `nhl:ut:hub:enter-status:get:01.00.00`; OK returns to the main menu.
+- Status: confirmed (the requests as received; the use of the replies read in the code,
+  success also seen).
+- Direction: game to server, and the replies
+- Transport: Blaze (component 2148), after the content version checks. Two jobs run
+  side by side: one sends 819 `getStockInfo` (`INTY` 0, 3, 4, 5, 7, one at a time) and
+  then 5002 `GetCardEnhancementInfo`; the other sends 101 `login`.
+- Layout (requests): 819: `INTY`. 101: `AGT`, `CLNT`, `CP`, `FTID`, `JPN`, `LANG`,
+  `NAME`, `PERS`, `PLFM`, `PUR`, `TMAB`, `TMCT`, `UID`. 5002: `ABIL`, `SYNR`.
+- Layout (replies): `LoginResponse`: `ABBR`, `BNUS`, `COND`, `CONS`, `DLRW`, `DRRC`,
+  `DRRL`, `DRRO`, `DRRW`, `ERMC`, `GETR`, `NAME`, `RWRD`, `TIER`, `TNOW`, `TRBS`,
+  `UID`, `WLST`, `WMSG`. `GetStockInfoResponse`: `INTY`, `STIF`.
+  `GetCardEnhancementInfoResponse`: `ABLT`, `SYNR`.
+- Behavior: the `login` result alone decides the entry status. Success: the hub
+  (`ERMC` 30214244 or 30279780: banned). Error 67684
+  (`CARDHOUSE_ERR_NO_PLAYER_INFO`): team creation. 460900 and 5834852: a warning
+  status; 5769316: transfer available. Any other error, as our code 1: "Failed to
+  retrieve data" from `nhl:ut:hub:enter-status:get:01.00.00`. None of these numbers
+  has been sent in a run. Errors to 819 and 5002 likely do not block.
+- Behavior (seen, test run): empty success replies are accepted and the entry passes.
+  The game then asks 301 `deckInfo`, 817 `getDailyRewardsInfo`, 819 again, 106
+  `getConfig`, 918 `trnmntReqList`, 707 `SquadLoad`, 1021
+  `getCompSeasonQualifierStatus`, 705 `isGetOffers`, 702 `isSearch`, 104
+  `gamerGetInfo`, and crashes while building the hub's team bar (`0x4c35a1e`:
+  `LogoTeamId` missing).
 - Our answer: the default error reply.
-- Evidence: R-026, session `20261130-224331Z-4b5ae2`, connection 6, messages 39 to 45;
-  session `20261130-230151Z-ceaee4`, connection 6, messages 35 to 41 (in order: 819
-  with `INTY` 0, 101, 819 with 3, 4, 5 and 7, 5002).
-- Last updated: 2026-11-30 (T-077)
+- Evidence: R-027; R-026; sessions `20261130-224331Z-4b5ae2`,
+  `20261130-230151Z-ceaee4` and `20261130-232233Z-391ce1` (connection 6, messages 31
+  to 53); binary `0x4ba18b0`, `0x4ba84e0`, `0x407eb50`, `0x411b800` to `0x411f6d0`,
+  `0x41a1bc0`.
+- Last updated: 2026-11-30 (T-079)
 
 ### Keep-alive
 - Status: confirmed (seen on a connection).
