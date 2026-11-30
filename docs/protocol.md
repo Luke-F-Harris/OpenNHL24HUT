@@ -764,7 +764,7 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   (2089.3), then 2180.1 and 2156.1, each answered with the default error; it shows
   "ERROR, Failed to retrieve data" with an error code, and OK leads to the main menu,
   which shows the display name `HUTPlayer`. There it asks `fetchClientConfig` for
-  `NHL_ROSTER`. Which request causes the error message is unknown. With no reply to the
+  `NHL_ROSTER`. The error message comes from the refused 2156.1 (R-025). With no reply to the
   sign-in it shows "NETWORK CONNECTION ISSUE". With an empty address (code) it waits for
   ever.
 - Evidence: sessions `20261130-202553Z-f326f9` (no reply, connection 8) and
@@ -786,15 +786,36 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Evidence: session `20261130-202854Z-a26b94`, connection 6, message 18; R-023 section 4; binary `0x513c3b0`, `0x513d2f0`, `0x513c9f0`.
 - Last updated: 2026-11-30 (T-073)
 
-### Components 2180 and 2156, command 1
-- Status: the requests are confirmed (as received); names and replies are unknown.
-- Direction: game to server
-- Transport: Blaze, after `getContentReportNotifications`
-- Layout (as received): 2180.1 `PREQ`, a list of numbers holding our `blaze_id`; 2156.1
-  no fields.
+### ThirdPartyOptIn: getStatus, setStatus, getLegalText
+- Status: confirmed (the requests, as received; the reply handling of `getStatus` in the
+  code and in a run).
+- Direction: game to server, and the replies
+- Transport: Blaze (component 2156; commands 1, 2, 3), after the login, from the screen
+  `OptIn`
+- Layout: 1 `getStatus`: no request fields; reply
+  `ThirdPartyOptInGetSetStatusResponse`, `STTS` (0 not specified, 1 opted in, 2 opted
+  out, 3 double opt-in required). 2 `setStatus`: request `ARBV` (a number, 29 seen,
+  meaning unknown), `STTS`. 3 `getLegalText`: no request fields; reply
+  `ThirdPartyOptInGetLegalTextResponse`, `KLSM` map of text to text (keys not read).
+- Behavior: `STTS` 0 makes the game ask for the legal text and show "CONNECT WITH THE
+  NHL" (seen, with an empty reply); 1 to 3 skip the screen, 4 or more fails (code). An
+  error reply to `getStatus` shows "Failed to retrieve data" with the number 25300
+  (seen); error `0xe086c` counts as "disabled" and skips the screen (code).
 - Our answer: the default error reply.
-- Evidence: session `20261130-202854Z-a26b94`, connection 6, messages 19 and 20.
-- Last updated: 2026-11-30 (T-073)
+- Evidence: R-025; sessions `20261130-202854Z-a26b94` (connection 6, message 20) and
+  `20261130-204414Z-6ac475` (connection 6, messages 20, 21, 29, with an empty success set
+  for the run); binary `0x6bcf850`, `0x357e590`.
+- Last updated: 2026-11-30 (T-074)
+
+### NhlStorage: GetResortPlayers
+- Status: the request is confirmed (as received); the reply is unknown.
+- Direction: game to server
+- Transport: Blaze (component 2180, command 1), after `getContentReportNotifications`
+- Layout (as received): `PREQ`, a list of numbers holding our `blaze_id`.
+- Our answer: the default error reply; no message was seen from it (R-025).
+- Evidence: session `20261130-202854Z-a26b94`, connection 6, message 19; command
+  function `0x50374f0`; R-025.
+- Last updated: 2026-11-30 (T-074)
 
 
 ### Keep-alive

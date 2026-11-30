@@ -645,3 +645,25 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Notes: the owner asked for the task to be created and done ("Do your suggestion").
 - Next: T-074.
 
+## 2026-11-30  T-074  Spike: which request causes "Failed to retrieve data"
+- Changed: new `docs\research\R-025-retrieve-data-error.md`; `docs\protocol.md`
+  (ThirdPartyOptIn and NhlStorage entries, the sign-in entry); `feature_list.json`
+  (passes). No code. `config\hut.jsonc` was changed for one run and restored.
+- Verified: (1) R-025 has question, method, evidence, conclusion. (2) it names
+  `ThirdPartyOptIn.getStatus` (2156.1), shown by an agent run (session
+  `20261130-204414Z-6ac475`, emulator log `20261130-204416-827Z.log`): with an empty
+  success for component 2156 no error message appeared, `getLegalText` followed, the
+  screen "CONNECT WITH THE NHL" showed, and CONTINUE without accepting sent `setStatus`
+  opted out and led to the main menu; request and reply fields, success and error
+  handling with addresses, the proposed build task and the unknowns are listed. (3)
+  `net-report.ps1` (strict) and `snapshot-game.ps1 -Compare` exit 0; `git checkout`
+  restored `config\hut.jsonc` (no difference). (4) `docs\protocol.md` updated;
+  `check-repo.ps1` and `scripts\init.ps1` exit 0.
+- Result: passes=true
+- Blockers: none. The proposed build task needs the owner's approval.
+- Dead ends: none.
+- Notes: the on-screen error code names the failing service (a hash) and the number;
+  useful for any later such message (R-025 section 1). The main menu showed "GAMEPLAY
+  UPDATE AVAILABLE" in this run; not studied.
+- Next: the owner decides on the build task; by the priority rule T-067.
+
