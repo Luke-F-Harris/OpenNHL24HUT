@@ -496,7 +496,8 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 ## 6. Blaze login and session
 
 - Status: the first three requests, `login` and `postAuth` are answered, and the game
-  goes on to further requests (T-058). The screen stays on "CONNECTING".
+  goes on to further requests (T-058). The screen stays on "CONNECTING"; the likely cause
+  is under "EA Sports sign-in" below (R-023).
 
 ### Util: ping (first request on the Blaze connection)
 - Status: confirmed (the request, as received); an empty reply is accepted far enough
@@ -688,8 +689,28 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Behavior: sent within 1.1 s of the `postAuth` reply, in this order. All but the two
   settings requests got the default error (code 1). Then only keep-alives, for over three
   minutes, with the screen on "CONNECTING"; circle and cross changed nothing. No crash.
-  Which unanswered request it waits for, or whether it waits for a notification, is
-  unknown.
+  The game's login operation reads the result of none of them, so the screen likely waits
+  for none (R-023 sections 2 and 5).
+- Layouts (R-023 section 5): request fields as received; reply types paired by name
+  (likely). Reply handling is read for `getKeyScopesMap` (an error skips building a
+  statistics group list, likely) and `lookupUsers` (separate paths for success, error
+  `0x1e7802` and other errors); `setClientState` passes no callback (reply likely
+  ignored); the others are unknown.
+
+| Component.command | Request fields | Reply type and fields |
+|---|---|---|
+| 9.5 | `KEY2`, `SNAM` | `GetTelemetryServerResponse`: `ADRS`, `ANON`, `BKEY`, `CTRY`, `DISA`, `ECCT`, `EDCT`, `FILT`, `LOC`, `MINR`, `NOOK`, `PENV`, `PORT`, `PURL`, `SDLY`, `SESS`, `SKEY`, `SPCT`, `STIM`, `SVNM` |
+| 7.15 | none | `KeyScopes`: `KSIT` |
+| 9.25 | `UID` | `UserOptions`: `TMOP`, `UID` |
+| 9.1 | `CFID` | `FetchConfigResponse`: `CONF` |
+| 9.28 | `MDMD`, `MODE`, `STAT` | none found |
+| 30722.20 | `INFO` (`ADDR`, `NLMP`, `NQOS`), `OPTS` | none found |
+| 25.6 | `ALST`, `MXRC`, `OFRC` | `Lists`: `LMAP` |
+| 25.5 | `BID`, `LID`, `MXRC`, `OFRC` | `ListMembers`: `INFO`, `MEML`, `OFRC`, `TOCT` |
+| 30722.8 | `HWFG` | none found |
+| 2268.3 | none | `GetCustomUserCrossPlatformOptInResponse`: `CPAR`, `CPST` |
+| 30722.13 | `LTYP`, `ULST` | likely `UserDataResponse`: `ULST` |
+
 
 | Component.command | Name | Note |
 |---|---|---|
@@ -705,9 +726,38 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 | 2268.3 | NHLUtil `getCustomUserCrossPlatformOptIn` | |
 | 30722.13 | UserSessions `lookupUsers` | |
 
-- Evidence: session `20261130-172205Z-a520d1`, connection 6, messages 10 to 22
-  (`dotnet run --project src\Hut.Admin -- unhandled`).
-- Last updated: 2026-11-30 (T-058)
+- Evidence: session `20261130-172205Z-a520d1`, connection 6, messages 10 to 22, and
+  session `20261130-174053Z-687a6f` (`dotnet run --project src\Hut.Admin -- unhandled`);
+  R-023.
+- Last updated: 2026-11-30 (T-071)
+
+### EA Sports sign-in (after the Blaze login)
+- Status: the step and where it gets its settings are read in the code; its request and
+  reply are unknown. Not seen on a connection.
+- Direction: game to server (`SportsLoginService`)
+- Transport: unknown; the request path starts `nv2/auth` under a configured address
+  (confirmed, code).
+- Settings: the address is `CTS_AUTH_SERVER` and the product code `CTS_SKU` of section
+  `NHL_CTS_CONNECTION` (likely). We send both empty.
+- Behavior: with an empty address the call fails without calling back and the login
+  operation never tests the result, so it waits for ever (confirmed, code). That our
+  runs stop here is likely: the next step's request (2089.3) never appears. A successful
+  answer leads on; a reported failure fails the login (confirmed, code).
+- Evidence: R-023 sections 2 and 3; binary `0x6b73a00`, `0x8b58c40`, `0x8b5a400`.
+- Last updated: 2026-11-30 (T-071)
+
+### ContentReporter: getContentReportNotifications
+- Status: read in the code; not seen on a connection.
+- Direction: game to server, and the reply
+- Transport: Blaze (component 2089, command 3), the first request of `TitleLogin`, the
+  login step after the EA Sports sign-in
+- Reply type: `ContentReportNotificationResponse`: `NLST`, a list of
+  `ContentReportNotification` (`CRNT` text). No request type is described.
+- Behavior: an error reply ends `TitleLogin`, which still reports success (confirmed,
+  code).
+- Evidence: R-023 section 4; binary `0x513c3b0`, `0x513d2f0`, `0x513c9f0`.
+- Last updated: 2026-11-30 (T-071)
+
 
 ### Keep-alive
 - Status: confirmed (seen on a connection).

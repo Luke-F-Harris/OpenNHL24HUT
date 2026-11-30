@@ -755,7 +755,7 @@
       "The finding lists, with binary addresses and a confidence for each: for every request docs/protocol.md lists under 'Requests after the login', its request and reply fields and what the game does with a reply and with the error reply sent today; which replies or notifications the CONNECTING screen waits for; and a proposal for the build tasks. What was not established is listed as unknown.",
       "docs/protocol.md is updated; check-repo.ps1 exits 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-060",

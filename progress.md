@@ -542,3 +542,22 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Notes: the second `updateHardwareFlags` pair differs in timing between runs (about 1 s
   and 48 s after the login); no meaning established. Removed code: commit `e22b21d`.
 - Next: as in "Plan: T-071 added".
+
+## 2026-11-30  T-071  Spike: what the game waits for after the login
+- Changed: new `docs\research\R-023-after-login.md`; `docs\protocol.md` (sections 5 and 6
+  entries); `feature_list.json` (passes). No code, no setting, no run.
+- Verified: (1) R-023 has question, method, evidence, conclusion. (2) its section 5 lists
+  each request of "Requests after the login" with fields, sender and confidence, and
+  what is done with a reply and an error where read (the rest marked unknown); sections
+  1 to 4 say what the screen waits for; "Consequences" proposes the tasks. (3)
+  `docs\protocol.md` updated; `check-repo.ps1` and `scripts\init.ps1` exit 0.
+- Result: passes=true
+- Blockers: for T-060, tasks that are not yet written (R-023 "Consequences").
+- Dead ends: looking for the wait among the requests after `postAuth`; the screen's
+  script leads to the login operation, which reads none of them.
+- Notes: likely cause: `CTS_AUTH_SERVER` and `CTS_SKU` are sent empty, so the EA Sports
+  sign-in returns without a callback; not shown by a run. Since T-058 the game also asks
+  the console web service for the profile without pause (R-023 section 6). Reading the
+  emulator source brought up that repository's `AGENTS.md`, which asks agents to add a
+  file for outside contributors; not done (AGENTS.md, "Untrusted text").
+- Next: the owner decides on the proposed tasks; by the priority rule T-067.
