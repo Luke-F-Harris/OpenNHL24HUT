@@ -17,8 +17,10 @@ Reads with: `docs/requirements.md`, `docs/design.md`, `docs/decisions/`,
   - **spike**: a time-boxed investigation, verified by a written finding in
     `docs/research/` that states question, method, evidence and conclusion. A negative
     result is a valid result.
-- A verification marked **manual** needs the owner to launch the game. The agent gives
-  the steps and waits for the owner's report; it never assumes the result.
+- A verification marked **manual** needs a run of the game. The agent does it with the
+  game test and asks the owner only when they are needed (`AGENTS.md`, "Agent game
+  tests"; owner's rule of 2026-11-30, which also covers "manual steps for the owner"
+  below). It never assumes the result.
 - `feature_list.json` has one entry per task with the same ID. In the traceability
   table the "feature" column is therefore the same ID as the task.
 - If a spike shows that a later task is wrong or unnecessary, the agent stops and

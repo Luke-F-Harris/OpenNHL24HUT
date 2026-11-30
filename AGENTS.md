@@ -22,9 +22,11 @@ protocol and reverse-engineering terms in plain language when reporting.
    - build task: write or extend tests first, implement, run the verification steps.
    - spike task: write the question and method first, then gather evidence, then the
      conclusion, in `docs/research/` (format in `docs/research/README.md`).
-5. **Manual verification**: if a step says MANUAL, give the owner the exact steps,
-   the expected result and the log lines to check, then wait for the owner's report.
-   Never assume it passed.
+5. **Manual verification**: if a step says MANUAL, do it yourself with the game
+   test, also where the step says the owner runs or opens something. Ask the owner only
+   when they are needed (see "Agent game tests"): then give them the exact steps, the
+   expected result and the log lines to check, and wait for their report. Never assume
+   a step passed.
 6. **Spec problems**: if the requirements, design, plan or an ADR is wrong or
    incomplete, stop, propose the change (to the spec or as a new or amended ADR), and
    wait for approval. Never silently deviate.
@@ -153,20 +155,37 @@ before anything else. The one exception is the refused router search that
 
 ## Agent game tests
 
-Agents may test the real game with the `game-test` skill (owner approved,
-2026-11-29). So that later runs need no permission prompt, the two firewall rules
+Agents test the real game with the `game-test` skill (owner approved, 2026-11-29),
+and do the testing themselves unless the owner is actually needed (owner's rule,
+2026-11-30). So that later runs need no permission prompt, the two firewall rules
 (`OpenNHL24HUT-block`, `OpenNHL24HUT-block-in`) may stay applied after a session: this
 is the one exception to "nothing applied". Do not remove them with `scripts\stop.ps1`
 unless the owner asks; use `scripts\stop.ps1 -KeepFirewall`. The game and the server
-must still be stopped. A game the owner is running is never touched. An agent's test
-run does not satisfy a MANUAL verification step unless the owner says so.
+must still be stopped. A game the owner is running is never touched.
+
+An agent's test run satisfies a MANUAL verification step when it shows everything the
+step asks for, checked from screenshots, logs and the scripts the step names. Record in
+`progress.md` that it was an agent run, with its log session. A "strict" network report
+is still run without `-AllowDenied`.
+
+The owner is needed only when:
+
+- the skill cannot do or judge what the step asks (for example sound, how the controls
+  feel, or input the skill cannot send);
+- it takes the owner's hands or permission (a Windows permission prompt, an install, a
+  change to system settings);
+- the step asks the owner to decide or confirm something, such as a gate outcome;
+- the agent's runs cannot settle it.
+
+Say which of these applies when asking.
 
 ## Definition of done
 
 A task is done when all of these are true:
 
 1. Every verification step in its `feature_list.json` entry succeeded in this session
-   (manual steps: the owner reported the expected result).
+   (manual steps: an agent run showed the expected result, or, where the owner was
+   needed, the owner reported it).
 2. `scripts\init.ps1` passes.
 3. Docs touched by the work are updated: `docs/protocol.md` for protocol knowledge,
    `docs/research/` for spikes, the command table above for new commands.
