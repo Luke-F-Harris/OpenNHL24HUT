@@ -45,6 +45,7 @@ try
     // A request without a handler gets the configured default reply.
     var handlers = UtilHandlers.Create(config.Blaze, TimeProvider.System, clientConfig)
         .Concat(LoginHandlers.Create(config.Blaze))
+        .Concat(OptInHandlers.Create())
         .ToDictionary();
     var dispatcher = new Dispatcher(config.Blaze, handlers);
     log = ProtocolLog.Create(config.LocalRoot);

@@ -678,3 +678,14 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Notes: the owner approved the build task R-025 proposes.
 - Next: T-075.
 
+## 2026-11-30  T-075  Answer ThirdPartyOptIn.getStatus (paused: owner restarting the PC)
+- Changed: new `src\Hut.Server\OptInHandlers.cs`, `OptInHandlerTests`; `Program.cs`.
+- Verified: (1) `dotnet test Hut.sln --filter OptIn` passes (3); the whole solution passes;
+  `dotnet format` clean. (2) pending: a game run was started and closed during loading;
+  its close checks passed (nothing was observed). (3) and (4) pending.
+- Result: not finished (manual step and documents pending).
+- Blockers: none.
+- Dead ends: none.
+- Notes: none.
+- Next: finish T-075: the game run, `net-report.ps1` and `snapshot-game.ps1 -Compare`,
+  `docs\protocol.md`, `scripts\init.ps1`, then `passes` and push.
