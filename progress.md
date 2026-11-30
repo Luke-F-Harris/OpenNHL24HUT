@@ -712,3 +712,21 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Next: by the priority rule T-060 (the gate), whose dependencies now all pass; it asks
   the owner to run and confirm (AGENTS.md, "Agent game tests").
 
+## 2026-11-30  T-060  M3 gate: run done, the owner's decision pending
+- Changed: new `docs\research\R-015-m3-gate.md`; `docs\protocol.md` (the content file
+  download entry). No code, no setting.
+- Verified: (1) agent run, protocol log session `20261130-220125Z-6776dc`, emulator log
+  `20261130-220128-247Z.log`: the Online tab opened with no connection error and Hockey
+  Ultimate Team could be selected; selecting it showed "Failed to retrieve data" (number
+  9999, content file download) and OK returned to the main menu, no crash. (2) R-015
+  lists the requests answered and unhandled and proposes the outcome; the owner's
+  confirmation is pending. (3) `net-report.ps1` (strict) and `snapshot-game.ps1
+  -Compare` exit 0.
+- Result: not finished (the owner has not confirmed the gate outcome).
+- Blockers: the owner's decision. T-040 cannot reach a HUT screen while the download
+  error stands.
+- Dead ends: none.
+- Notes: proposed outcome "continue", then a spike on `NHL_ROSTER` and the content file
+  download.
+- Next: record the decision in R-015, then `passes` and push.
+

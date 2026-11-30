@@ -822,6 +822,21 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Last updated: 2026-11-30 (T-074)
 
 
+### Content file download (Hockey Ultimate Team entry)
+- Status: unknown; only the failure is seen.
+- Direction: not known (an internal game service; what it asks the server is not read)
+- Transport: unknown. Selecting Hockey Ultimate Team sends `getContentReportNotifications`,
+  2180.1, 2268.3 and `fetchClientConfig` `NHL_ROSTER` (answered empty), then shows
+  "Failed to retrieve data", number 9999, from the service
+  `nhl:online:content-manager:file:download:get:01.00.00`. The program reads
+  `NHL_ROSTER` in `ContentManager::VerifyCurrentFile` (confirmed, code); that the empty
+  list causes the failure is likely.
+- Our answer: an empty list for `NHL_ROSTER` (the file has no such section).
+- Evidence: R-015; session `20261130-220125Z-6776dc`, connection 6, messages 26 to 30;
+  binary `0x513f8c0`.
+- Last updated: 2026-11-30 (T-060)
+
+
 ### Keep-alive
 - Status: confirmed (seen on a connection).
 - Behavior: after 15 s without traffic the game sends kind 4, component 0, command 0, no
