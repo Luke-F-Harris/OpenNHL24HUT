@@ -833,7 +833,7 @@
       "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0.",
       "docs/protocol.md is updated."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-079",

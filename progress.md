@@ -775,3 +775,25 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Dead ends: none.
 - Notes: the three tasks are the ones proposed in R-026.
 - Next: T-077, named by the owner (ahead of T-067).
+
+## 2026-11-30  T-077  `NHL_ROSTER` is answered as current
+- Changed: `config\client-config.jsonc` (new section `NHL_ROSTER`: `roster_h2h_crc`, the
+  owner approved committing it, and `tuner_h2h_crc` `0`); `ClientConfigTests.cs`;
+  `docs\protocol.md`; `feature_list.json` (passes). No server code.
+- Verified: (1) the new and changed tests failed first (4), then `dotnet test Hut.sln`
+  passes (365); `CTS_XMSHD_` values empty. (2) agent run, protocol log session
+  `20261130-230151Z-ceaee4`, emulator log `20261130-230154-166Z.log`, pictures
+  `.local\agent-test\20261130-230151Z\`: Hockey Ultimate Team selected, no download
+  message; connection 6, messages 33 and 34 answered `NHL_ROSTER`, then `CardHouse`
+  messages 35 to 41; then "Failed to retrieve data" (as in R-026) and OK to the main
+  menu. The main menu did **not** show "GAMEPLAY UPDATE AVAILABLE" (tile
+  "Accessibility"; five pictures before the selection, one after the error). (3)
+  `net-report.ps1` (strict) and `snapshot-game.ps1 -Compare` exit 0. (4)
+  `docs\protocol.md` updated; `scripts\init.ps1` exit 0.
+- Result: passes=true
+- Blockers: none. T-060 waits for Hockey Ultimate Team to open (T-079 and what follows).
+- Dead ends: none.
+- Notes: `NHL_ROSTER` is also asked on the main menu and again after the error. 2180.1
+  and 2268.3, both unanswered, are sent on selecting Hockey Ultimate Team before the
+  version checks; T-079 should include them. The game was not owner-run.
+- Next: T-079, named by the owner (then T-078).

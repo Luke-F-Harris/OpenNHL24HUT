@@ -573,7 +573,8 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Our answer: since T-055, the asked section of `config\client-config.jsonc` in
   `CONF`, name and value texts in name order with letter case ignored; a section the
   file lacks gets an empty list. The file holds `NHL_CTS_CONNECTION` with the five
-  `CTS_` names above. Since T-073 `CTS_AUTH_SERVER` and `CTS_SKU` hold our values (see
+  `CTS_` names above and, since T-077, `NHL_ROSTER` (see "Content version check").
+  Since T-073 `CTS_AUTH_SERVER` and `CTS_SKU` hold our values (see
   "EA Sports sign-in"); the other three are empty text, the same as absent to the code
   that reads them (R-017). The game takes the reply and does not crash (R-018).
 - Before T-055: the default reply. With empty success no further request follows; leaving
@@ -835,11 +836,18 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   otherwise the game downloads the file with that CRC. A missing name counts as an
   empty value. Local CRCs: roster, 54 characters computed from the loaded database;
   tuner, a decimal number from the user profile (`0` on ours).
-- Our answer: an empty list (the file has no such section), so the game tries to
-  download and fails. With both CRCs set for a test run, no download and HUT goes on.
+- Our answer: since T-077, `roster_h2h_crc` (the checksum of the roster data of our
+  game) and `tuner_h2h_crc` `0`. With them (seen) no download message appears, the
+  `CardHouse` requests follow, and the main menu shows no "GAMEPLAY UPDATE AVAILABLE"
+  tile (five pictures over about a minute, and one after the error). Before T-077 the
+  list was empty and the game tried to download and failed.
+- When asked (seen): once on the main menu, twice after Hockey Ultimate Team is
+  selected (after 2180.1 and 2268.3), and once more some time after OK on the error
+  that follows.
 - Evidence: R-026, sessions `20261130-223803Z-4ee855` and `20261130-224331Z-4b5ae2`;
-  binary `0x513f8c0`, `0x5146450`, `0x3c79010`, `0x8172030`, `0x398ee60`.
-- Last updated: 2026-11-30 (T-076)
+  session `20261130-230151Z-ceaee4`, connection 6, messages 22, 33, 34, 45; binary
+  `0x513f8c0`, `0x5146450`, `0x3c79010`, `0x8172030`, `0x398ee60`.
+- Last updated: 2026-11-30 (T-077)
 
 ### Content file download: search
 - Status: the request is confirmed (as received); the reply and the file transfer are
@@ -866,8 +874,10 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Behavior: with the default error replies, "Failed to retrieve data" from the service
   `nhl:ut:hub:enter-status:get:01.00.00`; OK returns to the main menu.
 - Our answer: the default error reply.
-- Evidence: R-026, session `20261130-224331Z-4b5ae2`, connection 6, messages 39 to 45.
-- Last updated: 2026-11-30 (T-076)
+- Evidence: R-026, session `20261130-224331Z-4b5ae2`, connection 6, messages 39 to 45;
+  session `20261130-230151Z-ceaee4`, connection 6, messages 35 to 41 (in order: 819
+  with `INTY` 0, 101, 819 with 3, 4, 5 and 7, 5002).
+- Last updated: 2026-11-30 (T-077)
 
 ### Keep-alive
 - Status: confirmed (seen on a connection).

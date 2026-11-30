@@ -51,16 +51,10 @@ public sealed class ClientConfigTests : IDisposable
     [Fact]
     public void The_file_of_the_project_holds_the_section_R017_proposes()
     {
-        var folder = AppContext.BaseDirectory;
-        while (!File.Exists(Path.Combine(folder, "Hut.sln")))
-        {
-            folder = Path.GetDirectoryName(folder)!;
-        }
+        var config = ClientConfig.Load(ProjectFile());
 
-        var config = ClientConfig.Load(Path.Combine(folder, "config", ClientConfig.FileName));
-
-        var section = Assert.Single(config.Sections);
-        Assert.Equal("NHL_CTS_CONNECTION", section.Key);
+        Assert.Equal(["NHL_CTS_CONNECTION", "NHL_ROSTER"], config.Sections.Keys.Order(StringComparer.Ordinal));
+        var section = Assert.Single(config.Sections, s => s.Key == "NHL_CTS_CONNECTION");
         Assert.Equal(
             ["CTS_AUTH_SERVER", "CTS_SKU", "CTS_XMSHD_APIKEY", "CTS_XMSHD_BASE_URL", "CTS_XMSHD_ENVIRONMENT"],
             section.Value.Keys.Order(StringComparer.Ordinal));
@@ -71,6 +65,42 @@ public sealed class ClientConfigTests : IDisposable
         Assert.All(
             section.Value.Where(p => p.Key.StartsWith("CTS_XMSHD_", StringComparison.Ordinal)),
             p => Assert.Equal("", p.Value));
+    }
+
+    [Fact]
+    public void The_file_of_the_project_answers_the_content_version_check_as_current()
+    {
+        var section = ClientConfig.Load(ProjectFile()).Sections["NHL_ROSTER"];
+
+        Assert.Equal(["roster_h2h_crc", "tuner_h2h_crc"], section.Keys.Order(StringComparer.Ordinal));
+        // R-026: the game's checksum of its roster data, and the tuner number of our profile.
+        Assert.Matches("^[0-9A-Za-z]{54}$", section["roster_h2h_crc"]);
+        Assert.Equal("0", section["tuner_h2h_crc"]);
+    }
+
+    [Theory]
+    [InlineData("roster_h2h_crc")]
+    [InlineData("tuner_h2h_crc")]
+    public void A_content_version_of_the_project_file_has_a_comment_citing_R026(string name)
+    {
+        var lines = File.ReadAllLines(ProjectFile()).Select(l => l.Trim()).ToList();
+        var at = lines.FindIndex(l => l.StartsWith($"\"{name}\"", StringComparison.Ordinal));
+        Assert.True(at > 0, $"{name} is not in the file.");
+
+        var comment = lines.Take(at).Reverse().TakeWhile(l => l.StartsWith("//", StringComparison.Ordinal));
+
+        Assert.Contains(comment, l => l.Contains("R-026", StringComparison.Ordinal));
+    }
+
+    private static string ProjectFile()
+    {
+        var folder = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(folder, "Hut.sln")))
+        {
+            folder = Path.GetDirectoryName(folder)!;
+        }
+
+        return Path.Combine(folder, "config", ClientConfig.FileName);
     }
 
     private ClientConfig Load(string text)

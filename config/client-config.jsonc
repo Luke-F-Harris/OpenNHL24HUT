@@ -24,6 +24,17 @@
       "CTS_XMSHD_APIKEY": "",
       // R-017 section 4. Stays empty: no address to contact.
       "CTS_XMSHD_BASE_URL": ""
+    },
+    // Asked for when Hockey Ultimate Team is selected, to check that the game's roster
+    // and tuning data are current (R-026). A value equal to the game's own means there
+    // is nothing to download; any other value, or none, makes the game try.
+    "NHL_ROSTER": {
+      // R-026 section 3: the game's checksum of the roster data it has loaded (no game
+      // content). It was read from game version 01.60; other roster data gives another
+      // value, and then the download message comes back.
+      "roster_h2h_crc": "0QVwyf34Qbld05Kref2SeQBu2iRz0X2Yk9qA26t3IO4Kxbim4gfDL8",
+      // R-026 section 3: the tuning set number kept in the user profile; 0 on ours.
+      "tuner_h2h_crc": "0"
     }
   }
 }
