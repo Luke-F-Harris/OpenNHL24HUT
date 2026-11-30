@@ -707,7 +707,7 @@
       "MANUAL: the owner runs the game signed in; the protocol log shows the account request answered and then a login request on the Blaze connection. After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0.",
       "docs/protocol.md records each reply field with its evidence; no PSN or EA credential is used or stored; ci.ps1 exits 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-067",
@@ -743,7 +743,7 @@
       "MANUAL: the owner runs the game signed in; the protocol log shows those calls answered and then a login request on the Blaze connection. After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0.",
       "docs/protocol.md records each reply field with its evidence; no PSN or EA credential is used or stored; ci.ps1 exits 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-060",

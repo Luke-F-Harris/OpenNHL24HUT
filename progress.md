@@ -422,3 +422,44 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
   as "WIP T-069", not pushed. T-058 gets the login's fields from `docs\protocol.md`; they
   hold a token, not the authorization code its description expects.
 - Next: the owner's run.
+
+## 2026-11-30  Rules: agents do the game testing (owner approved; no task closed by this)
+- Changed: `AGENTS.md` (session step 5, "Agent game tests", definition of done 1);
+  `.claude\skills\game-test\SKILL.md`; `docs\tasks.md` section 1.
+- Verified: documents only; `scripts\init.ps1` was run before the commit.
+- Result: from 2026-11-30 an agent run satisfies a MANUAL step when it shows everything
+  the step asks for; the owner is asked only when needed ("You do the testing unless you
+  actually need me").
+- Blockers: none.
+- Dead ends: none.
+- Notes: `feature_list.json` wording that says the owner runs something is unchanged.
+- Next: close T-069 and T-066.
+
+## 2026-11-30  T-069  Answer the account calls the login needs
+- Changed: `feature_list.json` (passes). Code and settings as in "WIP T-069".
+- Verified, under the rule above: (1) `dotnet test Hut.sln --filter AccountToken`: 7 and
+  12 passed. (2) MANUAL, by an agent run, protocol log session
+  `20261130-163504Z-a828ea`: both account calls answered, then Authentication `login`
+  on the Blaze connection; `net-report.ps1` (strict) on `20261130-163506-719Z.log` and
+  `snapshot-game.ps1 -Compare` exit 0. (3) `docs\protocol.md` records the replies;
+  placeholder values only; `scripts\init.ps1` (runs `ci.ps1`) exit 0.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: as above.
+- Notes: the web sign-in replies stay although no run used them; removing them is open
+  to the owner. The call the login needs is the token call (R-021 "Follow-up").
+- Next: see T-066.
+
+## 2026-11-30  T-066  Answer GetAuthForPs4Client
+- Changed: `feature_list.json` (passes). Code as committed in "WIP T-066".
+- Verified: (1) `dotnet test Hut.sln --filter AccountStub`: 7 and 6 passed. (2) MANUAL,
+  by the same agent run as T-069: the account request answered, then a login request on
+  the Blaze connection; strict network report and game folder check exit 0. (3)
+  `docs\protocol.md` records the reply fields; no PSN or EA credential is used or stored;
+  `scripts\init.ps1` exit 0.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: server stopped, firewall rules kept.
+- Next: by the priority rule T-057, now unblocked (T-067 is also open). Its stand-in
+  looks already built by T-064 to T-066 and T-069.
