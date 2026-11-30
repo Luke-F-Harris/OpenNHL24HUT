@@ -764,7 +764,8 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   (2089.3), then 2180.1 and 2156.1, each answered with the default error; it shows
   "ERROR, Failed to retrieve data" with an error code, and OK leads to the main menu,
   which shows the display name `HUTPlayer`. There it asks `fetchClientConfig` for
-  `NHL_ROSTER`. The error message comes from the refused 2156.1 (R-025). With no reply to the
+  `NHL_ROSTER`. The error message came from the refused 2156.1 (R-025); since T-075 it is answered and
+  the main menu follows with no message. With no reply to the
   sign-in it shows "NETWORK CONNECTION ISSUE". With an empty address (code) it waits for
   ever.
 - Evidence: sessions `20261130-202553Z-f326f9` (no reply, connection 8) and
@@ -801,11 +802,14 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   NHL" (seen, with an empty reply); 1 to 3 skip the screen, 4 or more fails (code). An
   error reply to `getStatus` shows "Failed to retrieve data" with the number 25300
   (seen); error `0xe086c` counts as "disabled" and skips the screen (code).
-- Our answer: the default error reply.
+- Our answer: since T-075, `getStatus` gets a success reply with `STTS` 2 (opted
+  out). With it (seen) no error message and no opt-in screen appear, the main menu
+  shows, and neither `setStatus` nor `getLegalText` is asked. Those two get the default
+  error reply.
 - Evidence: R-025; sessions `20261130-202854Z-a26b94` (connection 6, message 20) and
   `20261130-204414Z-6ac475` (connection 6, messages 20, 21, 29, with an empty success set
-  for the run); binary `0x6bcf850`, `0x357e590`.
-- Last updated: 2026-11-30 (T-074)
+  for the run), `20261130-211052Z-e32f71` (connection 6, message 20, our reply); binary `0x6bcf850`, `0x357e590`.
+- Last updated: 2026-11-30 (T-075)
 
 ### NhlStorage: GetResortPlayers
 - Status: the request is confirmed (as received); the reply is unknown.

@@ -689,3 +689,26 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Notes: none.
 - Next: finish T-075: the game run, `net-report.ps1` and `snapshot-game.ps1 -Compare`,
   `docs\protocol.md`, `scripts\init.ps1`, then `passes` and push.
+
+## 2026-11-30  T-075  `ThirdPartyOptIn.getStatus` is answered
+- Changed: since the WIP entry, `docs\protocol.md` and `feature_list.json` (passes). The
+  code is that of commit `1b1181c`.
+- Verified, after the owner's PC restart: (1) `dotnet test Hut.sln --filter OptIn`
+  passes (3, run again after the restart). (2) agent
+  run, protocol log session `20261130-211052Z-e32f71`, emulator log
+  `20261130-211055-346Z.log`: 2156.1 received and answered `STTS` 2 (connection 6, message 20). One
+  press on the title screen led to the main menu (Hockey Ultimate Team highlighted,
+  tile "GAMEPLAY UPDATE AVAILABLE"); no error message, no opt-in screen, and no 2156.2
+  or 2156.3. Requests after it: `updateHardwareFlags`, `fetchClientConfig`
+  `NHL_ROSTER`, then keep-alives only (screenshots 30 s and 70 s after the press,
+  `.local\agent-test\20261130-211052Z\`). (3) `net-report.ps1` (strict) and
+  `snapshot-game.ps1 -Compare` exit 0. (4) `docs\protocol.md` records the reply;
+  `scripts\init.ps1` exit 0.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: the firewall rules were still applied after the restart; no prompt was needed.
+  The Online tab and Hockey Ultimate Team were not opened.
+- Next: by the priority rule T-060 (the gate), whose dependencies now all pass; it asks
+  the owner to run and confirm (AGENTS.md, "Agent game tests").
+

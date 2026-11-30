@@ -806,7 +806,7 @@
       "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0.",
       "docs/protocol.md records the reply; scripts/init.ps1 exits 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-060",
