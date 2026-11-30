@@ -796,6 +796,19 @@
     "passes": true
   },
   {
+    "id": "T-075",
+    "milestone": "M3",
+    "description": "Answer ThirdPartyOptIn.getStatus with the status opted out, so that the game shows no error and no opt-in screen after the sign-in.",
+    "req_ids": ["REQ-003", "REQ-111", "REQ-143"],
+    "verification_steps": [
+      "dotnet test Hut.sln --filter OptIn passes: the reply holds the field R-025 supports, with the status opted out.",
+      "MANUAL: the game is run signed in; the protocol log shows getStatus received and answered; no error message and no opt-in screen appear and the main menu shows; what the game does next (screen and requests) is recorded in progress.md.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0.",
+      "docs/protocol.md records the reply; scripts/init.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
     "id": "T-060",
     "milestone": "M3",
     "description": "Gate: with the login requests answered, the game reports an online state, reaches its online main menu and lets Hockey Ultimate Team be selected. Recorded in docs/research/R-015-m3-gate.md.",

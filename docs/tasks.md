@@ -143,7 +143,8 @@ is invented: each comes from the binary or from what the running game accepts.
 | T-072 | spike | What does the EA Sports sign-in send and accept? | 003, 150; U2 | T-071 |
 | T-073 | build (manual) | Answer the EA Sports sign-in | 002, 003, 111, 143 | T-072 |
 | T-074 | spike (manual) | Which request causes "Failed to retrieve data"? | 003, 150; U2 | T-073 |
-| T-060 | build (manual) | **Gate**: the online menu opens and HUT can be selected | 003, 111 | T-052 to T-058, T-071 to T-074 and any answer task added later |
+| T-075 | build (manual) | Answer `ThirdPartyOptIn.getStatus` | 003, 111, 143 | T-074 |
+| T-060 | build (manual) | **Gate**: the online menu opens and HUT can be selected | 003, 111 | T-052 to T-058, T-071 to T-075 and any answer task added later |
 | T-067 | spike | Which online settings do screens ask for while connected? | 003, 150; U2 | T-056 |
 | T-040 | spike (manual) | Do HUT screens run stably in the emulator? | 003; U5 | T-060 |
 
@@ -397,6 +398,13 @@ Added 2026-11-30, owner approved (proposed after the T-073 run).
   No code is changed; the build task is proposed.
 - Verify: see `feature_list.json`.
 
+### T-075 Build: Answer `ThirdPartyOptIn.getStatus`
+Added 2026-11-30, owner approved (R-025 "Consequences").
+- Files: `src/Hut.Server`, tests, `docs/protocol.md`.
+- Do: a success reply with `STTS` 2 (opted out). `setStatus` and `getLegalText` get no
+  handler unless the run asks them, and then stop and report.
+- Verify: see `feature_list.json`.
+
 ### T-040 Spike: Do HUT screens run stably in the emulator?
 - Output: `docs/research/R-016-hut-screens.md`. Time box: 2 sessions.
 - Question: do the HUT screens that can be reached run stably in our build (U5)?
@@ -476,7 +484,7 @@ tasks yet.
 |---|---|---|---|---|
 | 001 Signed-in state | MUST | D2, D4 | T-027, T-028, T-029, T-033 | |
 | 002 Local redirection | MUST | D2, D3 | T-020, T-022, T-026, T-029, T-030, T-031, T-032, T-033, T-042, T-044, T-045, T-046, T-057, T-061 to T-064, T-066, T-068, T-069, T-073 | |
-| 003 Login and session | MUST | D4, D5, D15 | T-029, T-033, T-034, T-040, T-042 to T-050, T-052 to T-058, T-060 to T-063, T-065 to T-069, T-071, T-072, T-073, T-074 | |
+| 003 Login and session | MUST | D4, D5, D15 | T-029, T-033, T-034, T-040, T-042 to T-050, T-052 to T-058, T-060 to T-063, T-065 to T-069, T-071, T-072, T-073, T-074, T-075 | |
 | 010 Starter club | MUST | D6, D11 | | M4 |
 | 011 Persistence | MUST | D6, D11 | | M4 |
 | 012 Collection | MUST | D6, D11 | | M4 |
@@ -505,7 +513,7 @@ tasks yet.
 | 102 Database backup and reset | MUST | D11, D12 | | M4 |
 | 103 Robust server | MUST | D5, D15 | T-007, T-044, T-047, T-048, T-050 | |
 | 110 Loopback only | MUST | D3 | T-005, T-007, T-065 | |
-| 111 No external game traffic | MUST | D2, D3 | T-021, T-023, T-024, T-025, T-026, T-033, T-039, T-041, T-045, T-046, T-052, T-056, T-057, T-058, T-060, T-040, T-061, T-062, T-064, T-066, T-069, T-073 | every manual run |
+| 111 No external game traffic | MUST | D2, D3 | T-021, T-023, T-024, T-025, T-026, T-033, T-039, T-041, T-045, T-046, T-052, T-056, T-057, T-058, T-060, T-040, T-061, T-062, T-064, T-066, T-069, T-073, T-075 | every manual run |
 | 112 Clean repository | MUST | D17 | T-001, T-003, T-011, T-031, T-046 | |
 | 113 Untrusted data | MUST | Design section 1 note | | AGENTS.md (Phase 4) |
 | 114 No real money | MUST | D3, D6 | | M5 |
@@ -517,6 +525,6 @@ tasks yet.
 | 140 One-command setup | MUST | D17 | T-002, T-003, T-004 | init.ps1 (Phase 4) |
 | 141 Start and stop | MUST | D17 | T-008, T-024, T-037 | |
 | 142 Separate emulator build | MUST | D2, D17 | T-010, T-011, T-012, T-013, T-061, T-062 | |
-| 143 Tests without the game | SHOULD | D16 | T-002, T-003, T-047, T-048, T-049, T-054, T-055, T-057, T-058, T-064 to T-066, T-069, T-073 | |
+| 143 Tests without the game | SHOULD | D16 | T-002, T-003, T-047, T-048, T-049, T-054, T-055, T-057, T-058, T-064 to T-066, T-069, T-073, T-075 | |
 | 150 Evidence-based protocol record | MUST | D14 | T-020, T-034, T-042, T-043, T-045, T-052 to T-056, T-058, T-061 to T-063, T-067 to T-069, T-071, T-072, T-074 | protocol.md (Phase 4) |
 | 151 Session-independent memory | MUST | Phase 4 harness | T-001, T-004 | AGENTS.md, progress.md |

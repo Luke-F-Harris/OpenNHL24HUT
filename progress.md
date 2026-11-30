@@ -667,3 +667,14 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
   UPDATE AVAILABLE" in this run; not studied.
 - Next: the owner decides on the build task; by the priority rule T-067.
 
+## 2026-11-30  Plan: T-075 added (owner approved; no task closed)
+- Changed: `feature_list.json` (new entry T-075, passes=false); `docs\tasks.md` section 5
+  and traceability (T-060 now also depends on T-075).
+- Verified: `feature_list.json` parses and the only change is the new entry;
+  `check-repo.ps1` exit 0. Documents only.
+- Result: no passes change.
+- Blockers: none.
+- Dead ends: none.
+- Notes: the owner approved the build task R-025 proposes.
+- Next: T-075.
+
