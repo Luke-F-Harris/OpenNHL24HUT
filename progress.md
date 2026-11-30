@@ -1552,3 +1552,25 @@ Entry template:
   list every online-configuration name screens ask for; a `docs\design.md` 3.3 note
   (R-018 "Documents").
 - Next: T-057.
+
+## 2026-11-29  T-057  Local stand-in for the EA account step: not finished
+- Changed: R-018 (follow-up section), `docs\protocol.md` sections 2 and 4,
+  `config\hut.jsonc` (`gosca18.ea.com` listed as unreachable, design 3.2). No code.
+- Verified: R-018 shows an account request that needs an answer, so the first
+  verification step does not apply and the task is not skipped. One experiment run with
+  temporary settings (agent, `game-test` skill, `Lib.Net` and `Lib.Http` at debug): the
+  SDK connects to this PC on port 443, rejects our certificate and fails after asking
+  `gosca18.ea.com` for the authority. `snapshot-game.ps1 -Compare` exit 0; strict
+  `net-report.ps1` exit 0 on that log once the new name is listed (before: one warning,
+  lookup refused). `config\hut.jsonc` (from git), `.local\certs` and the emulator
+  settings restored, the last two identical to their copies. Server stopped; firewall
+  rules kept. `dotnet test --filter AccountStub` and the manual step: not run, nothing
+  was built.
+- Result: not finished; passes=false. The task grows well past the usual size and holds
+  unknowns (R-018 "Why T-057 is not done"); the owner asked to be consulted before
+  splitting.
+- Blockers: the owner's decision on the proposed split (R-018) and on how the server
+  speaks HTTP/2.
+- Dead ends: a TLS listener with our certificate alone is not enough.
+- Notes: T-058 was not started. This record is a "WIP T-057" commit, not pushed.
+- Next: the owner decides; then T-057.

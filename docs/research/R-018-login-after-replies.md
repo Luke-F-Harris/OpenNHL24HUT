@@ -162,3 +162,46 @@ Unknown, and to be settled before anything is built:
 - Whether other screens crash for missing configuration names: only the main menu, Play
   Now's team selection and the Hockey Ultimate Team entry were opened.
 - Which numbers the `MAIN_HUB_RECOMMENDED_` names take besides 0.
+
+## Follow-up: the certificate on the account connection (T-057, 2026-11-29)
+
+One run to settle the third unknown above, with temporary settings only:
+`accounts.grpc.ea.com` redirected to 127.0.0.1, a TLS listener on port 443, and the
+local certificate remade so that it names that host. Settings, certificates and emulator
+settings were restored afterwards (compared). Protocol log session
+`20261130-031453Z-df3a71`, emulator log `20261130-031455-698Z.log`.
+
+| Observation | Confidence |
+|---|---|
+| The SDK resolves the name to this PC and connects to port 443 | confirmed |
+| The TLS handshake does not complete: the game's own code does not accept our authority | confirmed |
+| It then asks `https://gosca18.ea.com:44325/redirector/findCACertificates` for the authority, naming the host, the port and our authority's name, through `sceHttp` (where the emulator enforces no certificate check, R-005). The name did not resolve | confirmed |
+| The SDK then fails the request: `DirtySdkSslError(-25)`, "CA fetch request failed" | confirmed |
+
+No emulator change or patch is shown to be needed. Two routes could give the game our
+authority, neither tried:
+1. The redirector reply's `certificateList`: the game adds its entries to the trusted
+   authorities of its encryption code (confirmed in code, R-011 section 3). That this
+   list also serves the account connection is inferred. The XML form of the list is
+   unknown.
+2. A stand-in for the certificate lookup at `gosca18.ea.com`. Its reply format, and
+   whether the game accepts a self-signed authority from it, are unknown.
+
+The run left the game's menus working and `snapshot-game.ps1 -Compare` unchanged. The
+strict network report warned about the new name, refused by the emulator; it is now
+listed as unreachable and the report passes on that log.
+
+### Why T-057 is not done
+It needs, at least: one of the routes above; a server on this PC that speaks gRPC
+(HTTP/2 over TLS) on port 443; and the fields of `GetAuthForPs4ClientResponse`, not yet
+read. That is far beyond the usual task size, includes unknowns that are spike work, and
+needs a decision on how to speak HTTP/2 (the web server of ASP.NET Core, whose runtime
+is installed on this PC, would be a new dependency; writing our own is the other way).
+
+### Proposed split (needs the owner's approval; nothing added)
+| Step | Type | Content |
+|---|---|---|
+| a | spike | Static: the XML form of `certificateList`; the fields of `GetAuthForPs4ClientResponse`; what the SDK's connection requires (protocol version negotiation) |
+| b | build (manual) | The redirector sends our authority; the account name points at this PC; a run shows the handshake completing |
+| c | build | A minimal gRPC listener on loopback port 443, after the HTTP/2 decision (an ADR) |
+| d | build (manual) | The account reply with a placeholder code; a run shows the game sending its login |

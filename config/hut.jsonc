@@ -115,7 +115,8 @@
       { "host": "update.layer.ea.com", "address": "" },
       { "host": "assets.layer.ea.com", "address": "" },
       { "host": "assets.layer2.ea.com", "address": "" },
-      { "host": "accounts.grpc.ea.com", "address": "" }
+      { "host": "accounts.grpc.ea.com", "address": "" },
+      { "host": "gosca18.ea.com", "address": "" }
     ]
   }
 }

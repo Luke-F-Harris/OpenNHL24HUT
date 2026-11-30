@@ -133,6 +133,8 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   (`code`). Protobuf field numbers and types are unknown.
 - Behavior: sent after the title screen and again on selecting Hockey Ultimate Team. It
   fails at the name lookup; the game shows "NETWORK CONNECTION ISSUE" and sends no login.
+  With the name pointed at this PC (one experiment), the game connects to port 443 and
+  fails on our certificate ("CA fetch request failed", -25).
 - Our answer: none. The name is listed as unreachable.
 - Evidence: R-018.
 - Last updated: 2026-11-29 (T-056)
@@ -246,16 +248,18 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 
 ### Certificate verification
 - Status: confirmed for the redirector: no check takes effect in our emulator build.
-  Unknown for any connection made by the game's own TLS code; inferred that it verifies
-  against authorities built into the game.
+  Confirmed for the account (gRPC) connection: the game's own TLS code does not accept
+  our authority, and asks for it at `gosca18.ea.com:44325`, path
+  `/redirector/findCACertificates` (a `sceHttp` request; reply format unknown).
 - Behavior: not all traffic uses it. DirtySDK's ProtoHttp runs on the console
   `sceHttp`/`sceHttps` functions (confirmed in code), and there the emulator turns
   certificate checking off once the game has loaded its own authorities (confirmed in
   emulator source). This covers the redirector request: a certificate with an unknown
   authority, and an expired one with a wrong name, were accepted (confirmed, R-005).
-  Inferred: the gRPC services use ProtoSSL.
-- Evidence: `docs/design.md` E8; R-002 sections 2, 4 and 5; R-005.
-- Last updated: 2026-11-28 (T-030)
+  Inferred: an authority given in the redirector reply's `certificateList` (R-011) would
+  serve this connection too.
+- Evidence: `docs/design.md` E8; R-002 sections 2, 4 and 5; R-005; R-018 "Follow-up".
+- Last updated: 2026-11-29 (T-057, not finished)
 
 ### Blaze connection security
 - Status: confirmed (code) that the redirector reply's `secure` flag decides; the checks
