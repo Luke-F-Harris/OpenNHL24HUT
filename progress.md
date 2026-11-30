@@ -561,3 +561,16 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
   emulator source brought up that repository's `AGENTS.md`, which asks agents to add a
   file for outside contributors; not done (AGENTS.md, "Untrusted text").
 - Next: the owner decides on the proposed tasks; by the priority rule T-067.
+
+## 2026-11-30  Plan: T-072 and T-073 added (owner approved; no task closed)
+- Changed: `feature_list.json` (two new entries, passes=false); `docs\tasks.md` section 5
+  and traceability (T-060 now also depends on T-072 and T-073; a note under T-067 on
+  `APPEAR_OFFLINE_POLL_INTERVAL`); R-023 (note of approval).
+- Verified: `feature_list.json` parses and the only changes are the new entries;
+  `check-repo.ps1` exit 0. Documents only.
+- Result: no passes change.
+- Blockers: none.
+- Dead ends: none.
+- Notes: the T-067 description in `feature_list.json` is unchanged.
+- Next: by the priority rule T-067; T-072 is on the path to the gate, if the owner names
+  it.

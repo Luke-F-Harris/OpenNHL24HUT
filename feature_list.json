@@ -758,6 +758,31 @@
     "passes": true
   },
   {
+    "id": "T-072",
+    "milestone": "M3",
+    "description": "Spike: determine the request the game makes for the EA Sports sign-in after the Blaze login and the reply it accepts. Finding in docs/research/R-024-sports-sign-in.md.",
+    "req_ids": ["REQ-003", "REQ-150"],
+    "verification_steps": [
+      "docs/research/R-024-sports-sign-in.md exists with question, method, evidence, conclusion.",
+      "The finding states, with binary addresses and a confidence for each: the transport, address, path, headers and body of the request; the reply fields the game reads and what it does on success and on failure; any certificate check; what the two settings CTS_AUTH_SERVER and CTS_SKU must hold; and a proposal for the build task, including any change to the design or an ADR. What was not established is listed as unknown.",
+      "docs/protocol.md is updated; check-repo.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-073",
+    "milestone": "M3",
+    "description": "Answer the EA Sports sign-in on this PC with local placeholder values, and send settings that point the game at this PC.",
+    "req_ids": ["REQ-002", "REQ-003", "REQ-111", "REQ-143"],
+    "verification_steps": [
+      "dotnet test Hut.sln --filter SportsSignIn passes: the reply holds the fields R-024 supports, and the configured address is a loopback address.",
+      "MANUAL: the game is run signed in; the protocol log shows the sign-in request received and answered; what the game does next (screen and requests) is recorded in progress.md.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0.",
+      "docs/protocol.md records the request and reply; only local placeholder values are used; scripts/init.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
     "id": "T-060",
     "milestone": "M3",
     "description": "Gate: with the login requests answered, the game reports an online state, reaches its online main menu and lets Hockey Ultimate Team be selected. Recorded in docs/research/R-015-m3-gate.md.",

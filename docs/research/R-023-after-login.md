@@ -136,7 +136,7 @@ the requests (section 5); which Blaze event completes state 9; the user test and
 setting of state 10; whether `TitleLogin`'s later steps can wait for ever.
 
 ## Consequences
-Proposed tasks, for the owner to approve; none is added yet.
+Proposed tasks (approved 2026-11-30: 1 and 2 added as T-072 and T-073, 4 noted under T-067):
 1. **Spike**: the EA Sports sign-in request and reply: transport, path under `nv2/auth`,
    headers, body, the reply that fills `SportsToken`, certificate checks.
 2. **Build (manual)**: answer it on loopback; set `CTS_AUTH_SERVER` to our own loopback
