@@ -592,3 +592,14 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
   `300000000` set on the service is not a time limit but the margin in microseconds
   before expiry at which the token is renewed (R-024 section 4).
 - Next: T-073 once the design change is approved; by the priority rule T-067.
+
+## 2026-11-30  Plan: design 3.3 amended for R-024 (owner approved; no task closed)
+- Changed: `docs\design.md` 3.3 (the redirector listener also answers the EA Sports
+  sign-in); R-024 "Consequences" (note of approval).
+- Verified: `check-repo.ps1` exit 0. Documents only.
+- Result: no passes change.
+- Blockers: none; T-073 is no longer waiting for approval.
+- Dead ends: none.
+- Notes: the separate plain-HTTP listener was not chosen.
+- Next: T-073 (the owner approved its design; T-067 comes first by the priority rule, so
+  name T-073 when starting).

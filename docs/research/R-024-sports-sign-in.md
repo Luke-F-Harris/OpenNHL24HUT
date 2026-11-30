@@ -138,8 +138,9 @@ Proposed for T-073 (needs owner approval where marked):
    renewal is asked for.
 4. Do not log the `accesstoken` value anywhere beyond what the protocol log already
    holds (it is our own placeholder).
-5. **Design change (approval needed)**: add to `docs\design.md` 3.3 that the redirector
-   listener also answers the EA Sports sign-in. No ADR change.
+5. **Design change (approved by the owner, 2026-11-30, and made)**: `docs\design.md`
+   3.3 now says that the redirector listener also answers the EA Sports sign-in. No ADR
+   change.
 
 The alternative, a separate plain-HTTP listener, avoids TLS but adds a port and a
 listener; not recommended.

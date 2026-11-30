@@ -247,6 +247,10 @@ Traces to: REQ-001, 003. Unknowns: U1, U2. Decision: ADR-0003.
 - **[H]** (R-021) The game also holds a web sign-in (`nucleusConnect`, `/connect/auth`)
   that ends in a login code. It was not used on this path, and we do not answer it.
 - **[U]** The Blaze login reply and what the game asks after it.
+- **[C]** (static, R-024) After the Blaze login the game's EA Sports sign-in is an HTTP
+  request to the address in the `CTS_AUTH_SERVER` setting. The redirector listener
+  (port 42230) also answers it, with local placeholder values (owner approved,
+  2026-11-30).
 
 Design: each step the game actually performs gets the smallest stub that makes the
 game proceed. PSN WebApi calls are answered inside the emulator's NP layer or by the
