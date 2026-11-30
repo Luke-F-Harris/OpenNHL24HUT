@@ -523,3 +523,22 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Notes: build tasks for the answers are written after T-071, with owner approval.
 - Next: by the priority rule T-067, the lowest unblocked number; T-071 is on the path to
   the gate, if the owner names it.
+
+## 2026-11-30  T-069 follow-up: the unused web sign-in replies removed (owner decision)
+- Changed: removed `nucleusConnect` from `preAuth`, the section `IdentityParams`, the
+  answer to `GET /connect/auth`, the setting `account.login_code` and HTTP/1.1 on the
+  account listener (`GrpcListener.cs` is as before T-069), with their tests;
+  `docs\design.md` 3.3 (one bullet), `docs\protocol.md`, R-021.
+- Verified: `dotnet test Hut.sln` passes (Core 81, Server 110: fewer by the removed
+  tests); `dotnet test Hut.sln --filter AccountToken` passes; agent run, protocol log
+  session `20261130-174053Z-687a6f`, emulator log `20261130-174056-194Z.log`: account
+  calls, login and `postAuth` answered, then the same requests as before, screen on
+  "CONNECTING"; `net-report.ps1` (strict) and `snapshot-game.ps1 -Compare` exit 0;
+  `scripts\init.ps1` exit 0.
+- Result: no passes change; T-069 stays passed (its steps ask for the calls the login
+  needs, and these were not among them).
+- Blockers: none.
+- Dead ends: none.
+- Notes: the second `updateHardwareFlags` pair differs in timing between runs (about 1 s
+  and 48 s after the login); no meaning established. Removed code: commit `e22b21d`.
+- Next: as in "Plan: T-071 added".

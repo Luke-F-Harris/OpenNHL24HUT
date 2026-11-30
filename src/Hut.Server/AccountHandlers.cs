@@ -2,7 +2,6 @@ using System.Buffers.Binary;
 using System.Buffers.Text;
 using System.Text;
 using Hut.Core.Config;
-using Microsoft.AspNetCore.Http;
 
 namespace Hut.Server;
 
@@ -15,7 +14,6 @@ public static class AccountHandlers
     public const string GetAuthForPs4Client = "/eadp.nexus.connect.grpc.v1.AuthService/GetAuthForPs4Client";
     public const string GrantTokenByAuthorizationCode =
         "/eadp.nexus.connect.grpc.v1.TokenService/GrantTokenByAuthorizationCode";
-    public const string ConnectAuth = "/connect/auth";
 
     public static Dictionary<string, GrpcHandler> Create(HutConfig config, TimeProvider? clock = null)
     {
@@ -30,27 +28,6 @@ public static class AccountHandlers
             [GrantTokenByAuthorizationCode] = _ => TokenReply(config.AccountTokenLifetimeSeconds, time),
         };
     }
-
-    /// <summary>
-    /// The web request of the game's console sign-in code (R-021): a redirect to the
-    /// address it names, holding the login code. Only an address on this PC is accepted.
-    /// </summary>
-    public static WebHandler Web(HutConfig config) => request =>
-    {
-        if (!HttpMethods.IsGet(request.Method) || request.Path != ConnectAuth)
-        {
-            return null;
-        }
-
-        var target = request.Query["redirect_uri"].ToString();
-        // Printable ASCII only, as it goes into a reply header; no "?", because the game
-        // compares what is before it with the address it sent.
-        return target.All(c => c is > ' ' and <= '~' and not '?' and not '#')
-            && Uri.TryCreate(target, UriKind.Absolute, out var address)
-            && address.Scheme is "http" or "https" && address.IsLoopback
-                ? new WebReply(StatusCodes.Status302Found, $"{target}?code={config.AccountLoginCode}")
-                : null;
-    };
 
     // GrantTokenResponse (R-021): 1 accessToken, 2 tokenType, 3 expireIn, 4 refreshToken,
     // 5 refreshTokenExpireIn. Texts are StringValue, numbers Int64Value.

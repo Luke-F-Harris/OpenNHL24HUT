@@ -243,3 +243,10 @@ describes code that exists; when the game takes it is unknown. The replies built
 
 The login's fields also differ from what R-018 expected: a token, not an authorization
 code.
+
+## Follow-up: the web sign-in replies removed (2026-11-30)
+
+The owner decided to remove what "Consequences" 2 to 4 built (`nucleusConnect`,
+`IdentityParams`, the answer to `connect/auth`, HTTP/1.1 on the account listener): no
+run used it. Section 6 still describes the game's code. The removed code is in commit
+`e22b21d`, should that path ever be taken.

@@ -12,7 +12,6 @@ namespace Hut.Server.Tests;
 public sealed class AccountTokenTests : IDisposable
 {
     private const string Method = "/eadp.nexus.connect.grpc.v1.TokenService/GrantTokenByAuthorizationCode";
-    private const string Redirect = "http://127.0.0.1/hutlocal-redirect";
     private const long Now = 1_800_000_000;
 
     private readonly string _root = Directory.CreateTempSubdirectory("hut-token-").FullName;
@@ -66,85 +65,6 @@ public sealed class AccountTokenTests : IDisposable
             "gRPC reply: GrantTokenResponse with local placeholder tokens, status 0", records[^1].Decoded);
     }
 
-    [Theory]
-    [InlineData("{}", "HUTLOCAL-login-code")]
-    [InlineData("""{ "account": { "login_code": "HUTLOCAL-other" } }""", "HUTLOCAL-other")]
-    public async Task The_web_sign_in_request_is_answered_with_a_redirect_holding_a_code(
-        string settings, string code)
-    {
-        await using var listener = await StartAsync(settings);
-        var query = $"response_type=code&redirect_uri={Uri.EscapeDataString(Redirect)}&client_id=x";
-
-        using var reply = await GetAsync(listener, HttpMethod.Get, $"/connect/auth?{query}");
-
-        Assert.Equal(HttpVersion.Version11, reply.Version);
-        Assert.Equal(HttpStatusCode.Found, reply.StatusCode);
-        Assert.Equal($"{Redirect}?code={code}", reply.Headers.GetValues("Location").Single());
-        Assert.Equal(0, reply.Content.Headers.ContentLength);
-        var records = ProtocolLog.Read(_log.FilePath).ToList();
-        var request = records.Single(r => r.Decoded!.StartsWith("web request", StringComparison.Ordinal));
-        Assert.True(request.Handled);
-        Assert.Contains($"GET /connect/auth?{query}", request.Decoded);
-        Assert.Contains("ps4_ticket: HUTLOCAL-ticket", request.Decoded);
-        Assert.Contains(records, r => r.Decoded == $"web reply: 302 to {Redirect}?code={code}");
-        Assert.Contains(records, r => r.Decoded == "TLS handshake complete (Tls13, no ALPN)");
-    }
-
-    [Theory]
-    [InlineData("GET", "/connect/auth")]
-    [InlineData("GET", "/connect/auth?redirect_uri=http%3A%2F%2Fsignin.invalid%2Fback")]
-    [InlineData("GET", "/connect/auth?redirect_uri=hutlocal-redirect")]
-    [InlineData("GET", "/connect/auth?redirect_uri=http%3A%2F%2F127.0.0.1%2Fa%3Fb%3D1")]
-    [InlineData("GET", "/connect/auth?redirect_uri=http%3A%2F%2F127.0.0.1%2Fa%0D%0Ab")]
-    [InlineData("POST", "/connect/auth?redirect_uri=http%3A%2F%2F127.0.0.1%2Fa")]
-    [InlineData("GET", "/connect/token?redirect_uri=http%3A%2F%2F127.0.0.1%2Fa")]
-    public async Task Any_other_web_request_there_is_logged_as_unhandled(string method, string target)
-    {
-        await using var listener = await StartAsync("{}");
-
-        using var reply = await GetAsync(listener, new HttpMethod(method), target);
-
-        Assert.Equal(HttpStatusCode.NotFound, reply.StatusCode);
-        Assert.False(reply.Headers.Contains("Location"));
-        var records = ProtocolLog.Read(_log.FilePath).ToList();
-        var request = records.Single(r => r.Decoded!.Contains("web request", StringComparison.Ordinal));
-        Assert.False(request.Handled);
-        Assert.StartsWith($"UNHANDLED web request {method} ", request.Decoded);
-        Assert.Contains(records, r => r.Decoded == "web reply: 404 (not found)");
-    }
-
-    [Fact]
-    public void The_committed_settings_send_the_web_sign_in_to_the_account_listener()
-    {
-        var folder = AppContext.BaseDirectory;
-        while (!File.Exists(Path.Combine(folder, "Hut.sln")))
-        {
-            folder = Path.GetDirectoryName(folder)!;
-        }
-
-        var path = Path.Combine(folder, "config", "hut.jsonc");
-        var config = HutConfig.Load(path);
-        var pairs = config.Blaze.PreAuth.Config;
-        var address = new Uri(pairs["nucleusConnect"]);
-        var sections = ClientConfig.Load(Path.Combine(folder, "config", ClientConfig.FileName)).Sections;
-
-        Assert.Equal("https", address.Scheme);
-        Assert.Equal("/", address.AbsolutePath);
-        // The game adds the path itself, so the value must not end in one.
-        Assert.False(pairs["nucleusConnect"].EndsWith('/'));
-        Assert.Equal(config.Listeners.Single(l => l.Name == "account").Port, address.Port);
-        // The emulator must answer that name with this PC.
-        using var file = JsonDocument.Parse(
-            File.ReadAllText(path),
-            new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
-        var redirect = file.RootElement.GetProperty("emulator").GetProperty("redirects").EnumerateArray()
-            .Single(r => r.GetProperty("host").GetString() == address.Host);
-        Assert.Equal("127.0.0.1", redirect.GetProperty("address").GetString());
-        Assert.Equal(pairs["identityRedirectUri"], sections["IdentityParams"]["redirect_uri"]);
-        Assert.True(sections["IdentityParams"].ContainsKey("display"));
-        Assert.Equal(pairs["nucleusConnect"], PreAuthConfig.Default.Config["nucleusConnect"]);
-    }
-
     private Task<GrpcListener> StartAsync(string settings)
     {
         var config = HutConfig.Parse(settings, _root);
@@ -154,23 +74,7 @@ public sealed class AccountTokenTests : IDisposable
             "account",
             _log,
             _certificate,
-            AccountHandlers.Create(config, new FixedClock()),
-            AccountHandlers.Web(config));
-    }
-
-    // A request over HTTP/1.1, with the headers the game's code sends (R-021).
-    private async Task<HttpResponseMessage> GetAsync(GrpcListener listener, HttpMethod method, string target)
-    {
-        using var client = GrpcListenerTests.Client(listener, _authority);
-        using var request = new HttpRequestMessage(
-            method, $"https://{TlsListenerTests.Host}:{listener.LocalEndPoint.Port}{target}")
-        {
-            Version = HttpVersion.Version11,
-            VersionPolicy = HttpVersionPolicy.RequestVersionExact,
-        };
-        request.Headers.Add("ps4_accountId", "1");
-        request.Headers.Add("ps4_ticket", "HUTLOCAL-ticket");
-        return await client.SendAsync(request);
+            AccountHandlers.Create(config, new FixedClock()));
     }
 
     // R-021 section 3: what the game's parser asks of a token.

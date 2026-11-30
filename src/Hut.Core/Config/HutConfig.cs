@@ -22,8 +22,6 @@ public sealed record PreAuthConfig(string ClientId, IReadOnlyDictionary<string, 
             ["consoleClientId"] = "HUTLOCAL-client-id",
             ["consoleClientSecret"] = "HUTLOCAL-client-secret",
             ["identityRedirectUri"] = "http://127.0.0.1/hutlocal-redirect",
-            // R-021: where the game's code sends its web sign-in request.
-            ["nucleusConnect"] = "https://accounts.grpc.ea.com",
             ["MAIN_HUB_FEATURED_TILE_1"] = "0",
             ["MAIN_HUB_FEATURED_TILE_2"] = "0",
             ["MAIN_HUB_FEATURED_TILE_3"] = "0",
@@ -81,7 +79,6 @@ public sealed record HutConfig(
     bool RedirectorSecure,
     bool RedirectorSendsAuthority,
     string AccountAuthCode,
-    string AccountLoginCode,
     int AccountTokenLifetimeSeconds,
     BlazeConfig Blaze)
 {
@@ -131,7 +128,6 @@ public sealed record HutConfig(
                 throw new ConfigException("account.auth_code must not be empty: the game takes that as no answer.");
             }
 
-            var loginCode = ParseLoginCode(account);
             var lifetime = Number(
                 account, "token_lifetime_seconds", 30 * 24 * 60 * 60, "account.token_lifetime_seconds");
             if (lifetime < 600)
@@ -153,7 +149,6 @@ public sealed record HutConfig(
                 secure,
                 sendAuthority,
                 authCode,
-                loginCode,
                 lifetime,
                 ParseBlaze(Section(root, "blaze")));
         }
@@ -161,16 +156,6 @@ public sealed record HutConfig(
         {
             throw new ConfigException($"The config file is not valid JSON: {e.Message}");
         }
-    }
-
-    // The code goes into a web address as it is, so only characters that need no encoding.
-    private static string ParseLoginCode(JsonElement? account)
-    {
-        var code = Text(account, "login_code", "HUTLOCAL-login-code", "account.login_code");
-        return code.Length > 0 && code.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '.' or '_' or '~')
-            ? code
-            : throw new ConfigException(
-                "account.login_code must hold only letters, digits and - . _ ~, and must not be empty.");
     }
 
     // REQ-110: only loopback. A host name is refused too, because what it resolves to can change.

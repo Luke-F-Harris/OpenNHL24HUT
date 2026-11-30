@@ -17,9 +17,8 @@
     // bind_address, so on this PC only. It reads Blaze packets and answers them (see
     // "blaze" below). Its port is our own choice (R-011).
     // "account" stands in for EA's account server (accounts.grpc.ea.com, port 443, R-018):
-    // a gRPC and web server (ADR-0010) that needs "tls": true. It records every request,
-    // answers those of "account" below, any other gRPC request as not implemented and any
-    // other web request as not found.
+    // a gRPC server (ADR-0010) that needs "tls": true. It records every request, answers
+    // those of "account" below and any other as not implemented.
     "listeners": [
       { "name": "test", "port": 42100 },
       { "name": "redirector", "port": 42230, "tls": true },
@@ -83,11 +82,6 @@
         "consoleClientId": "HUTLOCAL-client-id",
         "consoleClientSecret": "HUTLOCAL-client-secret",
         "identityRedirectUri": "http://127.0.0.1/hutlocal-redirect",
-        // R-021: the game's own sign-in code sends a web request to /connect/auth at
-        // this address before it logs in. The name is answered on this PC (see
-        // "emulator" below), by the "account" listener, whose port it must name (443
-        // when none is written).
-        "nucleusConnect": "https://accounts.grpc.ea.com",
         // R-017 section 5: another screen's featured tiles, a number each. R-018
         // corrected which screen: not the main menu.
         "MAIN_HUB_FEATURED_TILE_1": "0",
@@ -122,9 +116,6 @@
     // sent (R-019). Any text but an empty one. A made-up local placeholder: never put a
     // real PSN or EA credential here.
     "auth_code": "HUTLOCAL-auth-code",
-    // R-021: the code in the reply to the web request /connect/auth, which the game
-    // goes on to log in with. Letters, digits and - . _ ~ only. A local placeholder.
-    "login_code": "HUTLOCAL-login-code",
     // R-021: how long the tokens in the reply to GrantTokenByAuthorizationCode say
     // they last, in seconds; at least 600. The tokens are made here, hold only
     // placeholders and carry no signature. The game renews one past half its life,

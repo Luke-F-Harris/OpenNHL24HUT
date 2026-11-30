@@ -52,7 +52,6 @@ public sealed class UtilHandlerTests
                 ("MAIN_HUB_RECOMMENDED_NOT_RECENT_2", "0"),
                 ("MAIN_HUB_RECOMMENDED_NOT_RECENT_3", "0"),
                 ("MAIN_HUB_RECOMMENDED_NOT_RECENT_4", "0"),
-                ("nucleusConnect", "https://accounts.grpc.ea.com"),
             ],
             pairs);
     }

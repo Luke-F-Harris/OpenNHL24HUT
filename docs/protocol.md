@@ -259,14 +259,11 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Behavior: with a code the game goes on to its login (likely Authentication `login`).
   When this path is taken is unknown: after a successful account sign-in the game logged
   in with the account token and sent neither request.
-- Our answer (since T-069, unused so far): `preAuth` sends `nucleusConnect`
-  `https://accounts.grpc.ea.com`; `IdentityParams` holds `redirect_uri` and `display`;
-  the account listener answers `GET /connect/auth` over HTTP/1.1 or 2 with status 302 to
-  the request's `redirect_uri` (an address on this PC only) and `?code=` with
-  `account.login_code`. Any other web request gets 404 and is logged as UNHANDLED.
-- Evidence: R-021 section 6 and "Follow-up"; binary `0x77c5ac0`, `0x77c5eb0`;
-  `AccountTokenTests`.
-- Last updated: 2026-11-30 (T-069)
+- Our answer: none. T-069 built one (`nucleusConnect` in `preAuth`, the section
+  `IdentityParams`, a redirect on the account listener); no run used it, and it was
+  removed on 2026-11-30 (owner's decision; the code is in commit `e22b21d`).
+- Evidence: R-021 section 6 and "Follow-up"; binary `0x77c5ac0`, `0x77c5eb0`.
+- Last updated: 2026-11-30 (web sign-in replies removed)
 
 ## 3. Redirector
 

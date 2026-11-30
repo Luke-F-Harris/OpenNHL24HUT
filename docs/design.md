@@ -245,7 +245,7 @@ Traces to: REQ-001, 003. Unknowns: U1, U2. Decision: ADR-0003.
   this PC. Its certificate authority reaches the game in the redirector reply's
   `certificateList` (R-019); the listener is that of ADR-0010.
 - **[H]** (R-021) The game also holds a web sign-in (`nucleusConnect`, `/connect/auth`)
-  that ends in a login code. It was not used on this path; the same listener answers it.
+  that ends in a login code. It was not used on this path, and we do not answer it.
 - **[U]** The Blaze login reply and what the game asks after it.
 
 Design: each step the game actually performs gets the smallest stub that makes the

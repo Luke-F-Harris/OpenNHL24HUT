@@ -5,29 +5,22 @@ namespace Hut.Core.Tests.Config;
 public sealed class AccountTokenConfigTests
 {
     [Fact]
-    public void The_defaults_are_placeholders_and_a_lifetime_of_30_days()
+    public void The_default_lifetime_is_30_days()
     {
         var config = Parse("{}");
 
-        Assert.Equal("HUTLOCAL-login-code", config.AccountLoginCode);
         Assert.Equal(2_592_000, config.AccountTokenLifetimeSeconds);
     }
 
     [Fact]
-    public void Both_values_are_read()
+    public void The_lifetime_is_read()
     {
-        var config = Parse(
-            """{ "account": { "login_code": "HUTLOCAL-other", "token_lifetime_seconds": 600 } }""");
+        var config = Parse("""{ "account": { "token_lifetime_seconds": 600 } }""");
 
-        Assert.Equal("HUTLOCAL-other", config.AccountLoginCode);
         Assert.Equal(600, config.AccountTokenLifetimeSeconds);
     }
 
     [Theory]
-    [InlineData("""{ "account": { "login_code": "" } }""", "account.login_code")]
-    [InlineData("""{ "account": { "login_code": 5 } }""", "account.login_code")]
-    // The code goes into a web address as it is.
-    [InlineData("""{ "account": { "login_code": "a&b" } }""", "account.login_code")]
     // R-021: the game warns about a token with 300 seconds or less left, and renews one
     // past half its life.
     [InlineData("""{ "account": { "token_lifetime_seconds": 599 } }""", "account.token_lifetime_seconds")]
