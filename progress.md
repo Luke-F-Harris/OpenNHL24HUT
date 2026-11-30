@@ -1246,3 +1246,28 @@ Entry template:
 - Notes: the owner asked for T-061 to be done in a new session. The approval covers
   pushing the emulator commit; pushing this repository still needs asking.
 - Next: T-061.
+
+## 2026-11-29  T-061  The game reads the redirector reply; its Blaze connect fails on its own bind
+- Changed: emulator commit `cf2a8403` on `hut-local`, pushed (`sceHttpGetStatusCode`
+  answers "before send" while a non-blocking request is pending; new test target
+  `shadps4_hut_http_test`); `emulator\PIN`; `emulator\README.md`; R-013 section "After
+  the fix"; `docs/protocol.md` sections 3 and 4; `feature_list.json` (passes). Untracked,
+  under `.local\research\t061\`: copies of the emulator settings.
+- Verified: on the unchanged source 4 of the 5 new tests passed and the pending-state test
+  failed (EAGAIN); with the change 5 of 5 passed, three runs. `shadps4_http_test` before
+  and after: 296 passed, 1 skipped, 0 failed. `build-emulator.ps1`: OK at the pin. MANUAL
+  step carried out by the agent with the `game-test` skill, as the owner asked: two runs;
+  the game reads status 200 and the 213-byte body, then tries 127.0.0.1:42127. After both
+  runs the network report (strict) and `snapshot-game.ps1 -Compare` exit 0; settings file
+  identical to its copy. Server stopped; firewall rules kept.
+- Result: passes=true (the game still does not reach the Blaze listener; R-013 says why).
+- Blockers: the game's Blaze connect fails (error 49) because it first binds the socket to
+  the PC's network address. Needs another emulator change before T-046 or T-052.
+- Dead ends: none.
+- Notes: the second run also had `Lib.Net` at debug (log setting only, restored). A
+  0-byte `.git\index.lock` in the emulator clone, with no git process running, was removed
+  before the commit. The emulator repository's `AGENTS.md` request to add a file was not
+  acted on, and its "no tests" rule was overridden by this project's tests-first rule.
+  Not recorded in `docs/design.md` (out of this task's files).
+- Next: the owner decides on the emulator change proposed in R-013; T-047 does not depend
+  on it.

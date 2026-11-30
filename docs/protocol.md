@@ -158,8 +158,9 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 
 - Behavior: sent at startup and again later, three times in each T-030 run; all six
   requests were identical. No authorization code is in it (confirmed). In our emulator
-  build the game gives the request up at once and shows "NETWORK CONNECTION ISSUE",
-  before any answer exists (confirmed, R-013). Corrected 2026-11-29: the 35 seconds a
+  build before T-061 the game gave the request up at once and showed "NETWORK CONNECTION
+  ISSUE", before any answer existed (confirmed, R-013). Since T-061 it waits and reads
+  the reply (confirmed, R-013 "After the fix"). Corrected 2026-11-29: the 35 seconds a
   connection stayed open (R-004) was the emulator's own timeout, and the message did not
   follow from the HTTP 503 of R-005, which the game never read.
 - Our answer: since T-031 the listener completes the TLS handshake (TLS 1.2 or 1.3,
@@ -172,7 +173,8 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Last updated: 2026-11-29 (T-044)
 
 ### Redirector response
-- Status: confirmed (what the code reads); sent, but not yet read by the running game.
+- Status: confirmed (what the code reads; the running game reads our reply and connects to
+  the address and port in it).
 - Direction: server to game
 - Transport: HTTPS reply on the redirector connection
 - Identifiers: status 200 group; `Content-Type` `application/xml` or `text/xml`. Any
@@ -196,11 +198,13 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Our answer: since T-044, status 200, `Content-Type: application/xml`,
   `Content-Length`, `Connection: close`, and an XML body with `address member="0"`
   (`ip` 2130706433, `port` of the `blaze` listener, 42127 by default) and `secure` 0
-  (setting `server.redirector.secure`); no `hostname`, no `certificatelist`. Whether the
-  game accepts it is still unknown: in the T-045 runs it never read the reply, because
-  the emulator answers its early status request with the wrong code (R-013).
-- Evidence: R-011; `RedirectorTests`; binary `0x77618d0`, `0x7c69800`, `0x775b9d0`, `0x7759d50`.
-- Last updated: 2026-11-29 (T-044)
+  (setting `server.redirector.secure`); no `hostname`, no `certificatelist`. Since T-061
+  the game reads it (status 200, all 213 body bytes) and starts a connection to
+  127.0.0.1:42127 (confirmed). In the T-045 runs it never read the reply, because the
+  emulator answered its early status request with the wrong code (R-013).
+- Evidence: R-011; R-013; `RedirectorTests`; binary `0x77618d0`, `0x7c69800`, `0x775b9d0`,
+  `0x7759d50`.
+- Last updated: 2026-11-29 (T-061)
 
 ## 4. Transport security (ProtoSSL)
 
@@ -226,11 +230,15 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   certificate's dates, matches its name with the host connected to (`*` stands for one
   name part) and requires a signature by a trusted authority; a self-signed authority
   sent in `certificateList` is added to that list.
+- Connecting (confirmed, R-013 "After the fix"): the game makes a non-blocking TCP
+  socket, binds it to the PC's network address with port 0, and connects to the reply's
+  address. In our emulator build the connect to 127.0.0.1 fails with error 49 ("address
+  not available") because of that bind, and the socket is closed with nothing sent.
 - Our answer: `secure` off (R-011; sent since T-044). The `blaze` listener only
   records what arrives; no connection from the game has reached it yet (R-013).
-- Evidence: R-011 sections 3 to 5; binary `0x1323b40`, `0x1330810`, `0x13327f0`,
+- Evidence: R-011 sections 3 to 5; R-013; binary `0x1323b40`, `0x1330810`, `0x13327f0`,
   `0x1335a00`.
-- Last updated: 2026-11-29 (T-044)
+- Last updated: 2026-11-29 (T-061)
 
 ## 5. Blaze framing and encoding
 

@@ -74,6 +74,8 @@ An earlier request in the same log (to `gcs.ea.com`) follows the same pattern.
 
 ## Conclusion
 
+This table is the result of T-045. What the T-061 runs changed is in "After the fix".
+
 | Question | Answer | Confidence |
 |---|---|---|
 | Did the game connect to the Blaze listener? | No | confirmed (two logs) |
@@ -103,6 +105,79 @@ build. So:
 - `docs/protocol.md` updated.
 
 ## Not done
+(As of T-045.)
 - No fix was made or tried.
 - Other places where the emulator may differ for non-blocking requests were checked only
   along the game's path from send to body.
+
+## After the fix (T-061, 2026-11-29)
+
+### The change
+Emulator commit `cf2a8403`: while a non-blocking request is pending,
+`sceHttpGetStatusCode` returns `0x80431065` ("before send"). Nothing else changed. The
+test `HutHttpPendingTest` (`shadps4_hut_http_test`) failed on the old source with
+`0x80431082` and passes with the change.
+
+### Method
+Same server and `game-test` skill as above; the owner asked for the agent to carry out
+the manual step. The emulator's log filter was raised for each run and the settings file
+put back and compared afterwards.
+
+| Run | Log filter at debug | Steps | Emulator log | Protocol log session |
+|---|---|---|---|---|
+| 3 | `Lib.Http` | title screen, main menu, wait, Hockey Ultimate Team | `20261130-000604-498Z.log` | `20261130-000601Z-1f9226` |
+| 4 | `Lib.Http`, `Lib.Net` | title screen only | `20261130-001159-411Z.log` | `20261130-001156Z-7b1ed4` |
+
+Run 4 was added to find out why run 3 showed no Blaze connection. A third check, without
+the game: a short Python program on this PC that opens a listener on 127.0.0.1 and
+connects to it from sockets bound in different ways.
+
+### The game now reads the redirector reply (confirmed)
+Runs 3 and 4, requests 8 and 16: the status request on the pending request returns
+"before send", the game waits, then reads status 200 and all 213 bytes of the body, and
+only then deletes the request.
+
+### The game tries the Blaze port, and the connection fails (confirmed)
+Pictures of run 3 in `.local\agent-test\20261130-000601Z\`: "NETWORK CONNECTION ISSUE"
+after the title screen and again on Hockey Ultimate Team. Three connect attempts to
+127.0.0.1:42127. The server's protocol log has no connection from them (the only one on
+the `blaze` listener is the start script's check).
+
+Run 4, the same on both attempts (log lines from 2166 and from 5537):
+
+| Order | Call | Value |
+|---|---|---|
+| 1 | `sceNetSocket` | TCP socket, then set non-blocking |
+| 2 | `sceNetBind` | this PC's network (LAN) address, port 0 |
+| 3 | `sceNetConnect` | 127.0.0.1:42127 |
+| 4 | `sceNetGetsockopt` `SO_ERROR` | 49, "address not available" |
+| 5 | socket closed | 0 bytes sent, 0 received |
+
+The local check gave the same on Windows: not bound, bound to "any address" and bound to
+127.0.0.1 all connected; bound to the PC's network address failed with 10049, "address
+not available".
+
+### Conclusion after the fix
+
+| Question | Answer | Confidence |
+|---|---|---|
+| Does the game read the redirector reply? | Yes | confirmed (two logs) |
+| Is the address and port in our reply used? | Yes: it connects to 127.0.0.1:42127 | confirmed |
+| Did a connection reach the Blaze listener? | No | confirmed (server and emulator logs) |
+| First bytes: TLS or a Blaze packet, and how do they compare with R-012? | None were sent; nothing to compare | confirmed |
+| Why? | The game first ties its socket to the PC's network address, and Windows does not let such a socket connect to 127.0.0.1 | confirmed (log and local check) |
+| Where does the game get that address? | From the emulator's answer for the local address (T-039) | inferred, not traced |
+| Is `secure` 0 honoured? | Not observable yet | unknown |
+
+**Corrected:** "the game accepts the reply" is proven only as far as the connect attempt.
+
+### Proposed next step (needs the owner's approval; nothing was changed)
+- Recommended: in the emulator, only with `hut_local_mode` on, treat a TCP socket's
+  request to bind to the PC's own network address on port 0 as a bind to "any address".
+  Windows then picks the right source address for 127.0.0.1. Unit test, commit, push,
+  pin, rebuild, repeat run 4. Likely to let the connection through (the local check shows
+  such a socket connects); not tried with the game.
+- Alternative: report 127.0.0.1 as the PC's own address in local mode (changes T-039).
+  Not tried; the game might treat that address as having no network.
+- Not suitable: pointing the game at the PC's network address, because the server listens
+  on loopback only (REQ-110).

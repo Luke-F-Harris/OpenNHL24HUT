@@ -49,6 +49,7 @@ The first configure downloads GoogleTest from GitHub.
 | `shadps4_net_lib_test` | `NetLib.ResolverUsesTheRedirectTable`, `HutLogSinkTest` |
 | `shadps4_settings_test` | `EmulatorSettingsTest.*Hut*` |
 | `shadps4_net_kernel_test` | `NetKernel.LocalModeAnswersTheIpWithoutAProbeAndStopsUPnP` |
+| `shadps4_hut_http_test` | `HutHttpPendingTest` (T-061; a request goes to a server on this PC) |
 | `shadps4_http_test` | none; run it after network changes |
 
 Upstream's test list left out the code behind `Diag::NoteLog`, so several targets did

@@ -488,7 +488,7 @@
       "R-013 and docs/protocol.md record whether the game then connects to the Blaze listener, whether the first bytes are TLS or a Blaze packet, and how they compare with R-012; on failure, why, as far as the logs show.",
       "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0; check-repo.ps1 exits 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-046",
