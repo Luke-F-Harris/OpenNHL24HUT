@@ -171,6 +171,8 @@ screen. This is a setting choice, within design 3.4 ("error code or empty succes
 
 T-059 stays free. T-060 (the gate) follows.
 
+Approved by the owner and added 2026-11-29, with the design note below.
+
 ### Other
 - `docs\protocol.md` updated.
 - Proposed for `docs\design.md` (owner approval): in 3.3, record that the EA SDK is

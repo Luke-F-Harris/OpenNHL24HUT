@@ -1443,3 +1443,16 @@ Entry template:
   A 0-byte `.git\index.lock` (20:45 local time, no git process running) was removed
   before the commit; its origin is unknown.
 - Next: the owner decides on the answer tasks.
+
+## 2026-11-29  Plan: T-053 to T-058 added, design updated (owner approved; no task closed)
+- Changed: `docs/tasks.md` section 5 (T-053 to T-058, now also dependencies of T-060)
+  and traceability; `feature_list.json` (six new entries, passes=false);
+  `docs/design.md` sections 3.3, 3.4 and 4 (R-013, R-014); R-014 (note of approval).
+- Verified: `feature_list.json` parses, the diff only adds the new entries;
+  `scripts\init.ps1`: "init: OK". Documents only.
+- Result: no passes change.
+- Blockers: none.
+- Dead ends: none.
+- Notes: `docs/design.md` still marks the game's acceptance of the redirector reply as a
+  hypothesis, although R-013 shows it connects; not part of this change.
+- Next: T-053.

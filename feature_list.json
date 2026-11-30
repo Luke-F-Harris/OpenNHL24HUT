@@ -588,6 +588,81 @@
     "passes": true
   },
   {
+    "id": "T-053",
+    "milestone": "M3",
+    "description": "Spike: from the binary, find which parts of the preAuth reply and of the configuration sections the game reads, where the EA SDK's client id, client secret, redirect URL and application id come from, and which missing item leads to the crash of R-014. Finding in docs/research/R-017-login-replies.md.",
+    "req_ids": ["REQ-003", "REQ-150"],
+    "verification_steps": [
+      "docs/research/R-017-login-replies.md exists with question, method, evidence, conclusion.",
+      "The finding lists, with binary addresses and a confidence for each: the preAuth reply fields and the keys of the BlazeSDK and NHL_CTS_CONNECTION sections the game reads; the source of the EA SDK's client id, client secret, redirect URL and application id; the missing item behind the crash at binary address 0x3BA988F. What was not established is listed as unknown.",
+      "The finding proposes the reply contents for T-054 and T-055, each tied to evidence; docs/protocol.md is updated; check-repo.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-054",
+    "milestone": "M3",
+    "description": "The server answers Util ping and Util preAuth with the contents R-017 supports, using local placeholder values.",
+    "req_ids": ["REQ-003", "REQ-143", "REQ-150"],
+    "verification_steps": [
+      "dotnet test --filter UtilHandler passes: the ping reply holds the server time; the preAuth reply holds each field R-017 proposes, with the configured values, and decodes back to them; neither request is marked UNHANDLED.",
+      "docs/protocol.md records each field sent with its evidence; every value is a local placeholder and no PSN or EA credential is used.",
+      "ci.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-055",
+    "milestone": "M3",
+    "description": "The server answers Util fetchClientConfig from a commented settings file, with the sections and keys R-017 supports.",
+    "req_ids": ["REQ-003", "REQ-143", "REQ-150"],
+    "verification_steps": [
+      "dotnet test --filter ClientConfig passes: each section R-017 proposes is returned with the keys and values of the file; a section the file lacks gets an empty list of values and is logged as such; a damaged file stops the server at start with a message that names it.",
+      "Every key in the file has a comment citing its evidence; every value is a local placeholder; docs/protocol.md is updated.",
+      "ci.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-056",
+    "milestone": "M3",
+    "description": "Spike (manual): run the game against the answers of T-054 and T-055, with an empty success for every other request, and record what it asks next, including any web or gRPC request of the EA SDK. Finding in docs/research/R-018-login-after-replies.md.",
+    "req_ids": ["REQ-003", "REQ-111", "REQ-150"],
+    "verification_steps": [
+      "docs/research/R-018-login-after-replies.md exists with question, method, evidence, conclusion.",
+      "MANUAL: the owner runs the game signed in, leaves the title screen, selects Hockey Ultimate Team and reports what appears.",
+      "The finding lists the requests in order with component, command and decoded fields, any web or gRPC request of the EA SDK, where the game stopped, whether T-057 is needed, what T-058 must answer, and any further task it proposes. It states the default reply setting left in place; with that setting the game does not crash.",
+      "docs/protocol.md is updated. After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-057",
+    "milestone": "M3",
+    "description": "If R-018 shows that the EA account step needs a server of its own, a stand-in on this PC answers it with local placeholder values.",
+    "req_ids": ["REQ-002", "REQ-003", "REQ-111", "REQ-143"],
+    "verification_steps": [
+      "If R-018 shows no request of an EA account step that needs an answer: progress.md records the evidence and nothing is changed.",
+      "Otherwise: dotnet test --filter AccountStub passes: each request R-018 lists for that step is answered on a loopback address with local placeholder values, and any other request there is logged as UNHANDLED.",
+      "Otherwise: MANUAL: the owner runs the game and it gets past that step, shown by log lines. After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0.",
+      "No PSN or EA credential is used or stored; ci.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-058",
+    "milestone": "M3",
+    "description": "The server answers the login request that R-018 records (expected: Authentication login, then Util postAuth) and sends the notifications the evidence shows the game waits for.",
+    "req_ids": ["REQ-003", "REQ-111", "REQ-143", "REQ-150"],
+    "verification_steps": [
+      "dotnet test --filter Login passes: each login request R-018 and later evidence show is answered with the fields the game needs, and the notifications are sent in the order the evidence supports.",
+      "docs/protocol.md records each reply field and notification with its evidence; every value is a local placeholder.",
+      "MANUAL: the owner runs the game signed in; the protocol log shows that the game accepts the login and sends further requests after it. After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0.",
+      "ci.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
     "id": "T-060",
     "milestone": "M3",
     "description": "Gate: with the login requests answered, the game reports an online state, reaches its online main menu and lets Hockey Ultimate Team be selected. Recorded in docs/research/R-015-m3-gate.md.",

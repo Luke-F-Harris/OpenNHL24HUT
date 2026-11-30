@@ -626,7 +626,13 @@ is invented: each comes from the binary or from what the running game accepts.
 | T-050 | build | Blaze listener and dispatcher | 003, 103, 120 | T-046, T-047, T-049 |
 | T-051 | build | `hut-admin unhandled` | 120, 121 | T-050 |
 | T-052 | spike (manual) | Which requests stand between connecting and the online menu? | 003, 111, 150; U2 | T-050, T-051 |
-| T-060 | build (manual) | **Gate**: the online menu opens and HUT can be selected | 003, 111 | T-052 and every answer task written after it |
+| T-053 | spike | Which reply contents does the game read at login, and why does it crash? | 003, 150; U2 | T-052 |
+| T-054 | build | Answer `ping` and `preAuth` | 003, 143, 150 | T-053 |
+| T-055 | build | Answer `fetchClientConfig` from a settings file | 003, 143, 150 | T-053, T-054 |
+| T-056 | spike (manual) | What does the game ask once these are answered? | 003, 111, 150; U2 | T-054, T-055 |
+| T-057 | build (manual, conditional) | Local stand-in for the EA account step | 002, 003, 111, 143 | T-056 |
+| T-058 | build (manual) | Answer login, `postAuth` and the notifications | 003, 111, 143, 150 | T-056, T-057 |
+| T-060 | build (manual) | **Gate**: the online menu opens and HUT can be selected | 003, 111 | T-052 to T-058 and any answer task added later |
 | T-040 | spike (manual) | Do HUT screens run stably in the emulator? | 003; U5 | T-060 |
 
 ### T-042 Spike: The redirector reply and how the Blaze connection is secured
@@ -733,6 +739,50 @@ Added 2026-11-29, owner approved, after T-061 (R-013 "After the fix"). Done befo
   owner's approval.
 - Verified by: see `feature_list.json`.
 
+### T-053 Spike: Which reply contents does the game read at login, and why does it crash?
+T-053 to T-058 added 2026-11-29, owner approved, after T-052 (R-014 "Consequences").
+T-059 stays free.
+- Output: `docs/research/R-017-login-replies.md`. Time box: 3 sessions.
+- Question: which `preAuth` reply fields and which keys of the `BlazeSDK` and
+  `NHL_CTS_CONNECTION` sections does the game read, where do the EA SDK's client id,
+  client secret, redirect URL and application id come from, and which missing item leads
+  to the crash at `0x3BA988F`?
+- Method: static reading of the 1.60 binary, from the reply handlers and from the SDK's
+  messages of R-014. The game is not changed.
+- Verified by: see `feature_list.json`.
+
+### T-054 Build: Answer `ping` and `preAuth`
+- Files: `src/Hut.Server` handlers, `Program.cs`, config, tests, `docs/protocol.md`.
+- Do: only what R-017 supports. Values are local placeholders and settings, with their
+  evidence cited. The default reply for other requests is not changed.
+- Verify: see `feature_list.json`.
+
+### T-055 Build: Answer `fetchClientConfig` from a settings file
+- Files: a commented file under `config\`, its loader, a `src/Hut.Server` handler,
+  tests, `docs/protocol.md`.
+- Do: sections and keys as R-017 supports them.
+- Verify: see `feature_list.json`.
+
+### T-056 Spike: What does the game ask once these are answered?
+- Output: `docs/research/R-018-login-after-replies.md`. Time box: 3 sessions.
+- Question: with `ping`, `preAuth` and the configuration answered, what does the game
+  ask next, of our Blaze server or of the EA SDK's servers, and where does it stop?
+- Method: manual runs as in T-052, with an empty success for the other requests.
+- Verified by: see `feature_list.json`.
+
+### T-057 Build: Local stand-in for the EA account step
+- Do: design 3.3, only what R-018 calls for; skip with a note in `progress.md` if
+  nothing is needed. Loopback only. A needed emulator change, or anything outside the
+  design, is proposed first.
+- Verify: see `feature_list.json`.
+
+### T-058 Build: Answer login, `postAuth` and the notifications
+- Files: `src/Hut.Server` handlers, config, tests, `docs/protocol.md`.
+- Do: only requests and fields shown by R-018 or by static reading recorded in
+  `docs/research/`. Requests beyond login are proposed as further tasks. Split with
+  owner approval if it grows well past the task size.
+- Verify: see `feature_list.json`.
+
 ### T-060 Build: **Gate**: the online menu opens and HUT can be selected
 - Do: no new code unless an earlier task left a gap. Not to be picked before the answer
   tasks that follow T-052 are written and pass.
@@ -817,8 +867,8 @@ tasks yet.
 | REQ | Priority | Design | Tasks (M1 to M3) | Later |
 |---|---|---|---|---|
 | 001 Signed-in state | MUST | D2, D4 | T-027, T-028, T-029, T-033 | |
-| 002 Local redirection | MUST | D2, D3 | T-020, T-022, T-026, T-029, T-030, T-031, T-032, T-033, T-042, T-044, T-045, T-046, T-061, T-062 | |
-| 003 Login and session | MUST | D4, D5, D15 | T-029, T-033, T-034, T-040, T-042 to T-050, T-052, T-060, T-061, T-062 | |
+| 002 Local redirection | MUST | D2, D3 | T-020, T-022, T-026, T-029, T-030, T-031, T-032, T-033, T-042, T-044, T-045, T-046, T-057, T-061, T-062 | |
+| 003 Login and session | MUST | D4, D5, D15 | T-029, T-033, T-034, T-040, T-042 to T-050, T-052 to T-058, T-060, T-061, T-062 | |
 | 010 Starter club | MUST | D6, D11 | | M4 |
 | 011 Persistence | MUST | D6, D11 | | M4 |
 | 012 Collection | MUST | D6, D11 | | M4 |
@@ -847,7 +897,7 @@ tasks yet.
 | 102 Database backup and reset | MUST | D11, D12 | | M4 |
 | 103 Robust server | MUST | D5, D15 | T-007, T-044, T-047, T-048, T-050 | |
 | 110 Loopback only | MUST | D3 | T-005, T-007 | |
-| 111 No external game traffic | MUST | D2, D3 | T-021, T-023, T-024, T-025, T-026, T-033, T-039, T-041, T-045, T-046, T-052, T-060, T-040, T-061, T-062 | every manual run |
+| 111 No external game traffic | MUST | D2, D3 | T-021, T-023, T-024, T-025, T-026, T-033, T-039, T-041, T-045, T-046, T-052, T-056, T-057, T-058, T-060, T-040, T-061, T-062 | every manual run |
 | 112 Clean repository | MUST | D17 | T-001, T-003, T-011, T-031, T-046 | |
 | 113 Untrusted data | MUST | Design section 1 note | | AGENTS.md (Phase 4) |
 | 114 No real money | MUST | D3, D6 | | M5 |
@@ -859,6 +909,6 @@ tasks yet.
 | 140 One-command setup | MUST | D17 | T-002, T-003, T-004 | init.ps1 (Phase 4) |
 | 141 Start and stop | MUST | D17 | T-008, T-024, T-037 | |
 | 142 Separate emulator build | MUST | D2, D17 | T-010, T-011, T-012, T-013, T-061, T-062 | |
-| 143 Tests without the game | SHOULD | D16 | T-002, T-003, T-047, T-048, T-049 | |
-| 150 Evidence-based protocol record | MUST | D14 | T-020, T-034, T-042, T-043, T-045, T-052, T-061, T-062 | protocol.md (Phase 4) |
+| 143 Tests without the game | SHOULD | D16 | T-002, T-003, T-047, T-048, T-049, T-054, T-055, T-057, T-058 | |
+| 150 Evidence-based protocol record | MUST | D14 | T-020, T-034, T-042, T-043, T-045, T-052 to T-056, T-058, T-061, T-062 | protocol.md (Phase 4) |
 | 151 Session-independent memory | MUST | Phase 4 harness | T-001, T-004 | AGENTS.md, progress.md |

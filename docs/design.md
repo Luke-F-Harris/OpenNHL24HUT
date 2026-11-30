@@ -4,7 +4,7 @@ Status: Approved by the owner 2026-11-27. Amended with the owner's approval 2026
 after R-002 (E6, E8, sections 3.1 and 3.2), and 2026-11-29: local Rivals on the Rivals
 screen (section 3.8, ADR-0009), and the findings of R-007, R-008 and R-009 (sections 0,
 1, 3.4 to 3.7, 3.9 and 4), and of R-010, R-011 and R-012 (sections 3.2, 3.4, 3.6, 3.8
-and 4).
+and 4), and of R-013 and R-014 (sections 3.3, 3.4 and 4).
 Reads with: `docs/requirements.md` (REQ and U IDs), `docs/decisions/` (ADRs).
 
 ## 0. How to read this document
@@ -221,10 +221,16 @@ Traces to: REQ-001, 003. Unknowns: U1, U2. Decision: ADR-0003.
 
 - **[C]** The game calls the console's NP libraries for sign-in state and, per the
   earlier log, PSN WebApi commerce and entitlement endpoints.
-- **[H]** The login sequence is: NP sign-in state, then an NP authorization code, then
-  an EA account step (the binary names `AuthService::GetAuthForPs4BlazeServer` and gRPC
-  gateway hosts), then the redirector, then Blaze login.
-- **[U]** The exact order, which steps are mandatory, and every message format.
+- **[C]** (R-014) The game takes an NP authorization code, asks the redirector, connects
+  to Blaze and sends Util `ping`, `preAuth` and `fetchClientConfig`. Leaving the title
+  screen then starts EA's account and online SDK. With those replies empty, the SDK
+  reports a missing client id, client secret and redirect URL, and no login request is
+  sent.
+- **[H]** The SDK's settings come from the `preAuth` reply or the configuration, so the
+  EA account step (the binary names `AuthService::GetAuthForPs4BlazeServer` and gRPC
+  gateway hosts) follows the first Blaze exchange and precedes Blaze login.
+- **[U]** Whether that step needs a server of its own, which steps are mandatory, and
+  the login and reply formats.
 
 Design: each step the game actually performs gets the smallest stub that makes the
 game proceed. PSN WebApi calls are answered inside the emulator's NP layer or by the
@@ -238,12 +244,14 @@ Traces to: REQ-003, 103, 120, 150. Unknowns: U2. Decisions: ADR-0001, ADR-0008.
 Project `Hut.Blaze`, pure library, no game logic:
 
 - **Frame codec**: reads and writes the packet header and body boundaries. The
-  header is 16 bytes, then a metadata block, then the body **[C]** (static, R-012
-  section 1); it is not the header of the older generations.
+  header is 16 bytes, then a metadata block, then the body **[C]** (R-012 section 1;
+  the header seen on a connection, R-013; no metadata block seen yet); it is not the
+  header of the older generations.
 - **TDF codec**: generic encode and decode to a tree of tagged values, so that any
   message can be logged and replayed before its meaning is known. The byte form of
-  each value kind is **[C]** (static, R-012 section 2); the contents of variable and
-  generic values are **[H]**.
+  each value kind is **[C]** (static, R-012 section 2; numbers, text and nested
+  messages seen on a connection, R-014); the contents of variable and generic values
+  are **[H]**.
 - **Dispatcher**: routes (component, command) to a handler. An unregistered pair goes
   to the fallback handler, which logs the full decoded request marked UNHANDLED and
   returns a configurable default (error code or empty success) per component.
@@ -257,7 +265,7 @@ Project `Hut.Blaze`, pure library, no game logic:
 Message layouts, enumeration values and component and command numbers can be read from
 the binary **[C]** (E15, static). Which types a command takes and returns is inferred
 from names **[H]**. How values are written as bytes on the Blaze connection is **[C]**
-(static, R-012). What is learned is recorded in `docs/protocol.md`.
+(R-012; partly seen on a connection, R-014). What is learned is recorded in `docs/protocol.md`.
 
 ### 3.5 HUT services (D6)
 
@@ -482,17 +490,17 @@ Traces to: REQ-150. This table is the honest state of knowledge. `docs/protocol.
 |---|---|---|
 | NP sign-in state, auth code, ticket as seen by the game | Emulator side [C]; values the game accepts [U] | Spike in M2 |
 | PSN WebApi commerce and entitlement calls | Called [C]; required responses [U] | Spike in M2 |
-| EA account step (gRPC or HTTPS) | Names [C]; whether used, order, formats [U] | Spike in M2 or M3 |
+| EA account step (gRPC or HTTPS) | Names [C]; its SDK starts after `preAuth` [C] and lacks settings [C], their source [H] (R-014); servers used and formats [U] | M3 |
 | Redirector host | [C] `spring18.gosredirector.ea.com` appears in the binary | |
 | Redirector port and TLS use | [C] port 42230, TLS 1.3 and 1.2 offered (R-004, R-005, 2026-11-28) | |
 | Redirector certificate check | [C] not enforced in our emulator build (R-005, 2026-11-28) | |
 | Redirector request and response | Request [C] (`docs/protocol.md`); response [C] static: what the game reads (R-011), acceptance [H] | Response tried in M3 |
 | ProtoSSL certificate verification behavior | [U] | When a connection that uses it is seen |
-| Blaze frame header | [C] static: 16 bytes and metadata block (R-012) | Seen on a connection from M3 |
-| TDF encoding variant | [C] static: `Heat2` (R-012) | Seen on a connection from M3 |
-| Component and command IDs | [C] static (R-007) | Seen on a connection from M3 |
+| Blaze frame header | [C] 16 bytes, seen on a connection (R-013); metadata block [C] static only (R-012) | Metadata not yet seen |
+| TDF encoding variant | [C] `Heat2` (R-012); numbers, text and nested messages seen on a connection (R-014), other kinds static | Other kinds as they appear |
+| Component and command IDs | [C] static (R-007); Util 1, 2 and 7 seen on a connection (R-014) | Others as they appear |
 | Message layouts | [C] static: readable from the binary (R-007); use per command [H] | Tried from M3 |
-| Login, post-login and keep-alive sequence | [U] | M3 |
+| Login, post-login and keep-alive sequence | First three requests and keep-alive [C] (R-014); login and post-login [U] | M3 |
 | HUT transport | [C] static: Blaze (R-008) | Seen on a connection in M4 |
 | Club, collection, lineup, pack messages | Command numbers and layouts [C] static; required values [U] | M4, M5 |
 | Opponent lineup, match registration and result | Commands and layouts [C] static; score source [U] (R-008) | M5 |
