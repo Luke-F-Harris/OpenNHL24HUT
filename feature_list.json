@@ -809,6 +809,20 @@
     "passes": true
   },
   {
+    "id": "T-076",
+    "milestone": "M3",
+    "description": "Spike: find what the game needs for the content file download when Hockey Ultimate Team is selected, whether this PC alone can supply or skip it, and how OpenFUT20-Local treats the like step (ideas only). Finding in docs/research/R-026-content-download.md.",
+    "req_ids": ["REQ-003", "REQ-111", "REQ-150"],
+    "verification_steps": [
+      "docs/research/R-026-content-download.md exists with question, method, evidence, conclusion.",
+      "The finding states, with binary addresses and a confidence for each: the NHL_ROSTER names the game reads, what the download asks for and over which transport, which file it wants, and what happens on success and on error; whether it can be supplied or skipped with only this PC and the owner's game files; the proposed build tasks; and what is unknown.",
+      "The finding states how OpenFUT20-Local treats the like step, with the revision read, or that it does not or that this was not determined; no code or table is copied from it (ADR-0008) and none of it is run.",
+      "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, and any setting changed for the run is restored.",
+      "docs/protocol.md is updated; check-repo.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
     "id": "T-060",
     "milestone": "M3",
     "description": "Gate: with the login requests answered, the game reports an online state, reaches its online main menu and lets Hockey Ultimate Team be selected. Recorded in docs/research/R-015-m3-gate.md.",

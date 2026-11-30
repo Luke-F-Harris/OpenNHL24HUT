@@ -87,12 +87,14 @@ No request of a Hockey Ultimate Team component (such as `CardHouse`, 2148) was s
 - **Proposed gate outcome: continue**, with the note that M3 gets the game to the door of
   Hockey Ultimate Team and not through it. The gate asks for selection, not for the mode
   to open.
-- **Owner's decision: pending.**
+- **Owner's decision (2026-11-30): not passed.** Passing requires Hockey Ultimate Team
+  to open, which is stricter than the proposal and than the task's wording. T-060 stays
+  open until it does.
 
 ## Consequences
 - T-040 (do the HUT screens run stably) cannot reach any HUT screen while this error
   stands.
-- Proposed next task, a spike (needs owner approval): what the game wants from
+- Next task, a spike (approved by the owner, 2026-11-30, added as T-076): what the game wants from
   `NHL_ROSTER` and the content file download, and whether it can be satisfied or skipped
   on this PC. Nothing may be fetched from EA; whether the needed file is already among
   the owner's game files is part of the question.

@@ -730,3 +730,16 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
   download.
 - Next: record the decision in R-015, then `passes` and push.
 
+## 2026-11-30  T-060 decision and plan: T-076 added (owner approved; no task closed)
+- Changed: R-015 (the owner's decision); `docs\tasks.md` (T-060 note, T-076, its row and
+  traceability); `feature_list.json` (new entry T-076, passes=false).
+- Verified: `feature_list.json` parses and the only change is the new entry;
+  `check-repo.ps1` exit 0. Documents only.
+- Result: T-060 not passed: the owner requires that Hockey Ultimate Team opens.
+- Blockers: T-060 waits for T-076 and the tasks that follow it.
+- Dead ends: none.
+- Notes: the T-060 entry in `feature_list.json` is unchanged; the stricter condition is
+  recorded in `docs\tasks.md` and R-015. The owner suggested reading OpenFUT20-Local
+  (ADR-0008: ideas only).
+- Next: T-076, named by the owner (by the priority rule T-067 would come first).
+
