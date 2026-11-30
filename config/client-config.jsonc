@@ -20,6 +20,16 @@
       "CTS_XMSHD_APIKEY": "",
       // R-017 section 4. Stays empty: no address to contact.
       "CTS_XMSHD_BASE_URL": ""
+    },
+    // R-021: asked for by the game's console sign-in code. Each pair goes into the web
+    // request to /connect/auth (that this section fills that list is likely). Which
+    // other names EA sends is unknown.
+    "IdentityParams": {
+      // R-021: the reply to that request must send the game to this address. The same
+      // as identityRedirectUri in hut.jsonc: on this PC, without a "?" part.
+      "redirect_uri": "http://127.0.0.1/hutlocal-redirect",
+      // R-021: sent with the request. What EA sends is unknown.
+      "display": "HUTLOCAL-display"
     }
   }
 }

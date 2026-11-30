@@ -79,7 +79,8 @@ try
                     wanted.Name,
                     log,
                     certificate!,
-                    AccountHandlers.Create(config));
+                    AccountHandlers.Create(config),
+                    AccountHandlers.Web(config));
                 listeners.Add(account);
                 endPoint = account.LocalEndPoint;
             }

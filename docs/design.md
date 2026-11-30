@@ -236,11 +236,17 @@ Traces to: REQ-001, 003. Unknowns: U1, U2. Decision: ADR-0003.
 - **[C]** (R-019, read in the code) The reply type is `GetAuthResponse`; a successful call
   with a non-empty `code` is taken as success. The connection is HTTP/2 over the game's
   own TLS code, which checks the server's certificate.
-- **[H]** The Blaze login waits for this step, so the step needs a server on this PC. Its
-  certificate authority reaches the game in the redirector reply's `certificateList`
-  (R-019); the listener is that of ADR-0010.
-- **[U]** What follows a good reply, whether the SDK's web requests must also be answered,
-  and the Blaze login and reply formats.
+- **[C]** (R-021) The SDK then asks `TokenService::GrantTokenByAuthorizationCode`. A new
+  token only has to have the shape the game reads; its signature is checked only on a
+  stored or kept token after a failed request. A token made on this PC without a
+  signature is accepted.
+- **[C]** (R-021 "Follow-up") With those two replies the game sends the Blaze login,
+  Authentication `login`, carrying the access token. The step therefore needs a server on
+  this PC. Its certificate authority reaches the game in the redirector reply's
+  `certificateList` (R-019); the listener is that of ADR-0010.
+- **[H]** (R-021) The game also holds a web sign-in (`nucleusConnect`, `/connect/auth`)
+  that ends in a login code. It was not used on this path; the same listener answers it.
+- **[U]** The Blaze login reply and what the game asks after it.
 
 Design: each step the game actually performs gets the smallest stub that makes the
 game proceed. PSN WebApi calls are answered inside the emulator's NP layer or by the

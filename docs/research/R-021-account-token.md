@@ -215,3 +215,31 @@ second web request (`nucleusConnect`).
 ## Not done
 - Nothing was run.
 - `GetTokenInfo`, the key service and Authentication `login` were not read.
+
+## Follow-up: the running game (T-069, 2026-11-30)
+
+The owner approved the proposal of "Consequences", all four parts. One run by the agent
+with it: protocol log session `20261130-163026Z-755bd2`, emulator log
+`20261130-163029-446Z.log`.
+
+| Observation | Confidence |
+|---|---|
+| The game accepts the token reply; its log goes from state 4 to 11 (store the token) and no further account request arrives | confirmed |
+| It then sends Authentication `login` (1.10) with the access token in `TOKN` and an empty `AUTH` (fields in `docs/protocol.md`) | confirmed |
+| No `IdentityParams` request and no web request were sent | confirmed |
+| The login gets our default error; the game shows "NETWORK CONNECTION ISSUE", OK gives the main menu, no crash | confirmed |
+| After the sign-in the SDK also calls its friends, block, mute and presence services at `api.k.social.ea.com`; the name did not resolve and the login did not wait for them | confirmed |
+| The SDK's log still lists its default `eadp.identity` address with `nucleusConnect` set | confirmed; that the setting changed nothing else is unknown |
+
+A second run (session `20261130-163504Z-a828ea`, emulator log
+`20261130-163506-719Z.log`), with the first run's token stored on the console, showed the
+same requests. With `api.k.social.ea.com` then listed as unreachable, its strict network
+report passed and the game folder was unchanged.
+
+**Correction.** The conclusion's "Before the Blaze login ... likely" is wrong for this
+path: the Blaze login needs neither `IdentityParams` nor `connect/auth`. Section 6
+describes code that exists; when the game takes it is unknown. The replies built for it
+(Consequences 2 to 4) have not been used.
+
+The login's fields also differ from what R-018 expected: a token, not an authorization
+code.

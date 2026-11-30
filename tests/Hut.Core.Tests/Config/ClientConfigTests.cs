@@ -59,8 +59,9 @@ public sealed class ClientConfigTests : IDisposable
 
         var config = ClientConfig.Load(Path.Combine(folder, "config", ClientConfig.FileName));
 
-        var section = Assert.Single(config.Sections);
-        Assert.Equal("NHL_CTS_CONNECTION", section.Key);
+        Assert.Equal(
+            ["IdentityParams", "NHL_CTS_CONNECTION"], config.Sections.Keys.Order(StringComparer.Ordinal));
+        var section = config.Sections.Single(s => s.Key == "NHL_CTS_CONNECTION");
         Assert.Equal(
             ["CTS_AUTH_SERVER", "CTS_SKU", "CTS_XMSHD_APIKEY", "CTS_XMSHD_BASE_URL", "CTS_XMSHD_ENVIRONMENT"],
             section.Value.Keys.Order(StringComparer.Ordinal));

@@ -22,11 +22,18 @@ public sealed record GrpcReply(byte[] Frame, string Note);
 /// <summary>Answers one method. Gets the request as it arrived, framing included.</summary>
 public delegate GrpcReply GrpcHandler(byte[] request);
 
+/// <summary>A reply to a web request that is not gRPC: a status and where to go next.</summary>
+public sealed record WebReply(int Status, string Location);
+
+/// <summary>Answers a web request that is not gRPC, or returns null for one it does not.</summary>
+public delegate WebReply? WebHandler(HttpRequest request);
+
 /// <summary>
-/// A gRPC listener on a loopback port (ADR-0010): HTTP/2 over TLS on ASP.NET Core's web
-/// server. It records connections and requests in the protocol log. A request with no
-/// handler for its path is marked UNHANDLED and answered with the gRPC status for
-/// "not implemented".
+/// A listener on a loopback port (ADR-0010) for gRPC and, since R-021, other web
+/// requests: HTTP/2 or HTTP/1.1 over TLS on ASP.NET Core's web server. It records
+/// connections and requests in the protocol log. A request nothing handles is marked
+/// UNHANDLED and answered with the gRPC status for "not implemented", or, when it is
+/// not gRPC, with "not found".
 /// </summary>
 public sealed class GrpcListener : IAsyncDisposable
 {
@@ -66,7 +73,8 @@ public sealed class GrpcListener : IAsyncDisposable
         string name,
         ProtocolLog log,
         TlsCertificate certificate,
-        IReadOnlyDictionary<string, GrpcHandler>? handlers = null)
+        IReadOnlyDictionary<string, GrpcHandler>? handlers = null,
+        WebHandler? web = null)
     {
         if (!IPAddress.IsLoopback(address))
         {
@@ -85,7 +93,8 @@ public sealed class GrpcListener : IAsyncDisposable
             kestrel.Listen(address, port, listen =>
             {
                 bound = listen;
-                listen.Protocols = HttpProtocols.Http2;
+                // HTTP/2 for gRPC; HTTP/1.1 for the game's web request (R-021).
+                listen.Protocols = HttpProtocols.Http1AndHttp2;
                 // Around TLS: sees every connection, also one whose handshake fails.
                 listen.Use(next => connection => RecordAsync(next, connection, name, log));
                 listen.UseHttps(certificate.Certificate);
@@ -95,7 +104,10 @@ public sealed class GrpcListener : IAsyncDisposable
         });
         var app = builder.Build();
         handlers ??= new Dictionary<string, GrpcHandler>();
-        app.Run(context => AnswerAsync(context, name, log, handlers));
+        app.Run(context =>
+            context.Request.ContentType?.StartsWith("application/grpc", StringComparison.Ordinal) == true
+                ? AnswerAsync(context, name, log, handlers)
+                : AnswerWebAsync(context, name, log, web));
         try
         {
             await app.StartAsync();
@@ -165,25 +177,23 @@ public sealed class GrpcListener : IAsyncDisposable
         connection.Items[HandshakeKey] = true;
         var tls = connection.Features.Get<ITlsHandshakeFeature>()!;
         var protocol = connection.Features.Get<ITlsApplicationProtocolFeature>()!.ApplicationProtocol;
+        // A client may offer no protocol at all; HTTP/1.1 is then what it gets.
+        var agreed = protocol.IsEmpty ? "no ALPN" : Encoding.ASCII.GetString(protocol.Span);
         log.Write(
             (long)connection.Items[ConnectionKey]!,
             MessageDirection.In,
             name,
             true,
             [],
-            $"TLS handshake complete ({tls.Protocol}, {Encoding.ASCII.GetString(protocol.Span)})");
+            $"TLS handshake complete ({tls.Protocol}, {agreed})");
         return next(connection);
     }
 
     private static async Task AnswerAsync(
         HttpContext context, string name, ProtocolLog log, IReadOnlyDictionary<string, GrpcHandler> handlers)
     {
-        var id = (long)context.Features.Get<IConnectionItemsFeature>()!.Items[ConnectionKey]!;
         var request = context.Request;
-        using var body = new MemoryStream();
-        await request.Body.CopyToAsync(body, context.RequestAborted);
-        var headers = string.Join("; ", request.Headers.Select(h => $"{h.Key.ToLowerInvariant()}: {h.Value}"));
-        var bytes = body.ToArray();
+        var (id, bytes, headers) = await ReadAsync(context);
         var handler = HttpMethods.IsPost(request.Method)
             ? handlers.GetValueOrDefault(request.Path.Value ?? "")
             : null;
@@ -215,5 +225,48 @@ public sealed class GrpcListener : IAsyncDisposable
         }
 
         await response.CompleteAsync();
+    }
+
+    private static async Task AnswerWebAsync(HttpContext context, string name, ProtocolLog log, WebHandler? web)
+    {
+        var request = context.Request;
+        var (id, bytes, headers) = await ReadAsync(context);
+        var reply = web?.Invoke(request);
+        log.Write(
+            id,
+            MessageDirection.In,
+            name,
+            reply is not null,
+            bytes[..Math.Min(bytes.Length, RawListener.MaxLoggedBytes)],
+            $"{(reply is null ? "UNHANDLED " : "")}web request {request.Method} "
+                + $"{request.Path}{request.QueryString} ({bytes.Length} bytes); {headers}");
+
+        var response = context.Response;
+        response.StatusCode = reply?.Status ?? StatusCodes.Status404NotFound;
+        response.ContentLength = 0;
+        if (reply is not null)
+        {
+            response.Headers.Location = reply.Location;
+        }
+
+        log.Write(
+            id,
+            MessageDirection.Out,
+            name,
+            true,
+            [],
+            reply is null ? "web reply: 404 (not found)" : $"web reply: {reply.Status} to {reply.Location}");
+        await response.CompleteAsync();
+    }
+
+    // The connection's number in the protocol log, the request's bytes and its headers.
+    private static async Task<(long Id, byte[] Body, string Headers)> ReadAsync(HttpContext context)
+    {
+        var id = (long)context.Features.Get<IConnectionItemsFeature>()!.Items[ConnectionKey]!;
+        using var body = new MemoryStream();
+        await context.Request.Body.CopyToAsync(body, context.RequestAborted);
+        var headers = string.Join(
+            "; ", context.Request.Headers.Select(h => $"{h.Key.ToLowerInvariant()}: {h.Value}"));
+        return (id, body.ToArray(), headers);
     }
 }

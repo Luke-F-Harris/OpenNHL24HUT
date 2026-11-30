@@ -17,8 +17,9 @@
     // bind_address, so on this PC only. It reads Blaze packets and answers them (see
     // "blaze" below). Its port is our own choice (R-011).
     // "account" stands in for EA's account server (accounts.grpc.ea.com, port 443, R-018):
-    // a gRPC server (ADR-0010) that needs "tls": true. It records every request, answers
-    // the account request (see "account" below) and any other as not implemented.
+    // a gRPC and web server (ADR-0010) that needs "tls": true. It records every request,
+    // answers those of "account" below, any other gRPC request as not implemented and any
+    // other web request as not found.
     "listeners": [
       { "name": "test", "port": 42100 },
       { "name": "redirector", "port": 42230, "tls": true },
@@ -70,6 +71,11 @@
         "consoleClientId": "HUTLOCAL-client-id",
         "consoleClientSecret": "HUTLOCAL-client-secret",
         "identityRedirectUri": "http://127.0.0.1/hutlocal-redirect",
+        // R-021: the game's own sign-in code sends a web request to /connect/auth at
+        // this address before it logs in. The name is answered on this PC (see
+        // "emulator" below), by the "account" listener, whose port it must name (443
+        // when none is written).
+        "nucleusConnect": "https://accounts.grpc.ea.com",
         // R-017 section 5: another screen's featured tiles, a number each. R-018
         // corrected which screen: not the main menu.
         "MAIN_HUB_FEATURED_TILE_1": "0",
@@ -103,7 +109,15 @@
     // The code in the reply to the game's GetAuthForPs4Client request, the only field
     // sent (R-019). Any text but an empty one. A made-up local placeholder: never put a
     // real PSN or EA credential here.
-    "auth_code": "HUTLOCAL-auth-code"
+    "auth_code": "HUTLOCAL-auth-code",
+    // R-021: the code in the reply to the web request /connect/auth, which the game
+    // goes on to log in with. Letters, digits and - . _ ~ only. A local placeholder.
+    "login_code": "HUTLOCAL-login-code",
+    // R-021: how long the tokens in the reply to GrantTokenByAuthorizationCode say
+    // they last, in seconds; at least 600. The tokens are made here, hold only
+    // placeholders and carry no signature. The game renews one past half its life,
+    // which is not answered yet, so this is long (30 days). Our own choice.
+    "token_lifetime_seconds": 2592000
   },
   "paths": {
     // REQ-112: folder for logs, state and other local data, never committed.
@@ -116,7 +130,8 @@
     // one; "address" is 127.x.x.x, or "" to make the lookup fail. Names not listed fail.
     // The first four are the redirector names of R-002, and accounts.grpc.ea.com is the
     // account server (R-018): these are answered on this PC. The others are further EA
-    // names the game looks up (R-003, R-004, R-014, R-018): deliberately unreachable.
+    // names the game looks up (R-003, R-004, R-014, R-018, R-021): deliberately
+    // unreachable.
     // Listing them tells scripts\net-report.ps1 that their failure is expected.
     "redirects": [
       { "host": "spring18.gosredirector.ea.com", "address": "127.0.0.1" },
@@ -130,7 +145,9 @@
       { "host": "assets.layer.ea.com", "address": "" },
       { "host": "assets.layer2.ea.com", "address": "" },
       { "host": "accounts.grpc.ea.com", "address": "127.0.0.1" },
-      { "host": "gosca18.ea.com", "address": "" }
+      { "host": "gosca18.ea.com", "address": "" },
+      // R-021 "Follow-up": EA's friends and presence service, asked after the sign-in.
+      { "host": "api.k.social.ea.com", "address": "" }
     ]
   }
 }

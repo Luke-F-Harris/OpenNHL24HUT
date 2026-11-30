@@ -189,7 +189,7 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 
 ### TokenService::GrantTokenByAuthorizationCode (gRPC)
 - Status: confirmed (the request, as received and as read in the code; the reply's
-  layout, read in the code). No reply has been sent to the game yet.
+  layout, read in the code; the game accepts our reply, T-069).
 - Direction: game to server, and the reply
 - Transport: the same connection as `GetAuthForPs4Client`, the next stream.
 - Identifiers: path
@@ -226,17 +226,23 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Signature (confirmed, code): not checked on a new token. Checked (`RS256`, keys from
   EA's key service) on a stored or kept token after a failed sign-in, token or renewal
   request.
-- Behavior: sent 65 ms after our account reply. With status 12 the SDK's login job fails
-  while getting the access token (`ID20LoginJob`, state 4), the game shows "NETWORK
-  CONNECTION ISSUE" and sends no Blaze login; OK gives the main menu.
-- Our answer: status 12 (not implemented).
-- Evidence: R-019 "Follow-up"; R-021; binary `0x797fa70`, `0x7988170`, `0x79c6a60`,
-  `0x157bbb0`, `0x79e1bc0`; session `20261130-151126Z-9dd670`, emulator log
-  `20261130-151129-532Z.log`.
-- Last updated: 2026-11-30 (T-068)
+- Behavior: sent about 55 ms after our account reply. With our reply the SDK stores the
+  token (`ID20LoginJob`, state 11), sends no further account request and, about 170 ms
+  later, the game sends its Blaze login (below). With status 12 instead the job fails at
+  state 4, the game shows "NETWORK CONNECTION ISSUE" and sends no login.
+- Our answer: since T-069, status 0 and a `GrantTokenResponse` with fields 1 to 5:
+  tokens made on this PC (header `alg`, `kid`, `typ`; payload `iss`, `iat`, `exp`; a
+  filler in place of a signature), `tokenType` `Bearer`, and as both lifetimes
+  `account.token_lifetime_seconds` (30 days). Local placeholders only.
+- Evidence: R-019 "Follow-up"; R-021 and its "Follow-up"; binary `0x797fa70`,
+  `0x7988170`, `0x79c6a60`, `0x157bbb0`, `0x79e1bc0`; `AccountTokenTests`; sessions
+  `20261130-151126Z-9dd670` (status 12) and `20261130-163026Z-755bd2` (our reply),
+  emulator log `20261130-163029-446Z.log`.
+- Last updated: 2026-11-30 (T-069)
 
 ### Console login: `IdentityParams` and `connect/auth`
-- Status: inferred (read in the code; neither request has been seen)
+- Status: inferred (read in the code; neither request has been seen, also not on a run
+  where the account sign-in succeeded and the game logged in, T-069)
 - Direction: game to server, and the replies
 - Transport: Blaze `fetchClientConfig`, then a web request of the Blaze library's own
   client (likely).
@@ -251,10 +257,16 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 | Reply | status 302 or 300, header `Location`: the parameter `redirect_uri`, then `?code=...` | likely |
 
 - Behavior: with a code the game goes on to its login (likely Authentication `login`).
-  Whether this starts only after the account login succeeds is unknown.
-- Our answer: none; `IdentityParams` gets an empty list and `nucleusConnect` is not sent.
-- Evidence: R-021 section 6; binary `0x77c5ac0`, `0x77c5eb0`.
-- Last updated: 2026-11-30 (T-068)
+  When this path is taken is unknown: after a successful account sign-in the game logged
+  in with the account token and sent neither request.
+- Our answer (since T-069, unused so far): `preAuth` sends `nucleusConnect`
+  `https://accounts.grpc.ea.com`; `IdentityParams` holds `redirect_uri` and `display`;
+  the account listener answers `GET /connect/auth` over HTTP/1.1 or 2 with status 302 to
+  the request's `redirect_uri` (an address on this PC only) and `?code=` with
+  `account.login_code`. Any other web request gets 404 and is logged as UNHANDLED.
+- Evidence: R-021 section 6 and "Follow-up"; binary `0x77c5ac0`, `0x77c5eb0`;
+  `AccountTokenTests`.
+- Last updated: 2026-11-30 (T-069)
 
 ## 3. Redirector
 
@@ -574,6 +586,29 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   the names: R-018).
 - Evidence: R-014; R-017 sections 4 and 5; R-018; `ClientConfigHandlerTests`.
 - Last updated: 2026-11-29 (T-056)
+
+### Authentication: login
+- Status: confirmed (the request, as received); the reply is unknown.
+- Direction: game to server
+- Transport: Blaze (component 1, command 10), on the connection of `preAuth`
+- Layout (as received, our decoder):
+
+| Field | Content seen |
+|---|---|
+| `ACHT` | message: `SHID`, `SKID`, both empty blobs |
+| `AIDS` | message: `EAID` (`NAME` empty, `NID` 0, `PCID` 0), `EXID` (`PSID` 1000000001, `STID` 0, `SWID` empty, `XBID` 0), `PLAT` 20 |
+| `AUTH` | empty text |
+| `COPT` | 0 |
+| `CTYP` | 5 |
+| `EXTI` | 0 |
+| `PRDT` | empty text |
+| `TOKN` | the `accessToken` of our token reply, unchanged |
+
+- Behavior: sent once the account sign-in succeeds. With the default error reply the game
+  shows "NETWORK CONNECTION ISSUE"; OK gives the main menu, without a crash.
+- Our answer: none (the default error reply, code 1). T-058.
+- Evidence: protocol log session `20261130-163026Z-755bd2`; R-021 "Follow-up".
+- Last updated: 2026-11-30 (T-069)
 
 ### Keep-alive
 - Status: confirmed (seen on a connection).

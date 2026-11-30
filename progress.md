@@ -396,3 +396,29 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Dead ends: none.
 - Notes: the order of the account login and the console login code was not established.
 - Next: T-069, once the owner agrees.
+
+## 2026-11-30  T-069  Answer the account calls the login needs (manual step pending)
+- Changed: `src\Hut.Server\AccountHandlers.cs` (token reply; web sign-in reply);
+  `GrpcListener.cs` (HTTP/1.1 beside HTTP/2, web requests); `Program.cs`; `HutConfig.cs`;
+  `config\hut.jsonc` (`account.login_code`, `account.token_lifetime_seconds`, `preAuth`
+  `nucleusConnect`, `api.k.social.ea.com` listed as unreachable);
+  `config\client-config.jsonc` (`IdentityParams`); new `AccountTokenTests.cs` and
+  `AccountTokenConfigTests.cs`; two existing tests that list the default settings;
+  `docs\protocol.md`; `docs\design.md` 3.3; R-021 "Follow-up". The owner approved the
+  unsigned token, the web sign-in, HTTP/1.1 on the account listener and the design edit.
+- Verified: (1) the tests did not compile before the code existed; then
+  `dotnet test Hut.sln --filter AccountToken`: 7 and 12 passed. (2) MANUAL: pending.
+  Two agent runs: both account calls answered, then the game sends Authentication `login`
+  on the Blaze connection; error message, OK, main menu. The second run's strict network
+  report and the game folder check passed. (3) `docs\protocol.md` updated; placeholder
+  values only; `scripts\init.ps1` was run before the commit.
+- Result: not finished; passes=false until the owner's run.
+- Blockers: the owner's run. It also serves T-066.
+- Dead ends: the web sign-in (`IdentityParams`, `/connect/auth`) that R-021 expected
+  before the login is not used: the login carries the account token. The design edit was
+  worded to what the runs showed, not to the approved proposal. Whether to remove the
+  unused replies is the owner's decision.
+- Notes: longer than the usual task size. Server stopped, firewall rules kept. Committed
+  as "WIP T-069", not pushed. T-058 gets the login's fields from `docs\protocol.md`; they
+  hold a token, not the authorization code its description expects.
+- Next: the owner's run.
