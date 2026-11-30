@@ -111,7 +111,7 @@ Before this change the game showed an error here and returned to the main menu. 
 does not leave the "CONNECTING" screen, so with the server running the menus cannot be
 reached after the title screen.
 
-### Proposed follow-up (not added)
+### Proposed follow-up (approved 2026-11-30: added as T-071)
 A spike: by the method of this finding, what the game waits for on that screen, and the
 request and reply layouts of the requests listed in `docs/protocol.md`, "Requests after
 the login". Then build tasks for the replies it shows are needed.

@@ -746,6 +746,18 @@
     "passes": true
   },
   {
+    "id": "T-071",
+    "milestone": "M3",
+    "description": "Spike: determine what the game waits for on its CONNECTING screen after the login, and the request and reply layouts of the requests it sends after postAuth. Finding in docs/research/R-023-after-login.md.",
+    "req_ids": ["REQ-003", "REQ-150"],
+    "verification_steps": [
+      "docs/research/R-023-after-login.md exists with question, method, evidence, conclusion.",
+      "The finding lists, with binary addresses and a confidence for each: for every request docs/protocol.md lists under 'Requests after the login', its request and reply fields and what the game does with a reply and with the error reply sent today; which replies or notifications the CONNECTING screen waits for; and a proposal for the build tasks. What was not established is listed as unknown.",
+      "docs/protocol.md is updated; check-repo.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
     "id": "T-060",
     "milestone": "M3",
     "description": "Gate: with the login requests answered, the game reports an online state, reaches its online main menu and lets Hockey Ultimate Team be selected. Recorded in docs/research/R-015-m3-gate.md.",

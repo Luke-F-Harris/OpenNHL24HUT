@@ -511,3 +511,15 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
   The web sign-in replies of T-069 are still unused and still there.
 - Next: by the priority rule T-067 (T-060 waits for the answer tasks, T-040 for T-060).
   The owner decides whether to add follow-up tasks first.
+
+## 2026-11-30  Plan: T-071 added (owner approved; no task closed)
+- Changed: `feature_list.json` (one new entry, passes=false); `docs\tasks.md` section 5
+  and traceability (T-060 now also depends on T-071); R-022 (note of approval).
+- Verified: `feature_list.json` parses and the only change is the new entry;
+  `check-repo.ps1` exit 0. Documents only.
+- Result: no passes change.
+- Blockers: none.
+- Dead ends: none.
+- Notes: build tasks for the answers are written after T-071, with owner approval.
+- Next: by the priority rule T-067, the lowest unblocked number; T-071 is on the path to
+  the gate, if the owner names it.
