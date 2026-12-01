@@ -24,7 +24,7 @@ BeforeAll {
 
     # Stands in for the emulator: notes whether the server and the rules are there, then
     # ends with the exit code asked for.
-    Add-Type -OutputAssembly $exe -OutputType ConsoleApplication -TypeDefinition @'
+    Add-Type -OutputAssembly $exe -OutputType WindowsApplication -TypeDefinition @'
 using System;
 using System.IO;
 public static class FakeEmulator {

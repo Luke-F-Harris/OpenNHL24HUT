@@ -26,7 +26,7 @@ BeforeAll {
 
     # Stands in for the emulator: keeps a copy of the settings it was started with, writes
     # the prepared log and ends with the exit code asked for.
-    Add-Type -OutputAssembly $exe -OutputType ConsoleApplication -TypeDefinition @'
+    Add-Type -OutputAssembly $exe -OutputType WindowsApplication -TypeDefinition @'
 using System;
 using System.IO;
 public static class FakeEmulator {
