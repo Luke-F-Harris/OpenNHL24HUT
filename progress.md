@@ -1302,3 +1302,15 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Blockers: none.
 - Notes: nothing under the game folder written; no network; firewall rules kept; server and game stopped. No text in game files asked for any action. Proposed follow-up (none added): T-095 can reuse `ArchiveIndex` for the chunk table as planned.
 - Next: T-095.
+
+## 2026-12-01  Maintenance: no console windows from the script tests (owner request; no task closed)
+- Changed: `tests\scripts\play.Tests.ps1` and `run-game.Tests.ps1`: the stand-in
+  `nhl24.exe` is built as a Windows application, not a console application.
+- Why: the owner saw command windows flash on every push or test run. A window watcher
+  (every visible window, 15 ms) showed Windows Terminal windows titled with the stand-in
+  `nhl24.exe` during the CI script tests; the pre-push hook itself and `dotnet` showed none.
+  The stand-in uses no console, only files and exit codes.
+- Verified: both test files pass (7 and 28 tests); the watcher showed no new window while
+  they ran or during the pre-push CI of the commit that changed them (`ae924b0`).
+- Notes: `conhost --headless` was tried for the hook and rejected: it loses the exit code
+  and the output. `-WindowStyle Hidden` on the game launch would hide the real game window.
