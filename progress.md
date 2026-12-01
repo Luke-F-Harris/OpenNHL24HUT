@@ -1132,3 +1132,35 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
   is why they were asked again (not proven). Firewall rules kept; server and game
   stopped.
 - Next: T-091 (squad and team replies).
+
+## 2026-12-01  T-091  The squad and team replies; the starter pack screens show (agent run)
+- Changed: `src\Hut.Server\SquadReplies.cs` (new: 707, 301, 104 replies and the lines),
+  `CardHouseHandlers.cs` (the team of the creation login kept in memory only; the three
+  requests answered once a team exists and a player list is loaded, otherwise refused as
+  before), `Dispatcher.cs` (a handler may decline a request: treated as unhandled),
+  `PlayerCards.cs` (all players as cards), `HutConfig.cs` and `config\hut.jsonc`
+  (`blaze.card_house.starting_coins`, placeholder 10000, owner's decision 2026-12-01,
+  design 3.5), tests `SquadAndTeamTests` (made-up players only), `docs\protocol.md`,
+  `feature_list.json` (passes). No existing test or spec changed.
+- Verified: (1) tests written first (they did not build before the code); `dotnet test
+  Hut.sln` passes (Blaze 109, Admin 24, Core 124, Server 207) and the format check
+  passes. (2) one agent run with the game test (name "ggggg", abbreviation "GGG"):
+  protocol log session `20261201-191640Z-dc47c9`, emulator log `20261201-191642-770Z.log`,
+  pictures `.localgent-test61201-191640Z\`. After "Open starter pack" 401, 707, 301
+  and 104 were answered with success; the starter pack screen, the card reveal (ten cards
+  with name, portrait, team logo, ratings), "build team" (starting lineup, ten tabs) and
+  the tutorial popup all showed; skipping the tutorial asked 817 (not answered) and gave
+  "Failed to retrieve data"; OK led to the main menu. No crash, no `Critical` line, no
+  crash dump. (3) `net-report.ps1` (strict) and `snapshot-game.ps1 -Compare` exit 0 (in
+  the run's close and again afterwards). (4) protocol record updated;
+  `scripts\init.ps1` exit 0 before the work and again before the commit; the pre-push
+  hook runs `ci.ps1`.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: the picture script for the on-screen keyboard was reused from the session's
+  scratch folder, not committed. The diff was checked for real player names: none. Objectives and the hub were not reached: the first request
+  after the tutorial popup, 817 `getDailyRewardsInfo`, is not answered. Firewall rules
+  kept; server and game stopped.
+- Next: answer 817 and the hub requests (106, 918, 1021, 705, 702, R-027) in a spike,
+  then saving the club; `login` `CP` 0 answered with success only after that.

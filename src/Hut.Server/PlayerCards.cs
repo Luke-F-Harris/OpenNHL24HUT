@@ -23,6 +23,11 @@ public static class PlayerCards
             .Select(p => (TdfValue)Card(p.player, p.id, grade))
             .ToList());
 
+    /// <summary>All the players' cards, in the list's order: the squad (the pack's cards among them).</summary>
+    public static TdfList All(PlayerList list, int grade) => new(
+        TdfType.Message,
+        list.Players.Select((player, at) => (TdfValue)Card(player, at + 1, grade)).ToList());
+
     private static TdfStruct Card(PlayerEntry player, int id, int grade) => new(
     [
         Field("CID", id),

@@ -71,6 +71,7 @@ public sealed record SportsSignInConfig(
 /// <param name="ComponentReplyErrorCodes">The same, for single components.</param>
 /// <param name="CardHouseLoginErrorCode">The error the card login is answered with; never 0.</param>
 /// <param name="CardHouseCardGrade">The grade every player card is sent with, 0 to 255.</param>
+/// <param name="CardHouseStartingCoins">The coins a new team starts with, 0 or more (a placeholder).</param>
 public sealed record BlazeConfig(
     int MaxPacketBytes,
     int HandlerErrorCode,
@@ -79,7 +80,8 @@ public sealed record BlazeConfig(
     PreAuthConfig PreAuth,
     LoginConfig Login,
     int CardHouseLoginErrorCode,
-    int CardHouseCardGrade)
+    int CardHouseCardGrade,
+    int CardHouseStartingCoins)
 {
     public int DefaultReplyError(ushort component) =>
         ComponentReplyErrorCodes.TryGetValue(component, out var code) ? code : DefaultReplyErrorCode;
@@ -286,7 +288,7 @@ public sealed record HutConfig(
         var defaultError = Number(blaze, "default_reply_error_code", 1, "blaze.default_reply_error_code");
         return new BlazeConfig(
             max, handlerError, defaultError, codes, ParsePreAuth(blaze), ParseLogin(blaze),
-            ParseCardHouseLogin(blaze), ParseCardGrade(blaze));
+            ParseCardHouseLogin(blaze), ParseCardGrade(blaze), ParseStartingCoins(blaze));
     }
 
     // R-027: CARDHOUSE_ERR_NO_PLAYER_INFO. A success (0) with no club data crashes the game.
@@ -305,6 +307,15 @@ public sealed record HutConfig(
         var section = blaze is { } b ? Section(b, "card_house", "blaze.card_house") : null;
         var grade = Number(section, "card_grade", 1, Label);
         return grade is >= 0 and <= 255 ? grade : throw new ConfigException($"{Label} must be from 0 to 255.");
+    }
+
+    // The coins are sent as a signed 32 bit number (R-029 section 5).
+    private static int ParseStartingCoins(JsonElement? blaze)
+    {
+        const string Label = "blaze.card_house.starting_coins";
+        var section = blaze is { } b ? Section(b, "card_house", "blaze.card_house") : null;
+        var coins = Number(section, "starting_coins", 10000, Label);
+        return coins >= 0 ? coins : throw new ConfigException($"{Label} must not be negative.");
     }
 
     private static PreAuthConfig ParsePreAuth(JsonElement? blaze)

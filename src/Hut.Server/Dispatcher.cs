@@ -9,11 +9,16 @@ public sealed record BlazeRequest(Frame Frame, TdfStruct Body);
 /// <summary>A handler's answer: a body, or an error when the code is not 0.</summary>
 /// <param name="Note">Added to the protocol log's text for the reply.</param>
 /// <param name="Notifications">Sent after the reply, in this order, unless it is an error.</param>
+/// <param name="Declined">
+/// The handler does not answer this request now: it is treated as if there were no handler
+/// (the configured default reply, logged UNHANDLED).
+/// </param>
 public sealed record BlazeReply(
     TdfStruct? Body = null,
     int ErrorCode = 0,
     string? Note = null,
-    IReadOnlyList<BlazeNotification>? Notifications = null);
+    IReadOnlyList<BlazeNotification>? Notifications = null,
+    bool Declined = false);
 
 /// <summary>A message the server sends without being asked for it.</summary>
 /// <param name="Name">The binary's name for it, for the protocol log.</param>
@@ -88,6 +93,12 @@ public sealed class Dispatcher(
         try
         {
             var answer = handler(new BlazeRequest(frame, body));
+            if (answer.Declined)
+            {
+                var (declined, why) = Reply(frame, null, config.DefaultReplyError(frame.Component));
+                return new Dispatched(false, $"UNHANDLED {note}", declined, $"default reply: {why}");
+            }
+
             var (reply, said) = Reply(frame, answer.Body, answer.ErrorCode);
             // Built before anything is sent: one without a byte form fails the whole answer.
             IReadOnlyList<SentNotification>? after = answer.ErrorCode == 0

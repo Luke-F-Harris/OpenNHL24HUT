@@ -1011,8 +1011,7 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 
 ### CardHouse: starter pack and team preview replies
 - Status: the 819 reply with entry 0 and the 401 reply with ten cards were accepted by
-  the game in a run (T-090); 707 and the rest are from the code (R-029) and still
-  refused. Meaning of the card numbers: inferred from sample data.
+  the game in a run (T-090); 707, 301 and 104 are answered from T-091 on (next entry). Meaning of the card numbers: inferred from sample data.
 - Direction: server to game
 - Transport: Blaze (component 2148): 819 `getStockInfo`, 401 `createPack`, 707
   `SquadLoad`, 301 `deckInfo`, 104 `gamerGetInfo`.
@@ -1071,6 +1070,68 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Evidence: R-029; R-027; session `20261201-185828Z-2ba11a` (connection 6, messages 36,
   53 and 54); `StarterPackTests`, `PlayerListTests`.
 - Last updated: 2026-12-01 (T-090)
+
+### CardHouse: squad and team replies, the starter pack screens (T-091)
+- Status: confirmed (run). The game accepted the replies; every screen after "Open
+  starter pack" up to the tutorial popup showed and nothing crashed.
+- Direction: server to game
+- Transport: Blaze (component 2148): 707 `SquadLoad`, 301 `deckInfo`, 104 `gamerGetInfo`.
+- Our answer, since T-091: after the creation `login` (`CP` 1) the team's `NAME` and
+  `TMAB` are kept in the server's memory only (nothing is saved; a restart forgets it).
+  From then on, with a player list: 707 gets `ACTV` 1, `LN`, `LOGO` (the team number of the
+  list's first player), `NAME`, `PLRS` (all players of the list as cards, the same card
+  as in the pack, ids by place from 1), `SQID` 1, `TMAB`, `UID` (the request's). 301 gets
+  `GEN` with `CRED` (coins), `HABR`, `HNME`, `UID`. 104 gets `CRED`, `INFO` with `NAME`
+  and `TMAB`, `UID`. Coins: `blaze.card_house.starting_coins` (placeholder 10000, owner's
+  decision 2026-12-01, design 3.5). Before a team was created, or without a player list,
+  the three stay refused (UNHANDLED, default error reply) as before; the entry `login`
+  (`CP` 0) keeps its configured error, also after a creation. `GEN.CRED` is the one field
+  not named by R-029: `GeneralInfo` holds `CRED` in the binary, and coins are read from the
+  301 reply (inferred; no screen with coins was reached, so it is not shown that the game
+  uses it).
+- Lines (`LN`, `LT` 0 to 9 with the counts of R-029 section 5, `LI` from 1): built from the
+  list's positions: forward line i = left wing i, centre i, right wing i (the preview shows
+  them in the order LW, C, RW); defense = left defense i, right defense i; power play,
+  penalty kill and overtime lines mix the same players; goalies = the first two goalies
+  (the preview labels them "S" and "BU"); extra attackers = a centre and a left wing. A
+  position with too few players repeats its players from the start; one with none leaves
+  out the lines that need it; a line never holds a player twice.
+- Behavior (seen, one run, protocol log session `20261201-191640Z-dc47c9`, connection 6,
+  emulator log `20261201-191642-770Z.log`, pictures `.local\agent-test\20261201-191640Z\`):
+  "Open starter pack" sent the creation `login` (message 48), 819 for types 4, 5, 7,
+  401 (52, ten cards), 707 (53), 301 (54), 104 (55), all answered within 0.1 s.
+  1. Starter pack screen: a pack and "OPEN PACK" (about 10 s after the press).
+  2. `cross`: card reveal, ten dots at the top, the first card shown face up with
+     portrait, first and last name (last name in large type), team logo and name, the
+     five ratings (all 82, our placeholders), the position (such as C/C/LH) and "BRONZE"
+     (grade 1). `cross` again did nothing; `pad_right` showed the next card; `square`
+     ("REVEAL ALL") showed all ten cards in a row, with "BUILD TEAM". Names, portraits
+     and logos matched the list's players: `ARTI` and `TMID` do pick the portrait and
+     logo (confirmed on screen). Goalie rating labels show too.
+  3. `cross` ("BUILD TEAM"): "STARTING LINEUP" (team preview) with ten tabs (`L1`, `R1`):
+     offense (LW1, C1, RW1 with four lines), defense (LD1, RD1, three lines), further
+     tabs including "EXTRA ATTACKER" (EA1, EA2) and goalies; "Power-Up Players: 0";
+     "GET STARTED". No rendering fault seen.
+  4. `cross` ("GET STARTED"): "WELCOME TO HOCKEY ULTIMATE TEAM!" popup with "START
+     TUTORIAL" and "SKIP TUTORIAL". Nothing was asked of the server on the way (no 301,
+     104 or 707 again).
+  5. `pad_right`, `cross` (skip tutorial): the game asked 817 `getDailyRewardsInfo`
+     (`UID` 0, unhandled, default error reply 1) and showed "ERROR / Failed to retrieve
+     data; please try again later" (error code
+     `4126399FC2545E8F-0000000000001150-16DACA6A084CB423`). Stopped there: no further
+     request of the hub chain (106, 918, 1021, 705, 702, listed in R-027) was asked.
+  6. `cross` (OK): the main menu, signed in. It asked 9/1 `fetchClientConfig`
+     `NHL_ROSTER` (answered as before). No crash, no `Critical` line, no new crash dump.
+  Seen also, unchanged: UserSessions 30722/20 refused once at 19:22:16.
+- Not answered, so the next step: 817 `getDailyRewardsInfo` (the first request after the
+  tutorial popup); after it the hub requests of R-027 are expected. Nothing is saved, so
+  a new run starts the creation again.
+- Unknown: where the coins show; the objectives screen and the hub (not reached); the
+  card profile ("PLAYER INFO"); the slot labels of power-play, penalty-kill and overtime
+  lines; counts other than ten cards.
+- Evidence: R-029; session `20261201-191640Z-dc47c9` (messages 48 to 55, 63, 67, 69);
+  `SquadAndTeamTests`.
+- Last updated: 2026-12-01 (T-091)
 
 ### CardHouse: userGenTransfer (109)
 - Status: confirmed for the request and what follows a refusal (run); the success reply
