@@ -1178,3 +1178,38 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
   hub from a saved club wait for T-092's finding. T-085 (already on the list) runs
   second.
 - Next: T-092, T-085, T-093, T-094 to T-098, T-099, T-100.
+
+## 2026-12-01  T-092  The hub chain after the tutorial popup (agent run)
+- Changed: `docs\research\R-034-hub-chain.md` (new finding), `docs\protocol.md` (new entry),
+  `feature_list.json` (passes). No code, no ADR, no design change, no task added. Working
+  files and the drive script under `.local\research\t092\` (not committed).
+- Verified: (1) the finding has question, method, evidence, conclusion, consequences with
+  the proposed build tasks in order, and what is not done. (2) Three agent runs with the
+  game test, only `blaze.component_reply_error_codes` changed and restored with `git checkout`
+  after each (git status clean): run 1 `{ "2148": 0 }` with "Skip tutorial", protocol log
+  session `20261201-193935Z-7d5400`, emulator log `20261201-193937-801Z.log`; run 2
+  `{ "2148": 0, "2168": 0 }` with "Start tutorial" and back, session
+  `20261201-194935Z-e11aa4`, emulator log `20261201-194938-654Z.log`; run 3 `{ "2148": 0 }`
+  with "Start tutorial", session `20261201-195517Z-9e4c18`. Pictures under
+  `.local\agent-test\20261201-193935Z\`, `...194936Z\`, `...195517Z\`. (3) After each run
+  `net-report.ps1` (strict) and `snapshot-game.ps1 -Compare` exit 0 (again at the end);
+  runs 1 and 2 ended in a crash I caused by the probing, so their `run-game.ps1` check says
+  FAILED for the emulator's exit code only (dumps `crash_1796154233.dmp` and
+  `crash_1796154851.dmp` under `.local\emu\user\log\`). (4) `check-repo.ps1` exit 0;
+  `scripts\init.ps1` exit 0 before the work.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: settings alone cannot go past the second 817: one setting covers a whole
+  component, and an empty 106 success leaves the config table empty.
+- Notes: after "Skip tutorial" the game asks 817, 1021, 819 (4, 5, 7), 106, 918, 705, 702 and
+  817 again, and crashes at binary address `0x40807e5` (read of address 7), not the
+  `LogoTeamId` crash of R-027. Cause (code): the reply to 106 must carry a `CFGL` list of at
+  least 145 numbers; the daily rewards callback reads number 144 unchecked. "Start
+  tutorial" shows the objectives screen after one request (2168 `GetObjectivesInfo`): empty
+  success gives empty tabs, an error gives "Failed to retrieve data" and the main menu.
+  Entry login for a saved club: success with `ERMC` absent, plus `UID`, `COND`, `TNOW`, and
+  a loaded squad (707 with `ACTV` 1 and `LOGO`). The hub's first screen was never shown.
+  No text in game files, logs or screens asked for any action. Firewall rules kept; server
+  and game stopped.
+- Next: owner decides the proposed build tasks of R-034 section "Consequences" (first:
+  hub replies in memory, then T-085 and T-093 as planned).

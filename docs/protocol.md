@@ -1133,6 +1133,53 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `SquadAndTeamTests`.
 - Last updated: 2026-12-01 (T-091)
 
+### CardHouse: after the tutorial popup, the hub chain (T-092)
+- Status: the requests and the crash are confirmed (three runs); the replies the hub needs
+  are from the code only. The hub's first screen was never shown.
+- Direction: game to server, and the replies
+- Transport: Blaze (component 2148, and 2168 `Objectives`)
+- Behavior (seen, empty successes to every unhandled request, `blaze.component_reply_error_codes`
+  `{ "2148": 0 }`, protocol log session `20261201-193935Z-7d5400`, connection 6, messages 57
+  to 66): "Skip tutorial" sent no request for the choice; then 817 `getDailyRewardsInfo`
+  (`UID` 0), 1021 `getCompSeasonQualifierStatus`, 819 (`INTY` 4, 5, 7), 106 `getConfig`
+  (`CLNT` 0, `FAVT` 0, `RUSH` 0, `RVAL` 0, `SQBT` 0), 918 `trnmntReqList`, 705
+  `isGetOffers` (`NUMR` 12), 702 `isSearch`, and 817 again. No 707, 301 or 104 (held). The
+  game then crashed (access violation, read of address 7, binary address `0x40807e5`,
+  dump `crash_1796154233.dmp`); the hub's script files had begun to load.
+- Behavior (seen, session `20261201-194935Z-e11aa4`, `{ "2148": 0, "2168": 0 }`): "Start
+  tutorial" shows the objectives screen after one request, 2168 `GetObjectivesInfo` (`PAGE`
+  0, `USER` 0); with an empty success it shows empty OBJECTIVES and MILESTONES tabs; back
+  from it starts the hub chain above (without 705 and 702 before the same crash, dump
+  `crash_1796154851.dmp`). With 2168 refused (session `20261201-195517Z-9e4c18`) the screen
+  shows "Failed to retrieve data" and OK leads to the main menu.
+- Cause of the crash (code `0x4080590`, `0x4112fd0`): the reply to 106 fills a table of
+  config numbers, one entry per element of its `CFGL` list, the key being the position in
+  the list; the daily rewards callback reads number 144 (seconds between daily rewards) with
+  no check that it exists. An empty 106 success leaves the table empty and the second 817
+  crashes the game. A reply to 106 needs a `CFGL` of at least 145 numbers. Other numbers
+  read the same way: 52 to 59, 63, 67, 70, 133, 134, 136, 143. The loaded config expires
+  after one hour (106 is asked again).
+- Layout (replies, from the binary): `GetDailyRewardsInfoResponse` `DRAN`, `DRAS`, `DREI`,
+  `DRPI`, `DRTR`, `HADR`, `PCHC`, `RWDS` (list of 16-bit numbers); `GetConfigResponse`
+  `CFGL` (list of 64-bit numbers), `FAVT`, `RUSH`, `RVAL`, `SQBT`;
+  `CompSeasonQualifierStatusResponse` `CSQS` (`SID`, `QV`); `TrnmntReqListResponse` `TPRS`;
+  `ISGetOffersResponse` `CRED`, `LIST`, `NOAC`, `OTRD`, `TOAC`, `TOTC`; `ISSearchResponse`
+  `AHST`, `EDES`, `SDES`, `SRES`, `TOAC`, `TOEC`, `TOSC`, `TOTC`;
+  `GetObjectivesInfoResponse` `ACHV`, `MIL1`, `MIL2`, `MILE`, `OBJ`, `PGLV`, `PROG`, `TOBJ`.
+- Entry login for a saved club (code): success with `ERMC` absent gives the hub; the
+  callback passes on `TNOW` and the `WLST` numbers; the reply is kept, its `COND` becomes
+  `CurrentDay` of the daily rewards, and 817 is only sent after a login success; `UID` is
+  likely what the 817 request carries (0 with an empty reply). The squad must be loaded
+  (707 with `ACTV` 1 and `LOGO`) or the team bar crashes (`0x4c35a1e`, R-027).
+- Our answer: unchanged (default replies; 106, 817, 1021, 918, 705, 702 and 2168 are not
+  handled).
+- Unknown: how the hub reacts to empty 1021, 918, 705, 702 replies; the values of the
+  config numbers; the daily reward popup (a 0 or less time remaining probably opens it); the
+  objectives content; where the tutorial choice is kept.
+- Evidence: R-034; R-027; R-029; sessions above (connection 6, messages 55 to 66); binary
+  `0x4080590`, `0x4112fd0`, `0x411b2e0`, `0x407eb50`, `0x4120390`, `0x41196b0`, `0x4c35730`.
+- Last updated: 2026-12-01 (T-092)
+
 ### CardHouse: userGenTransfer (109)
 - Status: confirmed for the request and what follows a refusal (run); the success reply
   is unknown.
