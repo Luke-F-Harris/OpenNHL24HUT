@@ -1005,3 +1005,29 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
   print none, so the command table says to take the line out for that run. Hockey
   Ultimate Team was not selected. Firewall rules kept; server and game stopped.
 - Next: T-082 (owner's order).
+
+## 2026-11-30  T-082  The team creation login is answered with success
+- Changed: `src\Hut.Server\CardHouseHandlers.cs` and its tests (`CardHouse` `login`
+  with `CP` 1 gets an empty success; any other value the configured error);
+  `config\hut.jsonc` (comment only); `docs\protocol.md`; `feature_list.json` (passes).
+- Verified: (1) `dotnet test Hut.sln --filter CardHouse` passes (15); the new success
+  test failed before the change. (2) one agent run with the game test: protocol log
+  session `20261201-032205Z-0658f7`, emulator log `20261201-032208-280Z.log`, pictures
+  `.local\agent-test\20261201-032206Z\`. Name "ggggg", abbreviation "GGG", "Open
+  starter pack": on connection 6, message 46 is `login` with `CP` 1, answered with an
+  empty success, followed by 819 (`INTY` 3, 4, 5, 7) and, as message 51, 401
+  `createPack` (a request the game's code makes only after success; R-028), which was
+  refused. Screen: "Failed to retrieve data" (...9999...); OK led to the main menu;
+  entering again showed the welcome screen (`login` `CP` 0, 67684). No crash, no
+  `Critical` line. (3) `net-report.ps1` (strict) and `snapshot-game.ps1 -Compare`
+  exit 0 (in the run and again after it). (4) `docs\protocol.md` records the replies;
+  `scripts\init.ps1` exit 0.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: no setting was changed for the run. Differs from R-028's reading of the code:
+  `INTY` 0 and 5002 were not sent again after the creation. One extra `l1` press was
+  sent just after the error popup appeared; nothing changed. The keyboard pictures used
+  an earlier session's script, not committed. Firewall rules kept; server and game
+  stopped.
+- Next: T-083 (owner's order).

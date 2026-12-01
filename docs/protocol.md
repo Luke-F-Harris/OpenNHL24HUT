@@ -936,19 +936,22 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `gamerGetInfo`, and crashes while building the hub's team bar (`0x4c35a1e`:
   `LogoTeamId` missing).
 - Our answer: since T-080, `login` gets an error reply with
-  `blaze.card_house.login_error_code` of `config\hut.jsonc` (67684); 819 and 5002 get
-  empty success replies; every other `CardHouse` request the default error reply.
+  `blaze.card_house.login_error_code` of `config\hut.jsonc` (67684); since T-082 only
+  the login with `CP` 1 (team creation, below) gets an empty success instead. 819 and
+  5002 get empty success replies; every other `CardHouse` request the default error
+  reply.
 - Evidence: R-027; R-026; sessions `20261130-224331Z-4b5ae2`,
   `20261130-230151Z-ceaee4` and `20261130-232233Z-391ce1` (connection 6, messages 31
   to 53) and `20261130-234546Z-c27a5f` (connection 6, messages 31 to 38 and 42);
   `CardHouseHandlerTests`; binary `0x4ba18b0`, `0x4ba84e0`, `0x407eb50`, `0x411b800`
   to `0x411f6d0`, `0x41a1bc0`; R-016 with sessions `20261201-012233Z-97c978` and
   `20261201-012712Z-4eaf14`.
-- Last updated: 2026-11-30 (T-040)
+- Last updated: 2026-11-30 (T-082)
 
 ### CardHouse: team creation
-- Status: confirmed for the creation request and one error reply (run); the other
-  replies and every later request are from the code only.
+- Status: confirmed for the creation request, one error reply, the empty success and
+  the requests up to 401 (run); the other replies and the requests after 401 are from
+  the code only.
 - Direction: game to server, and the replies
 - Transport: Blaze (component 2148). The name screen asks nothing but 301 `deckInfo`;
   typing sends nothing.
@@ -959,24 +962,37 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   2033764 (31, profane), 3737700 and 3803236 (57, 58: profane name or abbreviation),
   2295908 (35, name exists), 30214244 and 30279780 (banned), 30345316 (463, device
   limit). Any other error: "Failed to retrieve data" (9999), and OK leaves HUT (seen
-  with 67684, our answer today).
-- Behavior (code, not run): after success the game asks 819 and 5002 for the stock
-  lists (likely again), 401 `createPack` (`CLNT`, `DCID`, `ENT`, `FVTM`, `PTYP`, `UID`),
-  301 `deckInfo` and perhaps 104 `gamerGetInfo`, and 707 `SquadLoad`. A success to 301
-  and 104 with no squad loaded crashes the team bar (R-027).
+  with 67684, our answer before T-082).
+- Behavior (seen, empty success to the creation `login`, T-082): the game asks 819
+  `getStockInfo` again with `INTY` 3, 4, 5, 7, each after the reply to the one before
+  (`INTY` 0 and 5002 were not sent again), then 401 `createPack` with `CLNT` 0, `DCID`
+  0, `ENT` 0, `FVTM` 29, `PTYP` 1001, `UID` our user number. All within 0.2 s of the
+  creation `login`. With 819 answered empty and 401 refused with error 1 the screen
+  shows "Failed to retrieve data; please try again later" (error code
+  `749E54D64BFF1B54-0000000000009999-61E955112677DFD2`) instead of the name screen; no
+  starter pack screen showed in the pictures (the first was about 2 s after the press).
+  `cross` (OK) returns to the main menu. No 301, 104, 707 or 102 followed. No crash
+  and no `Critical` line in the emulator log. The next entry sends `login` with `CP` 0
+  again and, answered 67684, shows the welcome screen.
+- Behavior (code, not run): after a success to 401 the game asks 301 `deckInfo` and
+  perhaps 104 `gamerGetInfo`, and 707 `SquadLoad`. A success to 301 and 104 with no
+  squad loaded crashes the team bar (R-027).
 - Layout (replies, from the binary): `CreatePackResponse` (19 fields, with `CDAT`,
   `NUM`, `NRND`, `CRRD`, `NSEL`, `RUND`, `ENT`), `DeckInfoResponse` (18 fields, with
   `HNME`, `HABR`, `RATE`, `NUPK`, `UCDL`); `StockInfo` (`ARTD`, `ID`, `META`, `NAM1`,
   `NAM2`) in the map `STIF`, by `StockInfoRequestType` (0 league, 3 player types, 4
   collectibles, 5 synergy, 7 player types for the auction house).
+- Our answer: since T-082, `login` with `CP` 1 gets an empty success reply and nothing
+  is saved; 401, 301 and 104 get the default error reply.
 - Also seen: 102 `logout` when HUT is left with "back" from the name screen (not after
   the error popup).
 - Unknown: which reply fields the starter pack and team preview need; whether empty
   stock lists are enough there.
 - Evidence: R-028; session `20261201-002721Z-4f2510` (connection 6, messages 38, 41,
-  50 and 72); binary `0x4119cd0`, `0x407f290`, `0x40e14f0`, `0x4065e10`, `0x406b6c0`,
-  `0x406b940`.
-- Last updated: 2026-11-30 (T-081)
+  50 and 72); session `20261201-032205Z-0658f7` (connection 6, messages 46 to 51 and
+  62); `CardHouseHandlerTests`; binary `0x4119cd0`, `0x407f290`, `0x40e14f0`,
+  `0x4065e10`, `0x406b6c0`, `0x406b940`.
+- Last updated: 2026-11-30 (T-082)
 
 ### CardHouse: userGenTransfer (109)
 - Status: confirmed for the request and what follows a refusal (run); the success reply
