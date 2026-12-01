@@ -1213,3 +1213,35 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
   and game stopped.
 - Next: owner decides the proposed build tasks of R-034 section "Consequences" (first:
   hub replies in memory, then T-085 and T-093 as planned).
+
+## 2026-12-01  T-085  Do the starter pack, preview and hub run stably? (agent run)
+- Changed: `docs\research\R-030-hut-data-screens.md` (new finding), `docs\protocol.md` (one
+  entry), `feature_list.json` (passes). No code, no ADR, no design change, no task added.
+  Working files (sampler, cut scripts, contact sheets) under `.local\research\t085\`, not
+  committed.
+- Verified: (1) the finding has question, method, evidence, conclusion, consequences and
+  what is not done. (2) Two agent runs with the game test: run A normal settings, two full
+  passes through starter pack, card by card and reveal all, all eleven lineup tabs (and
+  back, with wrap-around), tutorial popup, both choices, 14.5 minutes; protocol log
+  session `20261201-200808Z-38e740`, emulator log `20261201-200811-162Z.log`, pictures
+  `.local\agent-test\20261201-200808Z\` (75). Run B only `blaze.component_reply_error_codes`
+  set to `{ "2148": 0, "2168": 0 }` (restored with `git checkout`, git status clean):
+  starter pack, lineup, popup, objectives screen about 2 min 20 s, then back on purpose:
+  session `20261201-202600Z-a5696b`, emulator log `20261201-202603-181Z.log`, pictures
+  `20261201-202600Z\` (13). (3) After each run `net-report.ps1` (strict) and
+  `snapshot-game.ps1 -Compare` exit 0 (in the skill's Close; again after run A); run B's
+  `run-game.ps1` check says FAILED for the emulator's exit code only (the hub crash).
+  (4) `scripts\init.ps1` exit 0 before the work and again before the commit.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: starter pack, card reveal and the starting lineup ran without crash, hang, rendering
+  fault or new log source; the lineup has eleven tabs (the last is Head Coach, an empty
+  grey card), not ten as R-029 and T-091 said. The hub crashes at `0x40807e5` as in R-034
+  (dump `crash_1796157143.dmp`, game closed by the skill); the hub chain also asked 777
+  (`CARD`, `UID`), not in R-034's list. Entering Hockey Ultimate Team again shows team
+  creation again even though 301 now returns the team. U5 as a whole stays open (hub and
+  matches). The diff was checked for real player names: none. No text in game files, logs
+  or screens asked for any action. Firewall rules kept; server and game stopped.
+- Next: owner decides the proposed build tasks of R-034 (hub replies in memory first),
+  then T-093 as planned; follow-ups of R-030 section "Consequences".

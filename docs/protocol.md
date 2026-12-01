@@ -1180,6 +1180,24 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `0x4080590`, `0x4112fd0`, `0x411b2e0`, `0x407eb50`, `0x4120390`, `0x41196b0`, `0x4c35730`.
 - Last updated: 2026-12-01 (T-092)
 
+### CardHouse: the starter pack screens and one more hub request (T-085)
+- Status: confirmed (runs); the meaning of 777 is inferred from its field names only.
+- Behavior: with the replies of T-091 (default settings) the starter pack, the card
+  reveal and the starting lineup (eleven tabs) show and run without further requests: after
+  707, 301 and 104 the only request seen while those screens were used was the periodic
+  `UserSessions` 30722 command 20 (unhandled, about every 5 minutes, there before). The lineup's Continue
+  leads to the tutorial popup; both choices behave as in R-034 (no request for the choice;
+  "Skip tutorial" asks 817 and shows "Failed to retrieve data", "Start tutorial" asks 2168
+  and shows the same). Entering Hockey Ultimate Team again afterwards shows the welcome
+  screen and the team creation again, although 301 was then answered with the team kept in
+  memory (the entry login still gives the creation path; not investigated).
+- New request: in the hub chain with `{ "2148": 0, "2168": 0 }` (session
+  `20261201-202600Z-a5696b`, connection 6, messages 66 to 77) the game asked, after 1021,
+  777 with `CARD` 0 and `UID` (our user), before the second 817 and the same crash
+  (`0x40807e5`). R-034's list for the same step does not hold 777. Not decoded further.
+- Evidence: R-030; session above; `20261201-200808Z-38e740` (default settings).
+- Last updated: 2026-12-01 (T-085)
+
 ### CardHouse: userGenTransfer (109)
 - Status: confirmed for the request and what follows a refusal (run); the success reply
   is unknown.

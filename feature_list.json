@@ -960,7 +960,7 @@
       "MANUAL: the starter pack, team preview and hub are visited; the finding lists each screen visited, any crash, hang or rendering fault, the emulator log evidence, and the screens not reached.",
       "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-086",
