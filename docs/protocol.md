@@ -883,8 +883,12 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   (`ERMC` 30214244 or 30279780: banned). Error 67684
   (`CARDHOUSE_ERR_NO_PLAYER_INFO`): team creation. 460900 and 5834852: a warning
   status; 5769316: transfer available. Any other error, such as 1: "Failed to
-  retrieve data" from `nhl:ut:hub:enter-status:get:01.00.00`. Of these numbers only
-  67684 has been sent in a run. Errors to 819 and 5002 likely do not block.
+  retrieve data" from `nhl:ut:hub:enter-status:get:01.00.00`. Of these numbers 67684,
+  5834852 and 5769316 have been sent in a run (the last two: T-040). With 5834852 the
+  welcome and name screens appear as with 67684 and no warning shows (the name screen's
+  script shows it only when an old team name was handed over). With 5769316 the welcome
+  screen offers "Upgrade from Gen4" and "Create new HUT team". Errors to 819 and 5002
+  likely do not block.
 - Behavior (seen, since T-080): with 67684 to `login` and empty successes to 819 and
   5002 the game shows "Welcome to Hockey Ultimate Team" and then asks 301 `deckInfo`.
   `cross` there asks 301 again and shows "Enter your team name" (15 characters at
@@ -903,8 +907,9 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `20261130-230151Z-ceaee4` and `20261130-232233Z-391ce1` (connection 6, messages 31
   to 53) and `20261130-234546Z-c27a5f` (connection 6, messages 31 to 38 and 42);
   `CardHouseHandlerTests`; binary `0x4ba18b0`, `0x4ba84e0`, `0x407eb50`, `0x411b800`
-  to `0x411f6d0`, `0x41a1bc0`.
-- Last updated: 2026-11-30 (T-080)
+  to `0x411f6d0`, `0x41a1bc0`; R-016 with sessions `20261201-012233Z-97c978` and
+  `20261201-012712Z-4eaf14`.
+- Last updated: 2026-11-30 (T-040)
 
 ### CardHouse: team creation
 - Status: confirmed for the creation request and one error reply (run); the other
@@ -937,6 +942,23 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   50 and 72); binary `0x4119cd0`, `0x407f290`, `0x40e14f0`, `0x4065e10`, `0x406b6c0`,
   `0x406b940`.
 - Last updated: 2026-11-30 (T-081)
+
+### CardHouse: userGenTransfer (109)
+- Status: confirmed for the request and what follows a refusal (run); the success reply
+  is unknown.
+- Direction: game to server
+- Transport: Blaze (component 2148). Seen only after the entry was answered with
+  5769316.
+- Layout (request): `TRAC` integer, `UID` integer (our user number). `TRAC` 1 was sent
+  on "confirm" and "retry" of the transfer, 0 on both ways of skipping it (meaning
+  inferred from that). "Transfer later" sends no 109.
+- Behavior (seen, refused with error 1): after "skip" from the welcome screen's "Create
+  new HUT team" popup the game goes on to the name screen; after "transfer" or "skip"
+  from the transfer pages it shows "transfer has failed" (retry, cancel), and cancel
+  returns to the main menu.
+- Evidence: R-016; session `20261201-012712Z-4eaf14` (connection 6, messages 53, 84,
+  88 and 130).
+- Last updated: 2026-11-30 (T-040)
 
 ### Keep-alive
 - Status: confirmed (seen on a connection).

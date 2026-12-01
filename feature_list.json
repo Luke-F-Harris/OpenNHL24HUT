@@ -909,6 +909,6 @@
       "MANUAL: the owner opens Hockey Ultimate Team and visits the screens the agent lists. The finding lists each screen visited, any crash, hang or rendering fault, and the emulator log evidence.",
       "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0."
     ],
-    "passes": false
+    "passes": true
   }
 ]

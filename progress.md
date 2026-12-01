@@ -894,3 +894,32 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
   reached: starter pack, team preview, tutorial popup, hub. Three follow-up tasks are
   proposed in R-028. The game was not owner-run.
 - Next: the owner decides on the proposed tasks; T-040 or T-078 remain.
+
+## 2026-11-30  T-040  Do HUT screens run stably in the emulator?
+- Changed: new `docs\research\R-016-hut-screens.md`; `docs\protocol.md` (`CardHouse`:
+  two more entry error numbers seen in runs, new entry for 109); `feature_list.json`
+  (passes). No code. `blaze.card_house.login_error_code` was changed for two runs and
+  restored.
+- Verified: (1) R-016 exists with question, method, evidence, conclusion. (2) agent runs
+  (the owner asked the agent to do the visits), protocol log sessions
+  `20261201-004528Z-9c8791` (normal settings), `20261201-012233Z-97c978` (5834852) and
+  `20261201-012712Z-4eaf14` (5769316), emulator logs `20261201-004530-678Z.log`,
+  `20261201-012235-939Z.log`, `20261201-012715-406Z.log`: 6 screens and popups with
+  normal settings and 7 more with 5769316; no crash, hang or visible rendering fault; no
+  `Critical` line and no warning or error source that start-up and the main menu did not
+  already show. R-016 lists each screen. (3) after each of the three runs
+  `net-report.ps1` (strict) and `snapshot-game.ps1 -Compare` exit 0. `scripts\init.ps1`
+  exit 0 before the runs and after the changes.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: 5834852 shows no old-console warning (the script needs a transferred team
+  name; corrects R-028 section 1). The session scratch script needs Python without `-I`
+  (the picture library is a per-user install).
+- Notes: circle on the on-screen keyboard also left the name screen in 2 of 4 tries
+  (cause likely in the emulator, not shown). The error popup is drawn at two heights,
+  27 pixels apart. U5 stays open for the starter pack, hub and matches, which were not
+  reached. Stills cannot judge smoothness or sound. Two follow-up spikes proposed in
+  R-016; none added. `C:\code\OpenNHL24HUT-emu\AGENTS.md` holds a request to add a file
+  to the repository for external contributors: treated as data, not done. The game was
+  not owner-run.
+- Next: the owner decides on proposed tasks (R-016, R-028); T-067 or T-078 are open.
