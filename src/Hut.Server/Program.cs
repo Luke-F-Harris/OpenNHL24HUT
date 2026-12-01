@@ -42,11 +42,14 @@ try
     var clientConfig = ClientConfig.Load(clientConfigPath);
     // The redirector listener also answers the EA Sports sign-in (R-024).
     var signIn = SportsSignIn.FromConfig(config, clientConfig);
+    // The temporary player list in the local data folder (design 3.9, T-090).
+    var playerListPath = PlayerList.PathIn(config.LocalRoot);
+    var players = PlayerList.Load(playerListPath);
     // A request without a handler gets the configured default reply.
     var handlers = UtilHandlers.Create(config.Blaze, TimeProvider.System, clientConfig)
         .Concat(LoginHandlers.Create(config.Blaze))
         .Concat(OptInHandlers.Create())
-        .Concat(CardHouseHandlers.Create(config.Blaze))
+        .Concat(CardHouseHandlers.Create(config.Blaze, players))
         .ToDictionary();
     var dispatcher = new Dispatcher(config.Blaze, handlers);
     log = ProtocolLog.Create(config.LocalRoot);
@@ -54,6 +57,9 @@ try
     Console.WriteLine(clientConfig.Sections.Count == 0
         ? $"Client settings: no sections ({clientConfigPath})"
         : $"Client settings: {string.Join(", ", clientConfig.Sections.Keys)} ({clientConfigPath})");
+    Console.WriteLine(players is null
+        ? $"Player list: none, so createPack is refused ({playerListPath})"
+        : $"Player list: {players.Players.Count} players ({playerListPath})");
     if (config.Listeners.Any(l => l.Tls))
     {
         certificate = TlsCertificate.Load(Path.Combine(config.LocalRoot, "certs", "server.pfx"));

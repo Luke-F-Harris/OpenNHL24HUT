@@ -947,8 +947,8 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Our answer: since T-080, `login` gets an error reply with
   `blaze.card_house.login_error_code` of `config\hut.jsonc` (67684); since T-082 only
   the login with `CP` 1 (team creation, below) gets an empty success instead. 819 and
-  5002 get empty success replies; every other `CardHouse` request the default error
-  reply.
+  5002 get empty success replies (since T-090 the 819 for `INTY` 3 holds an entry 0, next
+  entry); every other `CardHouse` request the default error reply.
 - Evidence: R-027; R-026; sessions `20261130-224331Z-4b5ae2`,
   `20261130-230151Z-ceaee4` and `20261130-232233Z-391ce1` (connection 6, messages 31
   to 53) and `20261130-234546Z-c27a5f` (connection 6, messages 31 to 38 and 42);
@@ -998,7 +998,8 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `NAM2`) in the map `STIF`, by `StockInfoRequestType` (0 league, 3 player types, 4
   collectibles, 5 synergy, 7 player types for the auction house).
 - Our answer: since T-082, `login` with `CP` 1 gets an empty success reply and nothing
-  is saved; 401, 301 and 104 get the default error reply.
+  is saved; 301 and 104 get the default error reply, and 401 too unless a player list
+  exists (T-090, next entry).
 - Also seen: 102 `logout` when HUT is left with "back" from the name screen (not after
   the error popup).
 - Evidence: R-028; R-029; session `20261201-002721Z-4f2510` (connection 6, messages
@@ -1009,8 +1010,9 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Last updated: 2026-11-30 (T-083)
 
 ### CardHouse: starter pack and team preview replies
-- Status: confirmed in the code (R-029), not seen on a connection except that an empty
-  401 success fails. Meaning of the card numbers: inferred from sample data.
+- Status: the 819 reply with entry 0 and the 401 reply with ten cards were accepted by
+  the game in a run (T-090); 707 and the rest are from the code (R-029) and still
+  refused. Meaning of the card numbers: inferred from sample data.
 - Direction: server to game
 - Transport: Blaze (component 2148): 819 `getStockInfo`, 401 `createPack`, 707
   `SquadLoad`, 301 `deckInfo`, 104 `gamerGetInfo`.
@@ -1033,12 +1035,42 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Layout (301, 104): `UID`, `HNME`, `HABR`; `UID`, `CRED`, `INFO` (`NAME`, `TMAB`).
   Safe as successes only once a 707 reply as above is held.
 - Behavior: order on the preview: 819, 401, 707, 301, 104. A refused 401 ends it.
-- Our answer: unchanged (T-083 changed no code): 819 empty success; 401, 707, 301 and
-  104 the default error reply.
-- Unknown: whether the game accepts all this in a run; a card count other than 10;
-  coach cards; which numbers a match needs.
-- Evidence: R-029; R-027.
-- Last updated: 2026-11-30 (T-083)
+- Our answer, since T-090: 819 with `INTY` 3 gets `INTY` 3 and `STIF` a map with one key,
+  0, whose list is empty; every other 819 and 5002 an empty success (as before). 401
+  gets, when a player list exists (below), `CDAT` with the ten cards of the pack and no
+  other field; without the list the default error reply. 707, 301 and 104 stay the
+  default error reply.
+- Our cards (T-090): `CID` the player's place in the list from 1, `DBID` the roster
+  number `game_id`, `SUB` and `POSI` the position number, `STRD` last name then first
+  name, `ATTR` five ratings and `TRNG` five zeros, `RTNG`, `TMID`, `ARTI`, `GMID`,
+  `CAID` 100000 + `game_id`, `GRAD` the placeholder `blaze.card_house.card_grade`
+  (1). Nothing else. That `POSI` takes the position numbers of `SUB` is inferred.
+- Player list (T-090): the file `<local data folder>\catalog\player-list.json`, never
+  committed, read when the server starts; a damaged file stops the server with a
+  message. Each player: `first_name`, `last_name`, `position` (C, LW, RW, LD, RD, G),
+  `game_id`, `art_id`, `team_id`, `overall`, `ratings` (five), `pack` (exactly ten are
+  true). The list of this run held 20 players (12 forwards, 6 defense, 2 goalies) of
+  the 32 clubs from the owner's own roster data, each of the five ratings set to the
+  overall rating as a placeholder.
+- Behavior (seen, T-090, one run, protocol log session `20261201-185828Z-2ba11a`,
+  connection 6): at the entry the game asked 819 `INTY` 0, 3, 4, 5, 7 and 5002, then
+  301 (refused). After "Open starter pack": the creation `login` (`CP` 1) answered,
+  then 819 for `INTY` 4, 5 and 7 only (not 3: the entry's answer for type 3 was kept;
+  the empty answers did not make the game keep 4, 5 and 7, which is likely because an
+  empty reply names type 0), then 401 answered with ten cards, then 707 `SquadLoad`
+  (`SQID` 0, `TYPE` 0, `UID` ours), refused with error 1. The game showed "Failed to
+  retrieve data; please try again later" with the error code
+  `1A46162F2A473B5A-0000000000009999-61E955112677DFD2` (T-082 showed another first
+  part, `749E54D64BFF1B54`, with the refused 401); OK led to the main menu, signed in as
+  before. No starter pack screen showed in the pictures (3 s and 19 s after the press).
+  No crash, no `Critical` line, no new crash dump; no 301, 104 or further request
+  followed.
+- Unknown: whether the game accepts the cards themselves (their use comes only after
+  707, so the run did not show it); a card count other than 10; coach cards; which
+  numbers a match needs; what the first part of the error code means.
+- Evidence: R-029; R-027; session `20261201-185828Z-2ba11a` (connection 6, messages 36,
+  53 and 54); `StarterPackTests`, `PlayerListTests`.
+- Last updated: 2026-12-01 (T-090)
 
 ### CardHouse: userGenTransfer (109)
 - Status: confirmed for the request and what follows a refusal (run); the success reply

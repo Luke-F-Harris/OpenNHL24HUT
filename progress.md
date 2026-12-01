@@ -1099,3 +1099,36 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Notes: the owner answered "go with your recommendations" to R-029's questions. Only
   the two quick-test tasks were added; the later M4 tasks wait for what real cards show.
 - Next: T-090, then T-091, each by its own subagent.
+
+## 2026-12-01  T-090  The starter pack answered with ten cards
+- Changed: `src\Hut.Core\Config\PlayerList.cs` (reads and checks the player list),
+  `src\Hut.Server\PlayerCards.cs` (the CardData writer), `src\Hut.Server\CardHouseHandlers.cs`
+  (819 for type 3 with an entry 0; 401 with the pack when a list exists),
+  `src\Hut.Server\Program.cs` (loads the list, prints a line), `src\Hut.Core\Config\HutConfig.cs`
+  and `config\hut.jsonc` (`blaze.card_house.card_grade`, placeholder 1), tests
+  `StarterPackTests` and `PlayerListTests` (made-up players only), `docs\protocol.md`,
+  `feature_list.json` (passes). No existing test or spec changed.
+- Player list: `.local\catalog\player-list.json` (never committed), made by the local script
+  `.local\research\t090\make_list.py` from the roster data unpacked in T-036 (read only).
+  20 players (4 C, 4 LW, 4 RW, 3 LD, 3 RD, 2 G) of the 32 clubs with a portrait, all with
+  overall 82 (our own choice), each of the five ratings set to the overall as a
+  placeholder; 10 marked for the pack. Format in `docs\protocol.md`.
+- Verified: (1) the tests did not build before the code; `dotnet test Hut.sln` passes and
+  the format check passes. (2) one agent run with the game test (HUTPlayer, name "ggggg",
+  "GGG"): protocol log session `20261201-185828Z-2ba11a`, emulator log
+  `20261201-185831-422Z.log`, pictures `.local\agent-test\20261201-185828Z\`. 401 (message 53)
+  was answered with success holding ten cards and none of RUND, NRND, CRRD, NSEL; 707
+  followed at once (message 54) and was refused. The game showed "Failed to retrieve
+  data" with a new error code, OK led to the main menu. No crash, no `Critical` line, no
+  new crash dump. (3) `net-report.ps1` (strict) and `snapshot-game.ps1 -Compare` exit 0
+  (in the run's close and again afterwards). (4) protocol record updated;
+  `scripts\init.ps1` exit 0 before the work; the pre-push hook runs `ci.ps1`.
+- Result: passes=true
+- Blockers: none. The cards themselves are not shown yet: the game uses them only after a
+  successful 707, which is T-091.
+- Dead ends: none.
+- Notes: after the creation login the game asked 819 for types 4, 5, 7 but not 3: the
+  entry's answer with `INTY` 3 was kept. Probably the empty replies named type 0, which
+  is why they were asked again (not proven). Firewall rules kept; server and game
+  stopped.
+- Next: T-091 (squad and team replies).
