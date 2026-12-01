@@ -9,6 +9,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Hut.Blaze\Hut.Blaze.csproj" />
     <ProjectReference Include="..\Hut.Core\Hut.Core.csproj" />
+    <ProjectReference Include="..\Hut.Data\Hut.Data.csproj" />
   </ItemGroup>
 
 </Project>

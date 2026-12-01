@@ -1,5 +1,6 @@
 using Hut.Blaze;
 using Hut.Core.Config;
+using Hut.Data;
 
 namespace Hut.Server;
 
@@ -9,9 +10,11 @@ namespace Hut.Server;
 /// no team yet, and the login that creates a team with success (R-028). The two requests
 /// sent beside the entry login accept an empty reply, except the player type stock list,
 /// which a player card needs (R-029). With a player list, the starter pack is answered
-/// with its cards. After a team was created the squad and team requests are answered too
-/// (T-091); the team's name and abbreviation stay in the server's memory only, and
-/// nothing is saved.
+/// with its cards. The login that creates a team saves the club (name, abbreviation, the
+/// player list's players as its cards, the lineup and the starting coins as a ledger row)
+/// in club.db in one transaction, replacing a saved club after a backup (T-093); the squad
+/// and team requests (T-091) are answered from the saved club. The entry login still
+/// answers "no team" (the hub tasks come later).
 /// </summary>
 public static class CardHouseHandlers
 {
@@ -28,11 +31,13 @@ public static class CardHouseHandlers
     private const int PlayerTypes = 3;
 
     /// <param name="players">The player list; without one createPack is not handled.</param>
+    /// <param name="store">
+    /// The club database; without one no club is saved and the squad and team requests are
+    /// refused.
+    /// </param>
     public static Dictionary<(ushort Component, ushort Command), BlazeHandler> Create(
-        BlazeConfig config, PlayerList? players = null)
+        BlazeConfig config, PlayerList? players = null, ClubStore? store = null)
     {
-        // The team the creation login made, kept in memory only (design 3.5, T-091).
-        Team? team = null;
         var handlers = new Dictionary<(ushort Component, ushort Command), BlazeHandler>
         {
             [(Component, Login)] = request =>
@@ -43,9 +48,19 @@ public static class CardHouseHandlers
                         ErrorCode: config.CardHouseLoginErrorCode, Note: "the card login's configured answer (R-027)");
                 }
 
-                team = new Team(Text(request.Body, "NAME"), Text(request.Body, "TMAB"));
-                return new BlazeReply(
-                    Note: "the team creation login: an empty success, the team kept in memory only (R-028)");
+                // A failed save throws: the dispatcher answers with the handler error, and no
+                // club exists (the old one stays).
+                if (players is not null && store is not null)
+                {
+                    var result = store.CreateClub(NewClub(
+                        players, Text(request.Body, "NAME"), Text(request.Body, "TMAB"), config.CardHouseStartingCoins));
+                    return new BlazeReply(
+                        Note: "the team creation login: an empty success, the club saved"
+                        + (result.BackupPath is null ? "" : $", the old club copied to {result.BackupPath}")
+                        + " (R-028, T-093)");
+                }
+
+                return new BlazeReply(Note: "the team creation login: an empty success, nothing saved (R-028)");
             },
             [(Component, GetStockInfo)] = request => Has(request.Body, "INTY", PlayerTypes)
                 ? new BlazeReply(PlayerTypeStock(), Note: "the player type list with its entry 0, empty (R-029)")
@@ -58,31 +73,76 @@ public static class CardHouseHandlers
                 new TdfStruct([new TdfField("CDAT", PlayerCards.Pack(players, config.CardHouseCardGrade))]),
                 Note: "the starter pack from the player list, nothing is saved (R-029)");
 
-            // Refused as before until a team was created, and without a player list.
-            handlers[(Component, SquadLoad)] = request => team is null
+            // Refused as before until a club is saved, and without a club database.
+            handlers[(Component, SquadLoad)] = request => Saved(store, players) is not { } saved
                 ? new BlazeReply(Declined: true)
                 : new BlazeReply(
                     SquadReplies.Squad(
-                        players, config.CardHouseCardGrade, UserId(request.Body), team.Name, team.Abbreviation),
-                    Note: "the squad: active, the list's players and their lines (R-029)");
-            handlers[(Component, DeckInfo)] = request => team is null
+                        saved.Cards,
+                        saved.Lineup,
+                        config.CardHouseCardGrade,
+                        UserId(request.Body),
+                        saved.Club.Name,
+                        saved.Club.Abbreviation),
+                    Note: "the squad from the saved club (R-029)");
+            handlers[(Component, DeckInfo)] = request => store?.Load() is not { } club
                 ? new BlazeReply(Declined: true)
                 : new BlazeReply(
-                    SquadReplies.DeckInfo(
-                        UserId(request.Body), team.Name, team.Abbreviation, config.CardHouseStartingCoins),
-                    Note: "the team name, abbreviation and starting coins (R-029)");
-            handlers[(Component, GamerGetInfo)] = request => team is null
+                    SquadReplies.DeckInfo(UserId(request.Body), club.Name, club.Abbreviation, club.Coins),
+                    Note: "the saved club's name, abbreviation and coins (R-029)");
+            handlers[(Component, GamerGetInfo)] = request => store?.Load() is not { } club
                 ? new BlazeReply(Declined: true)
                 : new BlazeReply(
-                    SquadReplies.GamerInfo(
-                        UserId(request.Body), team.Name, team.Abbreviation, config.CardHouseStartingCoins),
-                    Note: "the credits, team name and abbreviation (R-029)");
+                    SquadReplies.GamerInfo(UserId(request.Body), club.Name, club.Abbreviation, club.Coins),
+                    Note: "the saved club's credits, name and abbreviation (R-029)");
         }
 
         return handlers;
     }
 
-    private sealed record Team(string Name, string Abbreviation);
+    // The cards are the player list's players in list order, numbered by their place from 1
+    // (the numbers of the starter pack); the lineup takes them by position, then number.
+    // The lines of the squad reply are derived from the lineup (design 3.10 holds slots only).
+    private static NewClub NewClub(PlayerList list, string name, string abbreviation, long coins)
+    {
+        var cards = list.Players
+            .Select((player, at) => (
+                Card: new NewCard(at + 1, player.GameId, player.InPack ? "starter_pack" : "starter_squad"),
+                Player: player))
+            .ToList();
+        return new NewClub(
+            name,
+            abbreviation,
+            coins,
+            cards.Select(c => c.Card).ToList(),
+            cards.OrderBy(c => c.Player.Position).ThenBy(c => c.Card.Id).Select(c => c.Card.Id).ToList());
+    }
+
+    // The saved club's cards with their players; a card whose player the list no longer has
+    // is left out.
+    private static SavedSquad? Saved(ClubStore? store, PlayerList players)
+    {
+        if (store?.Load() is not { } club)
+        {
+            return null;
+        }
+
+        var byGameId = players.Players.ToDictionary(p => p.GameId);
+        var cards = club.Cards
+            .Where(c => byGameId.ContainsKey(c.CatalogId))
+            .Select(c => new OwnedCard(c.Id, byGameId[c.CatalogId]))
+            .ToList();
+        if (cards.Count == 0)
+        {
+            return null;
+        }
+
+        var byId = cards.ToDictionary(c => c.Id);
+        var lineup = club.Lineup.Where(s => byId.ContainsKey(s.CardId)).Select(s => byId[s.CardId]).ToList();
+        return new SavedSquad(club, cards, lineup);
+    }
+
+    private sealed record SavedSquad(SavedClub Club, IReadOnlyList<OwnedCard> Cards, IReadOnlyList<OwnedCard> Lineup);
 
     private static string Text(TdfStruct body, string tag) =>
         body.Fields.FirstOrDefault(f => f.Tag == tag)?.Value is TdfText text ? text.Value : "";

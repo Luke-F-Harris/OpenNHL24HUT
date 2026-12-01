@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using Hut.Core;
 using Hut.Core.Config;
 using Hut.Core.Logging;
+using Hut.Data;
 using Hut.Server;
 
 // Usage: Hut.Server [path to hut.jsonc [--log <file>]]
@@ -45,11 +46,15 @@ try
     // The temporary player list in the local data folder (design 3.9, T-090).
     var playerListPath = PlayerList.PathIn(config.LocalRoot);
     var players = PlayerList.Load(playerListPath);
+    // The club database (ADR-0002, T-093): made and migrated here; the balance must equal the ledger.
+    var clubPath = ClubStore.PathIn(config.LocalRoot);
+    var clubStore = ClubStore.Open(clubPath);
+    clubStore.Verify();
     // A request without a handler gets the configured default reply.
     var handlers = UtilHandlers.Create(config.Blaze, TimeProvider.System, clientConfig)
         .Concat(LoginHandlers.Create(config.Blaze))
         .Concat(OptInHandlers.Create())
-        .Concat(CardHouseHandlers.Create(config.Blaze, players))
+        .Concat(CardHouseHandlers.Create(config.Blaze, players, clubStore))
         .ToDictionary();
     var dispatcher = new Dispatcher(config.Blaze, handlers);
     log = ProtocolLog.Create(config.LocalRoot);
@@ -60,6 +65,11 @@ try
     Console.WriteLine(players is null
         ? $"Player list: none, so createPack is refused ({playerListPath})"
         : $"Player list: {players.Players.Count} players ({playerListPath})");
+    var savedClub = clubStore.Load();
+    Console.WriteLine(savedClub is null
+        ? $"Club: none saved yet ({clubPath})"
+        : $"Club: {savedClub.Name} [{savedClub.Abbreviation}], {savedClub.Coins} coins, "
+        + $"{savedClub.Cards.Count} cards ({clubPath})");
     if (config.Listeners.Any(l => l.Tls))
     {
         certificate = TlsCertificate.Load(Path.Combine(config.LocalRoot, "certs", "server.pfx"));
@@ -151,7 +161,7 @@ try
     await stop.Task;
     return 0;
 }
-catch (Exception e) when (e is ConfigException or IOException or UnauthorizedAccessException
+catch (Exception e) when (e is ConfigException or ClubStoreException or IOException or UnauthorizedAccessException
     or System.Security.Cryptography.CryptographicException)
 {
     Console.Error.WriteLine(e.Message);

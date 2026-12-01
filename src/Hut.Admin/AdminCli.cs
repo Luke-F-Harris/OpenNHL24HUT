@@ -1,4 +1,5 @@
 using Hut.Core.Config;
+using Hut.Data;
 
 namespace Hut.Admin;
 
@@ -9,6 +10,7 @@ public static class AdminCli
         Usage: hut-admin unhandled [--log <file or folder>] [--show <component>.<command>[:<n>]]
                                    [--config <path to hut.jsonc>]
                hut-admin roster-crc [--config <path to hut.jsonc>]
+               hut-admin club [--config <path to hut.jsonc>]
 
         Lists the Blaze requests nothing in the server handled. With --show, prints one of
         them decoded: the first of that kind, or the n-th. Without --log, every session in
@@ -17,14 +19,18 @@ public static class AdminCli
 
         roster-crc prints the roster checksum of the game running in our own emulator. It
         only reads that process's memory and changes nothing.
+
+        club prints the saved club: name, abbreviation, coins, cards and lineup (the players'
+        names come from the temporary player list and appear on the console only). It reads
+        club.db in the data folder of the local data folder and changes nothing.
         """;
 
     /// <returns>0, or 1 when the command could not be carried out.</returns>
     public static int Run(string[] args, TextWriter output, TextWriter error)
     {
-        if (args is not [("unhandled" or "roster-crc") and var command, .. var rest]
+        if (args is not [("unhandled" or "roster-crc" or "club") and var command, .. var rest]
             || Options(rest) is not { } options
-            || (command == "roster-crc" && options.Keys.Any(k => k != "--config")))
+            || (command != "unhandled" && options.Keys.Any(k => k != "--config")))
         {
             error.WriteLine(Usage);
             return 1;
@@ -48,6 +54,14 @@ public static class AdminCli
                 return RosterCrcCommand.Run(OurGame.Memory(program), output, error);
             }
 
+            if (command == "club")
+            {
+                var local = Config().LocalRoot;
+                var playersFile = PlayerList.PathIn(local);
+                return ClubCommand.Run(
+                    ClubStore.OpenExisting(ClubStore.PathIn(local)), PlayerList.Load(playersFile), output, error);
+            }
+
             if (!options.TryGetValue("--log", out var path))
             {
                 var config = Config();
@@ -56,7 +70,7 @@ public static class AdminCli
 
             return UnhandledCommand.Run(path, show, output, error);
         }
-        catch (Exception e) when (e is ConfigException or IOException or UnauthorizedAccessException)
+        catch (Exception e) when (e is ConfigException or ClubStoreException or IOException or UnauthorizedAccessException)
         {
             error.WriteLine(e.Message);
             return 1;

@@ -465,7 +465,7 @@ Two SQLite files under `.local\data\`:
 | Table | Key columns | Notes |
 |---|---|---|
 | `schema_version` | version, applied_at | forward-only migrations |
-| `club` | id, name, created_at, coins, settings_json* | one row |
+| `club` | id, name, abbreviation, created_at, coins, settings_json* | one row (id is always 1); `abbreviation` added in T-093, the team creation sends it |
 | `card` | id, catalog_id, acquired_at, source, state_json* | one row per owned card |
 | `lineup` | id, name, is_active, updated_at | |
 | `lineup_slot` | lineup_id, slot, card_id | unique (lineup_id, slot); unique (lineup_id, card_id) |
@@ -484,13 +484,18 @@ Rules:
   the server runs (REQ-102).
 - `coins` on `club` always equals the sum of `ledger`; a test and a startup check
   verify it.
+- Built in T-093: the team creation writes the club, its cards, the lineup and the starting
+  coins (a `starting_coins` ledger row) in one transaction. Only one club exists: while the
+  entry login still answers "no team", a new creation replaces the saved club after a
+  backup copy to `.local\data\backups\club-<date>-<time>Z.db`. The lines of the squad reply
+  are derived from the lineup's slots and the players' positions, not stored.
 
 ### 3.11 Admin tool and status page (D12)
 
 Traces to: REQ-023, 050, 102, 122.
 
 - `hut-admin` (console program): `grant coins|pack|card`, `void-match`, `backup`,
-  `restore`, `reset`, `status`, `unhandled` (lists unhandled messages from the log),
+  `restore`, `reset`, `status`, `club` (prints the saved club, T-093), `unhandled` (lists unhandled messages from the log),
   `summary` (session summary).
 - While the server runs, the tool sends commands to it over a loopback-only admin
   endpoint so that the game and the tool never write the database at the same time;

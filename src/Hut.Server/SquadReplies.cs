@@ -5,8 +5,9 @@ namespace Hut.Server;
 
 /// <summary>
 /// The replies of a team that was just created: the squad (707), the team info (301) and
-/// the gamer info (104), R-029 section 5. The squad is all the players of the list; the
-/// lines are filled from the list's positions. Only fields R-029 names are written.
+/// the gamer info (104), R-029 section 5. They are built from the saved club (T-093): the
+/// squad is the club's cards, the lines are filled from the lineup's slots by the players'
+/// positions. Only fields R-029 names are written.
 /// </summary>
 public static class SquadReplies
 {
@@ -26,21 +27,29 @@ public static class SquadReplies
     private const int Overtime3 = 9;
 
     /// <summary>The 707 reply: active, the cards, the lines, name, abbreviation, logo.</summary>
-    public static TdfStruct Squad(PlayerList list, int grade, long userId, string name, string abbreviation) => new(
+    /// <param name="cards">The club's cards in card order.</param>
+    /// <param name="lineup">The lineup's cards in slot order; the lines are built from them.</param>
+    public static TdfStruct Squad(
+        IReadOnlyList<OwnedCard> cards,
+        IReadOnlyList<OwnedCard> lineup,
+        int grade,
+        long userId,
+        string name,
+        string abbreviation) => new(
     [
         new TdfField("ACTV", new TdfInteger(1)),
-        new TdfField("LN", Lines(list)),
+        new TdfField("LN", Lines(lineup)),
         // A team number of the roster: the team bar reads the logo's team number (R-029).
-        new TdfField("LOGO", new TdfInteger(list.Players[0].TeamId)),
+        new TdfField("LOGO", new TdfInteger(cards[0].Player.TeamId)),
         new TdfField("NAME", new TdfText(name)),
-        new TdfField("PLRS", PlayerCards.All(list, grade)),
+        new TdfField("PLRS", PlayerCards.All(cards, grade)),
         new TdfField("SQID", new TdfInteger(SquadId)),
         new TdfField("TMAB", new TdfText(abbreviation)),
         new TdfField("UID", new TdfInteger(userId)),
     ]);
 
     /// <summary>The 301 reply: team name, abbreviation and coins.</summary>
-    public static TdfStruct DeckInfo(long userId, string name, string abbreviation, int coins) => new(
+    public static TdfStruct DeckInfo(long userId, string name, string abbreviation, long coins) => new(
     [
         new TdfField("GEN", new TdfStruct([new TdfField("CRED", new TdfInteger(coins))])),
         new TdfField("HABR", new TdfText(abbreviation)),
@@ -49,7 +58,7 @@ public static class SquadReplies
     ]);
 
     /// <summary>The 104 reply: coins, name and abbreviation.</summary>
-    public static TdfStruct GamerInfo(long userId, string name, string abbreviation, int coins) => new(
+    public static TdfStruct GamerInfo(long userId, string name, string abbreviation, long coins) => new(
     [
         new TdfField("CRED", new TdfInteger(coins)),
         new TdfField("INFO", new TdfStruct(
@@ -60,16 +69,15 @@ public static class SquadReplies
         new TdfField("UID", new TdfInteger(userId)),
     ]);
 
-    // Card ids are the player's place in the list from 1. Players are taken by position in
-    // list order; a position with fewer players than lines repeats its players, one with
-    // none leaves out the lines that need it. A line never repeats a player.
-    private static TdfList Lines(PlayerList list)
+    // Players are taken by position in lineup order; a position with fewer players than
+    // lines repeats its players, one with none leaves out the lines that need it. A line
+    // never repeats a player.
+    private static TdfList Lines(IReadOnlyList<OwnedCard> lineup)
     {
         var byPosition = Enumerable.Range(0, 6)
-            .Select(position => list.Players
-                .Select((player, at) => (player, id: at + 1))
-                .Where(p => p.player.Position == position)
-                .Select(p => (long)p.id)
+            .Select(position => lineup
+                .Where(card => card.Player.Position == position)
+                .Select(card => card.Id)
                 .ToList())
             .ToList();
         var c = byPosition[0];

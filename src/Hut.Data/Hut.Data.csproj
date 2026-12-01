@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The club's saved data in SQLite (ADR-0002, design 3.10). The only project that opens
+       club.db; Hut.Core keeps its no-input-and-output rule. -->
+
+  <ItemGroup>
+    <!-- MIT licence; brings SQLite's native library (SQLitePCLRaw, Apache-2.0). -->
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0" />
+  </ItemGroup>
+
+</Project>

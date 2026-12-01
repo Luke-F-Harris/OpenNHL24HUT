@@ -1133,6 +1133,42 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `SquadAndTeamTests`.
 - Last updated: 2026-12-01 (T-091)
 
+### CardHouse: the saved club (T-093)
+- Status: confirmed (two runs); the saved club is our own storage, the game sees the same
+  replies as in T-091.
+- Direction: server side; the replies go to the game
+- Transport: Blaze (component 2148): 101 `login` (`CP` 1), 707, 301, 104.
+- Our answer, since T-093: the creation `login` (`CP` 1) writes the club to `club.db`
+  (`.local\data`, SQLite, ADR-0002) in one transaction: the `NAME` and `TMAB` the game sent,
+  the 20 players of the player list as cards (card number = place in the list from 1, the
+  numbers of the pack; `catalog_id` = the list's game number; source `starter_pack` or
+  `starter_squad`), the lineup (the cards by position, then number) and the starting coins
+  as a `starting_coins` ledger row (the balance equals the ledger sum). A failed save
+  answers with the handler error and keeps the old club. 707, 301 and 104 are read from
+  the saved club, also after a server restart; the coins are the saved balance. The entry
+  `login` (`CP` 0) still answers 67684. A club that is saved already is replaced by a new
+  creation, after SQLite's backup API copied `club.db` to
+  `.local\data\backups\club-<date>-<time>Z.db`. Lines (`LN`) are derived from the lineup
+  and the players' positions as in the T-091 entry; they are not stored.
+- Behavior (seen, two runs, protocol log sessions `20261201-205125Z-3052ec` and
+  `20261201-205649Z-53bb61`, emulator logs `20261201-205128-293Z.log` and
+  `20261201-205652-402Z.log`, pictures under `.local\agent-test\20261201-205125Z\` and
+  `...205649Z\`): run 1 typed "ggggg" and "GGG", "Open starter pack": the starter pack, card
+  reveal, lineup (all tabs checked, goalies "S" and "BU") and the tutorial popup showed as
+  in T-091; `hut-admin club` then printed the club with 10000 coins (ledger sum 10000), 20
+  cards and 20 lineup slots. Run 2 (server restarted, club loaded from the file): the
+  second creation (the game keeps the fields' text, so the same name and abbreviation)
+  replaced the club (new creation time) and left one backup of the first. Stopped at the
+  tutorial popup both times. No handler failure in either log.
+- New to see: the game asks 301 once or twice right after the entry login, before the
+  welcome screen. With a saved club it is answered from it (run 2); the game still showed
+  the creation screens, so the entry login's error alone decides (as R-027 found). Without
+  a saved club it is refused (run 1), as before.
+- Unknown: how the game behaves when the entry login answers "has a team" (the hub tasks).
+- Evidence: the two sessions above; `ClubStoreTests`, `SavedClubTests`,
+  `ClubCommandTests`.
+- Last updated: 2026-12-01 (T-093)
+
 ### CardHouse: after the tutorial popup, the hub chain (T-092)
 - Status: the requests and the crash are confirmed (three runs); the replies the hub needs
   are from the code only. The hub's first screen was never shown.

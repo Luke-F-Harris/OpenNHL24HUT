@@ -23,12 +23,12 @@ public static class PlayerCards
             .Select(p => (TdfValue)Card(p.player, p.id, grade))
             .ToList());
 
-    /// <summary>All the players' cards, in the list's order: the squad (the pack's cards among them).</summary>
-    public static TdfList All(PlayerList list, int grade) => new(
+    /// <summary>The cards of the saved club in the order given: the squad (the pack's cards among them).</summary>
+    public static TdfList All(IEnumerable<OwnedCard> cards, int grade) => new(
         TdfType.Message,
-        list.Players.Select((player, at) => (TdfValue)Card(player, at + 1, grade)).ToList());
+        cards.Select(card => (TdfValue)Card(card.Player, card.Id, grade)).ToList());
 
-    private static TdfStruct Card(PlayerEntry player, int id, int grade) => new(
+    private static TdfStruct Card(PlayerEntry player, long id, int grade) => new(
     [
         Field("CID", id),
         // The card's definition number is ours to choose and must be above 0.

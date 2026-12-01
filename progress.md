@@ -1245,3 +1245,51 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
   or screens asked for any action. Firewall rules kept; server and game stopped.
 - Next: owner decides the proposed build tasks of R-034 (hub replies in memory first),
   then T-093 as planned; follow-ups of R-030 section "Consequences".
+
+## 2026-12-01  T-093  Club storage: club.db, migrations, creation saved, hut-admin club (agent run)
+- Changed: new project `src\Hut.Data` (`ClubStore`, `Migrations`, models) with `tests\Hut.Data.Tests`
+  (21 tests); `src\Hut.Server` (`CardHouseHandlers` saves the club at team creation and reads it for 707,
+  301 and 104; `SquadReplies`, `PlayerCards`, new `OwnedCard`; `Program` opens `club.db`, checks the
+  balance at start); `src\Hut.Admin` (`club` command, `ClubCommand`); tests (`SavedClubTests`,
+  `ClubCommandTests`; `SquadAndTeamTests` adapted: its helper now gives each session a temporary
+  `club.db`, one test renamed from "...in_memory" to "...saved_club"); `config\hut.jsonc` (comments only),
+  `AGENTS.md` (command row), `docs\design.md` (3.10, 3.11), `docs\protocol.md` (new entry),
+  `feature_list.json` (passes), `Hut.sln`. Package added: `Microsoft.Data.Sqlite` 11.0.0 (MIT; brings
+  SQLitePCLRaw, Apache-2.0, and SQLite's native library). 10.0.0 was refused by the build: NuGet audit
+  flags its SQLite 3.50.1 (CVE-2025-6965) and warnings are errors; 11.0.0 brings 3.0.5 and restores clean.
+  No `THIRD_PARTY.md` exists and the convention in AGENTS.md covers adapted code only, so none was added.
+- Choices: the project is `Hut.Data`, the name design section 7 already gives (the task text offered
+  `Hut.Storage` as an example); Hut.Core stays free of I/O. One club row (id 1). Replacement: while the entry
+  login answers "no team", a new creation backs `club.db` up with SQLite's backup API to
+  `data\backups\club-<date>-<time>Z.db` (a number is added if the second is taken), then in one
+  transaction deletes the old rows and writes the new club, cards, lineup and the `starting_coins` ledger
+  row; the first creation makes no backup. Card numbers stay the player list's places from 1, so the
+  replies equal T-091's. The lineup is stored as slots (cards by position, then number); the lines of
+  the 707 reply are derived from it, not stored. `kv_blob` is not created (not used yet). Connections are
+  opened per call without pooling; WAL on; the server checks balance = ledger sum at start.
+- Design question (not blocking): design 3.10's `club` table had no abbreviation column; added it
+  (the game sends it at creation) and noted it in 3.10. Lines per lineup type are derived, because
+  `lineup_slot` is unique per card and one card appears in several lines.
+- Verified: (1) `dotnet test Hut.sln` passes (109 Blaze, 124 Core, 21 Data, 30 Admin, 220 Server): migrations
+  from an empty file, club after close and reopen, a failed creation leaves no club (also on a replacement:
+  the old one stays), balance = ledger sum, backup on replacement, handlers answer from the saved club
+  (also after a restart). (2) MANUAL, two agent runs with the game test: run 1 protocol log session
+  `20261201-205125Z-3052ec`, emulator log `20261201-205128-293Z.log`, pictures
+  `.local\agent-test\20261201-205125Z\`: "ggggg"/"GGG", starter pack, reveal, lineup (offense, defense,
+  goalies), tutorial popup, stopped there; `dotnet run --project src\Hut.Admin -- club` printed the club
+  with 10000 coins (ledger sum 10000), 20 cards and 20 lineup slots. Run 2 (server restarted) session
+  `20261201-205649Z-53bb61`, emulator log `20261201-205652-402Z.log`, pictures `...205649Z\`: second
+  creation replaced the club and left `club-20261201-205856Z.db`; the screens were the same; stopped at
+  the popup. No handler failure in either log. (3) After each run net-report (strict) and
+  `snapshot-game.ps1 -Compare` exit 0 (again after both). (4) `ci.ps1` (restore, format, build, tests,
+  script tests, check-repo) all PASS. The diff holds no real player names.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: Microsoft.Data.Sqlite 10.0.0 (see above).
+- Notes: in run 2 the game had kept "ggggg" and "GGG" in the fields with "Open starter pack"
+  highlighted, so my typing presses pressed it: the second creation used the same name (the new
+  creation time and the backup show the replacement). The game asks 301 once or twice before the welcome
+  screen; with a saved club it is now answered and the game still shows team creation. Line endings of
+  existing files kept. No text in game files, logs or screens asked for any action. Firewall rules kept;
+  server and game stopped.
+- Next: owner chooses the next task (R-034's hub tasks, T-094 to T-098 `hut-extract`).

@@ -1064,7 +1064,7 @@
       "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0.",
       "The command table in AGENTS.md is updated; docs/protocol.md is updated; check-repo.ps1 exits 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-094",

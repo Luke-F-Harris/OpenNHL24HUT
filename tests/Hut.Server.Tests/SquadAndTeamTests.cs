@@ -1,5 +1,7 @@
 using Hut.Blaze;
 using Hut.Core.Config;
+using Hut.Data;
+using Microsoft.Data.Sqlite;
 
 namespace Hut.Server.Tests;
 
@@ -7,15 +9,27 @@ namespace Hut.Server.Tests;
 /// The squad and team replies of T-091 (R-029 section 5): after a team was created they
 /// answer 707, 301 and 104; before that they stay refused. Every player here is made up.
 /// </summary>
-public sealed class SquadAndTeamTests
+public sealed class SquadAndTeamTests : IDisposable
 {
     private const ushort SquadLoad = 707;
     private const ushort DeckInfo = 301;
     private const ushort GamerGetInfo = 104;
 
+    private readonly string folder = Path.Combine(Path.GetTempPath(), "hut-squad-" + Guid.NewGuid().ToString("N"));
+    private int stores;
+
     // R-029 section 5: lines per type and cards per line.
     private static readonly (int Lines, int Cards)[] LineShapes =
         [(4, 3), (3, 2), (2, 5), (2, 4), (3, 4), (3, 3), (1, 5), (1, 2), (1, 2), (3, 3)];
+
+    public void Dispose()
+    {
+        SqliteConnection.ClearAllPools();
+        if (Directory.Exists(folder))
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
 
     [Theory]
     [InlineData(SquadLoad)]
@@ -23,7 +37,7 @@ public sealed class SquadAndTeamTests
     [InlineData(GamerGetInfo)]
     public void Before_a_team_was_created_the_three_requests_are_refused(ushort command)
     {
-        var session = new Session(List());
+        var session = Open(List());
 
         var result = session.Send(command);
 
@@ -37,7 +51,7 @@ public sealed class SquadAndTeamTests
     [InlineData(GamerGetInfo)]
     public void The_entry_login_does_not_create_a_team(ushort command)
     {
-        var session = new Session(List());
+        var session = Open(List());
         session.Send(CardHouseHandlers.Login, Login(0, "Keepers", "KEP"));
 
         Assert.False(session.Send(command).Handled);
@@ -49,7 +63,7 @@ public sealed class SquadAndTeamTests
     [InlineData(GamerGetInfo)]
     public void Without_a_player_list_the_three_requests_stay_refused_after_the_creation(ushort command)
     {
-        var session = new Session(null);
+        var session = Open(null);
         session.Send(CardHouseHandlers.Login, Login(1, "Keepers", "KEP"));
 
         Assert.False(session.Send(command).Handled);
@@ -58,7 +72,7 @@ public sealed class SquadAndTeamTests
     [Fact]
     public void The_entry_login_still_gets_the_configured_error_after_a_team_was_created()
     {
-        var session = new Session(List());
+        var session = Open(List());
         session.Send(CardHouseHandlers.Login, Login(1, "Keepers", "KEP"));
 
         var next = session.Send(CardHouseHandlers.Login, Login(0, "", ""));
@@ -204,7 +218,7 @@ public sealed class SquadAndTeamTests
     }
 
     [Fact]
-    public void A_second_creation_replaces_the_name_in_memory()
+    public void A_second_creation_replaces_the_saved_club()
     {
         var session = Created();
         session.Send(CardHouseHandlers.Login, Login(1, "Others", "OTH"));
@@ -240,11 +254,15 @@ public sealed class SquadAndTeamTests
         Assert.True(HutConfig.Load(path).Blaze.CardHouseStartingCoins >= 0);
     }
 
-    private static Session Created(PlayerList? players = null) => Created("{}", players);
+    // The club is saved in a file of its own for each session (T-093).
+    private Session Open(PlayerList? players, string settings = "{}") => new(
+        players, settings, ClubStore.Open(Path.Combine(folder, $"store{++stores}", "club.db")));
 
-    private static Session Created(string settings, PlayerList? players = null)
+    private Session Created(PlayerList? players = null) => Created("{}", players);
+
+    private Session Created(string settings, PlayerList? players = null)
     {
-        var session = new Session(players ?? List(), settings);
+        var session = Open(players ?? List(), settings);
         session.Send(CardHouseHandlers.Login, Login(1, "Keepers", "KEP"));
         return session;
     }
@@ -291,10 +309,10 @@ public sealed class SquadAndTeamTests
     {
         private readonly Dispatcher dispatcher;
 
-        public Session(PlayerList? players, string settings = "{}")
+        public Session(PlayerList? players, string settings, ClubStore store)
         {
             var config = HutConfig.Parse(settings, Path.GetTempPath()).Blaze;
-            dispatcher = new Dispatcher(config, CardHouseHandlers.Create(config, players));
+            dispatcher = new Dispatcher(config, CardHouseHandlers.Create(config, players, store));
         }
 
         public Dispatched Send(ushort command, TdfStruct? body = null)
