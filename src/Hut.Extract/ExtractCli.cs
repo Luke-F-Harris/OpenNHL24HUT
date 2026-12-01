@@ -1,11 +1,12 @@
 using Hut.Core.Config;
 using Hut.Extract.Archive;
+using Hut.Extract.Database;
 
 namespace Hut.Extract;
 
 /// <summary>
-/// The command line of hut-extract. Today only the diagnostics <c>index</c> (T-094) and
-/// <c>chunks</c> (T-095, unpacking T-096) exist; T-098 adds the real command and may reshape this.
+/// The command line of hut-extract. Today only the diagnostics <c>index</c> (T-094),
+/// <c>chunks</c> (T-095, unpacking T-096) and <c>players</c> (T-097) exist; T-098 adds the real command and may reshape this.
 /// </summary>
 public static class ExtractCli
 {
@@ -14,6 +15,7 @@ public static class ExtractCli
     private const string Usage = """
         Usage: hut-extract index <game folder>
                hut-extract chunks <game folder> <file name> [--list <loose-file list>] [--config <hut.jsonc>]
+               hut-extract players <game folder> [--config <hut.jsonc>]
 
         index reads the archive index files of the game folder (read-only) and prints counts:
         index files, bundles, assets by kind, the distinct named assets, bundles that could not
@@ -27,6 +29,10 @@ public static class ExtractCli
         you already have, whose path is the setting extract.oodle_library of the settings file
         (--config, default config\hut.jsonc); the library is loaded where it is and never copied.
         With --list <file> the list is given already unpacked and no library is needed.
+
+        players unpacks the roster database (gamemodes/database/t3db/nhl_game.db) and its description
+        file in memory, reads the player tables and prints counts and, for five players, numbers only
+        (never names). It needs the Oodle library like chunks does. It writes nothing.
         """;
 
     /// <returns>0, or 1 when the command could not be carried out.</returns>
@@ -53,6 +59,7 @@ public static class ExtractCli
         {
             ["index", _] => options.Count == 0,
             ["chunks", _, _] => true,
+            ["players", _] => !options.ContainsKey("--list"),
             _ => false,
         };
         if (!valid)
@@ -70,7 +77,7 @@ public static class ExtractCli
 
         byte[]? list = null;
         OodleDecompressor? oodle = null;
-        if (positional[0] == "chunks")
+        if (positional[0] is "chunks" or "players")
         {
             if (options.TryGetValue("--list", out var listPath))
             {
@@ -105,7 +112,87 @@ public static class ExtractCli
             return Index(index, output, error);
         }
 
+        if (positional[0] == "players")
+        {
+            return Players(index, unpacker!, output, error);
+        }
+
         return Chunks(index, positional[2], list, unpacker, output, error);
+    }
+
+    /// <summary>The roster database and its description file, as they are named in the loose-file list.</summary>
+    public const string RosterDatabase = "gamemodes/database/t3db/nhl_game.db";
+
+    public const string RosterDescription = "gamemodes/database/t3db/nhl_game-meta.xml";
+
+    /// <summary>
+    /// The whole path for the manual step: index, chunks, loose-file list, the two files unpacked in
+    /// memory with <paramref name="decompressor"/>, then <see cref="PlayerReport"/>.
+    /// </summary>
+    public static int Players(ArchiveIndex index, IBlockDecompressor decompressor, TextWriter output, TextWriter error)
+    {
+        try
+        {
+            var chunks = ChunkTable.Build(index);
+            var files = LooseFileList.Load(index, chunks, decompressor);
+            byte[] Unpack(string name)
+            {
+                var file = files.LastOrDefault(f => f.Name == name)
+                    ?? throw new ArchiveFormatException($"The file '{name}' is not in the loose-file list");
+                return FileChunks.Locate(index.Source, chunks, file).Unpack(index.Source, decompressor);
+            }
+
+            var database = Unpack(RosterDatabase);
+            var description = Unpack(RosterDescription);
+            output.WriteLine($"Unpacked in memory: {RosterDatabase} {database.Length} bytes, {RosterDescription} {description.Length} bytes");
+            return PlayerReport(database, description, output, error);
+        }
+        catch (ArchiveFormatException e)
+        {
+            error.WriteLine($"The players could not be read: {e.Message}");
+            return 1;
+        }
+    }
+
+    /// <summary>
+    /// Reads the player tables from the bytes of a database and its description and prints counts and the
+    /// numbers of five players spread over the table. Names are never printed.
+    /// </summary>
+    public static int PlayerReport(byte[] database, byte[] description, TextWriter output, TextWriter error)
+    {
+        try
+        {
+            var db = T3dbDatabase.Open(database, description);
+            var catalog = PlayerCatalog.Read(db);
+            var players = catalog.Players;
+            output.WriteLine($"Tables in the database: {db.TableCount}");
+            output.WriteLine($"Players: {players.Count} ({players.Count(p => p.IsGoalie)} goalies; without a rating record: {catalog.WithoutRatings})");
+            output.WriteLine("By position (0 C, 1 LW, 2 RW, 3 LD, 4 RD, 5 G): " + string.Join(", ", players.GroupBy(p => p.Position).OrderBy(g => g.Key).Select(g => $"{g.Key}: {g.Count()}")));
+            output.WriteLine($"Distinct teams: {players.Select(p => p.Team).Distinct().Count()}; distinct game numbers: {players.Select(p => p.GameId).Distinct().Count()}; distinct picture numbers: {players.Select(p => p.ArtId).Distinct().Count()}");
+            output.WriteLine("Fields read per player: game_id, artid, firstname, lastname, positionprimary, team, skill_overall, and the skill_ and c_ columns of the rating record");
+            foreach (var (label, group) in new[] { ("Skater", players.Where(p => !p.IsGoalie && p.Overall is not null)), ("Goalie", players.Where(p => p.IsGoalie && p.Overall is not null)) })
+            {
+                var sample = group.FirstOrDefault();
+                if (sample is not null)
+                {
+                    output.WriteLine($"{label} attribute columns ({sample.Attributes.Count}): {string.Join(", ", sample.Attributes.Keys.Order(StringComparer.Ordinal))}");
+                }
+            }
+
+            for (var i = 0; i < 5 && players.Count > 0; i++)
+            {
+                var p = players[i * players.Count / 5];
+                var some = string.Join(", ", p.Attributes.OrderBy(a => a.Key, StringComparer.Ordinal).Take(4).Select(a => $"{a.Key} {a.Value}"));
+                output.WriteLine($"  game_id {p.GameId}, artid {p.ArtId}, position {p.Position}, team {p.Team}, skill_overall {p.Overall?.ToString() ?? "none"}; first columns: {some}");
+            }
+
+            return 0;
+        }
+        catch (ArchiveFormatException e)
+        {
+            error.WriteLine($"The players could not be read: {e.Message}");
+            return 1;
+        }
     }
 
     /// <summary>
