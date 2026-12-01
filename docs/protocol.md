@@ -974,9 +974,15 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `cross` (OK) returns to the main menu. No 301, 104, 707 or 102 followed. No crash
   and no `Critical` line in the emulator log. The next entry sends `login` with `CP` 0
   again and, answered 67684, shows the welcome screen.
-- Behavior (code, not run): after a success to 401 the game asks 301 `deckInfo` and
-  perhaps 104 `gamerGetInfo`, and 707 `SquadLoad`. A success to 301 and 104 with no
-  squad loaded crashes the team bar (R-027).
+- Behavior (code and screen scripts, not run): after a success to 401 with cards the
+  game asks 707 `SquadLoad`, then 301 `deckInfo` and perhaps 104 `gamerGetInfo` (the
+  entry below). A success to 301 and 104 with no squad loaded crashes the team bar
+  (R-027).
+- Behavior (seen, empty success to every other `CardHouse` request, T-083): 301 on the
+  welcome screen is answered once and not asked again on the name screen; after the
+  creation `login`, 819 (3, 4, 5, 7) and 401 follow, and the empty 401 success gives
+  the same "Failed to retrieve data" and main menu; no 707, 104 or further 301. No
+  crash.
 - Layout (replies, from the binary): `CreatePackResponse` (19 fields, with `CDAT`,
   `NUM`, `NRND`, `CRRD`, `NSEL`, `RUND`, `ENT`), `DeckInfoResponse` (18 fields, with
   `HNME`, `HABR`, `RATE`, `NUPK`, `UCDL`); `StockInfo` (`ARTD`, `ID`, `META`, `NAM1`,
@@ -986,13 +992,44 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   is saved; 401, 301 and 104 get the default error reply.
 - Also seen: 102 `logout` when HUT is left with "back" from the name screen (not after
   the error popup).
-- Unknown: which reply fields the starter pack and team preview need; whether empty
-  stock lists are enough there.
-- Evidence: R-028; session `20261201-002721Z-4f2510` (connection 6, messages 38, 41,
-  50 and 72); session `20261201-032205Z-0658f7` (connection 6, messages 46 to 51 and
-  62); `CardHouseHandlerTests`; binary `0x4119cd0`, `0x407f290`, `0x40e14f0`,
+- Evidence: R-028; R-029; session `20261201-002721Z-4f2510` (connection 6, messages
+  38, 41, 50 and 72); session `20261201-032205Z-0658f7` (connection 6, messages 46 to
+  51 and 62); session `20261201-034528Z-ca2d13` (connection 6, messages 39 and 46 to
+  51); `CardHouseHandlerTests`; binary `0x4119cd0`, `0x407f290`, `0x40e14f0`,
   `0x4065e10`, `0x406b6c0`, `0x406b940`.
-- Last updated: 2026-11-30 (T-082)
+- Last updated: 2026-11-30 (T-083)
+
+### CardHouse: starter pack and team preview replies
+- Status: confirmed in the code (R-029), not seen on a connection except that an empty
+  401 success fails. Meaning of the card numbers: inferred from sample data.
+- Direction: server to game
+- Transport: Blaze (component 2148): 819 `getStockInfo`, 401 `createPack`, 707
+  `SquadLoad`, 301 `deckInfo`, 104 `gamerGetInfo`.
+- Layout (819): the reply with `INTY` 3 must have an entry 0 in `STIF` before any
+  player card is built; its list may be empty (`StockInfo.ID` matches a card's `PCTY`,
+  `NAM1` names the type). An empty reply or an error makes the game read a bad address
+  (`0x401f43a` to `0x401f4a5`). Other card kinds need entry 0 of type 4.
+- Layout (401): `CreatePackResponse` `CDAT`, at least one card; `RUND`, `NRND`,
+  `CRRD`, `NSEL` left out. Others may be absent.
+- Layout (`CardData`, player): `CID` not 0; `SUB` 0 C, 1 LW, 2 RW, 3 LD, 4 RD, 5
+  goalie; `DBID` above 0; `STRD` last name then first name; `ATTR` and `TRNG` (boosts)
+  five entries or more each; `RTNG`, `POSI`, `TMID` (777 free agent), `ARTI`. Sent on
+  to the screen: `CAID`, `GMID`, `PCTY`, `STYL`, `HAND`, `GRAD`, `RARE` and others
+  (R-029 section 3). Inferred: `ARTI` is the roster picture number `artid`, `GMID` the
+  roster `game_id`, `CAID` 100000 + `game_id`, `TMID` the roster team number.
+- Layout (707): `SquadLoadResponse` with `ACTV` 1, `SQID`, `UID`, `PLRS` (cards), `LN`
+  (`SquadLine`: `LT` 0 to 9, `LI` from 1, `CDS` card ids; counts in R-029 section 5),
+  `NAME`, `TMAB`, `LOGO`. A success without `ACTV` 1 makes the preview read an empty
+  pointer (`0x406f9e9`).
+- Layout (301, 104): `UID`, `HNME`, `HABR`; `UID`, `CRED`, `INFO` (`NAME`, `TMAB`).
+  Safe as successes only once a 707 reply as above is held.
+- Behavior: order on the preview: 819, 401, 707, 301, 104. A refused 401 ends it.
+- Our answer: unchanged (T-083 changed no code): 819 empty success; 401, 707, 301 and
+  104 the default error reply.
+- Unknown: whether the game accepts all this in a run; a card count other than 10;
+  coach cards; which numbers a match needs.
+- Evidence: R-029; R-027.
+- Last updated: 2026-11-30 (T-083)
 
 ### CardHouse: userGenTransfer (109)
 - Status: confirmed for the request and what follows a refusal (run); the success reply

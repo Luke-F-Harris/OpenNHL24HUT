@@ -1031,3 +1031,28 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
   an earlier session's script, not committed. Firewall rules kept; server and game
   stopped.
 - Next: T-083 (owner's order).
+
+## 2026-11-30  T-083  What the starter pack must hold
+- Changed: `docs\research\R-029-starter-pack.md` (new); `docs\protocol.md`;
+  `feature_list.json` (passes). No code and no design or ADR change.
+- Verified: (1) and (2) the finding holds question, method, evidence and conclusion, with
+  binary addresses and a confidence for the reply fields of 401, 707, 301 and 104, the
+  stock entry and card numbers, the behavior on error, proposed tasks and unknowns.
+  (3) one agent run with the game test: protocol log session `20261201-034528Z-ca2d13`,
+  emulator log `20261201-034531-340Z.log`, pictures `.local\agent-test\20261201-034529Z\`.
+  Only `blaze.component_reply_error_codes` was set to `{ "2148": 0 }`, restored with
+  `git checkout`. As predicted, the empty success to `createPack` (message 51) gave
+  "Failed to retrieve data", no 707 followed, OK led to the main menu; no crash, no
+  `Critical` line. `net-report.ps1` (strict) and `snapshot-game.ps1 -Compare` exit 0 (in
+  the run and again after it). (4) protocol record updated; `check-repo.ps1` exit 0.
+  `scripts\init.ps1` exit 0 before the work.
+- Result: passes=true
+- Blockers: none. The proposed build tasks and the questions in R-029, "For the owner",
+  need the owner.
+- Dead ends: none.
+- Notes: from the code, not run: the empty stock replies the server sends today would
+  crash the game once it is given cards (type 3 needs an entry 0), and a `SquadLoad`
+  success without `ACTV` 1 would crash the team preview. R-028's order of the preview's
+  services was wrong (707 comes before 301). The keyboard picture used an earlier
+  session's script, not committed. Firewall rules kept; server and game stopped.
+- Next: the owner decides on R-029's proposals; T-084 (owner's order).
