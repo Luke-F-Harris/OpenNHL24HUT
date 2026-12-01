@@ -1,12 +1,12 @@
-using Hut.Core.Config;
 using Hut.Data;
+using Hut.Tests.Shared;
 using Microsoft.Data.Sqlite;
 
 namespace Hut.Admin.Tests;
 
 /// <summary>
-/// hut-admin club (T-093): prints the saved club. Every player here is made up; the real
-/// names of a real list appear on the console only.
+/// hut-admin club (T-093, T-100): prints the saved club, its players from the catalog. Every player
+/// here is made up; the real names of a real catalog appear on the console only.
 /// </summary>
 public sealed class ClubCommandTests : IDisposable
 {
@@ -56,18 +56,18 @@ public sealed class ClubCommandTests : IDisposable
         Assert.Contains("ledger sum 4321", output);
         Assert.Contains("Cards: 12", output);
         Assert.Contains("Lineup: 3 slots", output);
-        // One line per card and one per slot, the made-up names from the list.
-        Assert.Contains("Madeup1", output);
-        Assert.Contains("Madeup12", output);
+        // One line per card and one per slot, the made-up names from the catalog.
+        Assert.Contains("Madeup1001", output);
+        Assert.Contains("Madeup1012", output);
         var lineupAt = output.IndexOf("Lineup:", StringComparison.Ordinal);
-        Assert.True(output.IndexOf("Madeup2", lineupAt, StringComparison.Ordinal) > lineupAt);
+        Assert.True(output.IndexOf("Madeup1002", lineupAt, StringComparison.Ordinal) > lineupAt);
     }
 
     [Fact]
-    public void Without_a_player_list_the_cards_show_their_numbers_only()
+    public void Without_a_catalog_the_cards_show_their_numbers_only()
     {
         Save("Keepers", "KEP", 10);
-        File.Delete(PlayerList.PathIn(root));
+        File.Delete(CatalogReader.PathIn(root));
 
         var (code, output, _) = Run();
 
@@ -107,22 +107,13 @@ public sealed class ClubCommandTests : IDisposable
 
     private void Save(string name, string abbreviation, long coins)
     {
-        var players = Enumerable.Range(1, 12).Select(i => new PlayerEntry(
-            $"Testy{i}", $"Madeup{i}", (i - 1) % 6, 1000 + i, 2000 + i, 30 + i, 70 + i, [1, 2, 3, 4, 5], InPack: i <= 10)).ToList();
-        Directory.CreateDirectory(Path.GetDirectoryName(PlayerList.PathIn(root))!);
-        File.WriteAllText(
-            PlayerList.PathIn(root),
-            "{ \"players\": ["
-            + string.Join(",", players.Select(p =>
-                $"{{\"first_name\":\"{p.FirstName}\",\"last_name\":\"{p.LastName}\",\"position\":\"{new[] { "C", "LW", "RW", "LD", "RD", "G" }[p.Position]}\","
-                + $"\"game_id\":{p.GameId},\"art_id\":{p.ArtId},\"team_id\":{p.TeamId},\"overall\":{p.Overall},"
-                + $"\"ratings\":[1,2,3,4,5],\"pack\":{(p.InPack ? "true" : "false")}}}"))
-            + "] }");
+        var players = MadeUpCatalog.Pool(2);
+        MadeUpCatalog.Write(CatalogReader.PathIn(root), players);
         ClubStore.Open(ClubStore.PathIn(root)).CreateClub(new NewClub(
             name,
             abbreviation,
             coins,
-            players.Select((p, at) => new NewCard(at + 1, p.GameId, p.InPack ? "starter_pack" : "starter_squad")).ToList(),
+            players.Select((p, at) => new NewCard(at + 1, p.GameId, at < 10 ? "starter_pack" : "starter_squad")).ToList(),
             [1, 3, 2]));
     }
 

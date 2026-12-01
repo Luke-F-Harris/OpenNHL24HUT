@@ -4,17 +4,21 @@ using Hut.Core.Config;
 namespace Hut.Server.Tests;
 
 /// <summary>
-/// The stock reply and the starter pack cards of T-090 (R-029 sections 2 to 4). Every
-/// player here is made up.
+/// The stock reply and the starter pack cards (T-090, R-029 sections 2 to 4), with the cards
+/// chosen from a made-up catalog.db by the starter squad rules (T-100). Every player here is made up.
 /// </summary>
-public sealed class StarterPackTests
+public sealed class StarterPackTests : IDisposable
 {
     private const ushort CreatePack = 401;
+
+    private readonly CatalogWorld world = new();
+
+    public void Dispose() => world.Dispose();
 
     [Fact]
     public void The_player_type_stock_list_holds_an_empty_entry_numbered_0()
     {
-        var body = Success(Dispatch("{}", null, CardHouseHandlers.GetStockInfo, StockType(3)));
+        var body = Success(world.Start().Send(CardHouseHandlers.GetStockInfo, StockType(3)));
 
         Assert.Equal(["INTY", "STIF"], Tags(body));
         Assert.Equal(3, Number(body, "INTY"));
@@ -34,7 +38,7 @@ public sealed class StarterPackTests
     [InlineData(7)]
     public void The_other_stock_lists_stay_empty_successes(int type)
     {
-        var result = Dispatch("{}", null, CardHouseHandlers.GetStockInfo, StockType(type));
+        var result = world.Start().Send(CardHouseHandlers.GetStockInfo, StockType(type));
 
         Assert.True(result.Handled);
         var reply = Assert.IsType<Frame>(result.Reply);
@@ -42,9 +46,9 @@ public sealed class StarterPackTests
     }
 
     [Fact]
-    public void Without_a_player_list_createPack_is_refused()
+    public void Without_a_saved_club_createPack_is_refused()
     {
-        var result = Dispatch("""{ "blaze": { "default_reply_error_code": 1 } }""", null, CreatePack);
+        var result = world.Start("""{ "blaze": { "default_reply_error_code": 1 } }""").Send(CreatePack);
 
         Assert.False(result.Handled);
         Assert.Equal(FrameKind.ErrorReply, Assert.IsType<Frame>(result.Reply).Kind);
@@ -53,7 +57,7 @@ public sealed class StarterPackTests
     [Fact]
     public void CreatePack_answers_with_the_cards_and_no_round_fields()
     {
-        var body = Success(Dispatch("{}", List(), CreatePack));
+        var body = Success(world.Created().Send(CreatePack));
 
         // R-029 section 4: nothing else is required, and RUND, NRND, CRRD and NSEL stay out.
         Assert.Equal(["CDAT"], Tags(body));
@@ -63,44 +67,74 @@ public sealed class StarterPackTests
     }
 
     [Fact]
-    public void The_cards_are_the_marked_players_numbered_by_their_place_in_the_list()
+    public void The_cards_are_the_pack_players_of_the_rules_numbered_by_their_place_in_the_squad()
     {
-        var cards = Cards(Dispatch("{}", List(), CreatePack));
+        var cards = Cards(world.Created().Send(CreatePack));
 
-        // Every second player of the 20 is marked.
-        Assert.Equal(Enumerable.Range(0, 10).Select(i => (long)(2 * i + 1)), cards.Select(c => Number(c, "CID")));
+        var expected = world.Expected.Cards
+            .Select((card, at) => (card, id: at + 1L))
+            .Where(c => c.card.InPack)
+            .ToList();
+        Assert.Equal(expected.Select(c => c.id), cards.Select(c => Number(c, "CID")));
+        Assert.Equal(expected.Select(c => (long)c.card.Player.GameId), cards.Select(c => Number(c, "DBID")));
     }
 
     [Fact]
-    public void A_card_holds_every_field_the_game_needs()
+    public void A_card_holds_every_field_the_game_needs_from_the_catalog_and_the_rules()
     {
-        var card = Cards(Dispatch("{}", List(), CreatePack))[1];
+        var cards = Cards(world.Created().Send(CreatePack));
+        var (expectedCard, id) = world.Expected.Cards
+            .Select((card, at) => (card, id: at + 1L))
+            .Where(c => c.card.InPack)
+            .ElementAt(2);
+        var player = expectedCard.Player;
+        var card = cards[2];
 
-        // The third player of the list: R-029 section 3.
-        Assert.Equal(3, Number(card, "CID"));
-        Assert.Equal(2, Number(card, "SUB"));
-        Assert.Equal(2, Number(card, "POSI"));
-        Assert.Equal(1003, Number(card, "DBID"));
-        Assert.Equal(1003, Number(card, "GMID"));
-        Assert.Equal(101003, Number(card, "CAID"));
-        Assert.Equal(2003, Number(card, "ARTI"));
-        Assert.Equal(33, Number(card, "TMID"));
-        Assert.Equal(73, Number(card, "RTNG"));
+        Assert.Equal(id, Number(card, "CID"));
+        Assert.Equal(player.Position, Number(card, "SUB"));
+        Assert.Equal(player.Position, Number(card, "POSI"));
+        Assert.Equal(player.GameId, Number(card, "DBID"));
+        Assert.Equal(player.GameId, Number(card, "GMID"));
+        Assert.Equal(100000 + player.GameId, Number(card, "CAID"));
+        Assert.Equal(player.ArtId, Number(card, "ARTI"));
+        Assert.Equal(player.Team, Number(card, "TMID"));
+        Assert.Equal(player.Overall!.Value, Number(card, "RTNG"));
         var names = Assert.IsType<TdfList>(Value(card, "STRD"));
         Assert.Equal(TdfType.Text, names.ElementType);
         // The last name stands first.
-        Assert.Equal(["Madeup3", "Testy3"], names.Items.Select(i => Assert.IsType<TdfText>(i).Value));
-        Assert.Equal([13, 23, 33, 43, 53], Numbers(card, "ATTR"));
-        Assert.Equal([0, 0, 0, 0, 0], Numbers(card, "TRNG"));
+        Assert.Equal([player.LastName, player.FirstName], names.Items.Select(i => Assert.IsType<TdfText>(i).Value));
+        Assert.Equal(expectedCard.Ratings.Select(r => (long)r), Numbers(card, "ATTR"));
+        Assert.Equal(new long[] { 0, 0, 0, 0, 0 }, Numbers(card, "TRNG"));
         Assert.Equal(
             ["ARTI", "ATTR", "CAID", "CID", "DBID", "GMID", "GRAD", "POSI", "RTNG", "STRD", "SUB", "TMID", "TRNG"],
             Tags(card).Order(StringComparer.Ordinal));
     }
 
     [Fact]
+    public void The_five_ratings_are_the_rules_attributes_for_a_skater_and_a_goalie()
+    {
+        var cards = Cards(world.Created().Send(401));
+        var byGameId = world.Pool.ToDictionary(p => p.GameId);
+
+        // The pack holds one goalie: skating, shooting, hands, checking, defense from its own attributes.
+        var goalie = Assert.Single(cards, c => Number(c, "SUB") == 5);
+        var attributes = byGameId[(int)Number(goalie, "DBID")].Attributes;
+        Assert.Equal(
+            new[] { "skill_athletics", "skill_control", "skill_control", "skill_athletics", "skill_reflex" }
+                .Select(name => (long)attributes[name]),
+            Numbers(goalie, "ATTR"));
+        var skater = cards.First(c => Number(c, "SUB") != 5);
+        var own = byGameId[(int)Number(skater, "DBID")].Attributes;
+        Assert.Equal(
+            new[] { "skill_skate", "skill_shoot", "skill_puck", "skill_physical", "skill_defense" }
+                .Select(name => (long)own[name]),
+            Numbers(skater, "ATTR"));
+    }
+
+    [Fact]
     public void Every_card_has_an_id_a_definition_number_and_five_ratings()
     {
-        var cards = Cards(Dispatch("{}", List(), CreatePack));
+        var cards = Cards(world.Created().Send(CreatePack));
 
         Assert.All(cards, card =>
         {
@@ -112,12 +146,38 @@ public sealed class StarterPackTests
         });
     }
 
+    [Fact]
+    public void A_team_that_is_not_in_the_catalog_s_team_table_is_sent_as_the_free_agent_number()
+    {
+        // Only the teams 0 to 15 exist: players of 16 to 31 have a team number the roster does not know.
+        using var half = new CatalogWorld(teams: Enumerable.Range(0, 16));
+
+        var cards = Cards(half.Created().Send(CreatePack));
+        var team = half.Pool.ToDictionary(p => p.GameId, p => p.Team);
+
+        Assert.All(cards, card =>
+        {
+            var own = team[(int)Number(card, "DBID")];
+            Assert.Equal(own < 16 ? own : 777, Number(card, "TMID"));
+        });
+        Assert.Contains(cards, card => Number(card, "TMID") == 777);
+    }
+
+    [Fact]
+    public void The_squad_logo_is_a_team_of_the_roster_even_when_the_first_card_has_none()
+    {
+        using var half = new CatalogWorld(teams: Enumerable.Range(0, 16));
+        var squad = half.Created().Send(CardHouseHandlers.SquadLoad).Body();
+
+        Assert.InRange(Number(squad, "LOGO"), 0, 15);
+    }
+
     [Theory]
     [InlineData("{}", 1)]
     [InlineData("""{ "blaze": { "card_house": { "card_grade": 3 } } }""", 3)]
     public void The_card_grade_comes_from_the_settings(string settings, int grade) =>
         Assert.All(
-            Cards(Dispatch(settings, List(), CreatePack)),
+            Cards(world.Created(settings).Send(CreatePack)),
             card => Assert.Equal(grade, Number(card, "GRAD")));
 
     [Theory]
@@ -146,38 +206,10 @@ public sealed class StarterPackTests
         Assert.Equal(1, HutConfig.Load(path).Blaze.CardHouseCardGrade);
     }
 
-    // 20 made-up players; every second one is in the pack. Positions repeat 0 to 5.
-    private static PlayerList List() => new(Enumerable.Range(1, 20).Select(i => new PlayerEntry(
-        FirstName: $"Testy{i}",
-        LastName: $"Madeup{i}",
-        Position: (i - 1) % 6,
-        GameId: 1000 + i,
-        ArtId: 2000 + i,
-        TeamId: 30 + i,
-        Overall: 70 + i,
-        Ratings: [10 + i, 20 + i, 30 + i, 40 + i, 50 + i],
-        InPack: i % 2 == 1)).ToList());
-
     private static TdfStruct StockType(int type) => new([new TdfField("INTY", new TdfInteger(type))]);
 
-    private static Dispatched Dispatch(string settings, PlayerList? players, ushort command, TdfStruct? body = null)
-    {
-        var config = HutConfig.Parse(settings, Path.GetTempPath()).Blaze;
-        var request = new Frame(CardHouseHandlers.Component, command, 9, FrameKind.Request)
-        {
-            Body = body is null ? ReadOnlyMemory<byte>.Empty : TdfEncoder.Encode(body),
-        };
-        return new Dispatcher(config, CardHouseHandlers.Create(config, players)).Dispatch(request);
-    }
-
     // Decoded from the reply's bytes, as the game would read them.
-    private static TdfStruct Success(Dispatched result)
-    {
-        Assert.True(result.Handled);
-        var reply = Assert.IsType<Frame>(result.Reply);
-        Assert.Equal(FrameKind.Reply, reply.Kind);
-        return TdfDecoder.Decode(reply.Body.Span);
-    }
+    private static TdfStruct Success(Dispatched result) => result.Body();
 
     private static List<TdfStruct> Cards(Dispatched result) =>
         Assert.IsType<TdfList>(Value(Success(result), "CDAT")).Items.Select(Assert.IsType<TdfStruct>).ToList();

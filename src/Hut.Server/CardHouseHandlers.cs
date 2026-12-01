@@ -1,5 +1,6 @@
 using Hut.Blaze;
 using Hut.Core.Config;
+using Hut.Core.Starter;
 using Hut.Data;
 
 namespace Hut.Server;
@@ -9,12 +10,14 @@ namespace Hut.Server;
 /// login's result alone picks the next screen; the server answers it as a player who has
 /// no team yet, and the login that creates a team with success (R-028). The two requests
 /// sent beside the entry login accept an empty reply, except the player type stock list,
-/// which a player card needs (R-029). With a player list, the starter pack is answered
-/// with its cards. The login that creates a team saves the club (name, abbreviation, the
-/// player list's players as its cards, the lineup and the starting coins as a ledger row)
-/// in club.db in one transaction, replacing a saved club after a backup (T-093); the squad
-/// and team requests (T-091) are answered from the saved club. The entry login still
-/// answers "no team" (the hub tasks come later).
+/// which a player card needs (R-029). The login that creates a team reads catalog.db
+/// (read only), chooses the starter squad with the starter squad rules (T-099), and saves
+/// the club (name, abbreviation, the 20 cards, the lineup and the starting coins as a
+/// ledger row) in club.db in one transaction, replacing a saved club after a backup
+/// (T-093). If the catalog is missing or too small, the login fails with the handler
+/// error and nothing is saved. The starter pack, the squad and the team requests are
+/// answered from the saved club, its cards' fields from the catalog and the rules (T-100).
+/// The entry login still answers "no team" (the hub tasks come later).
 /// </summary>
 public static class CardHouseHandlers
 {
@@ -27,18 +30,25 @@ public static class CardHouseHandlers
     public const ushort DeckInfo = 301;
     public const ushort GamerGetInfo = 104;
 
+    private const string PackSource = "starter_pack";
+    private const string SquadSource = "starter_squad";
+
     // StockInfoRequestType (R-029): the player types.
     private const int PlayerTypes = 3;
 
-    /// <param name="players">The player list; without one createPack is not handled.</param>
+    /// <param name="starterRules">The starter squad rules (config section starter_club); the shipped ones if null.</param>
+    /// <param name="catalogPath">
+    /// catalog.db; without a path no club is saved and the pack and squad requests are refused.
+    /// </param>
     /// <param name="store">
-    /// The club database; without one no club is saved and the squad and team requests are
+    /// The club database; without one no club is saved and the pack, squad and team requests are
     /// refused.
     /// </param>
     public static Dictionary<(ushort Component, ushort Command), BlazeHandler> Create(
-        BlazeConfig config, PlayerList? players = null, ClubStore? store = null)
+        BlazeConfig config, StarterSquadConfig? starterRules = null, string? catalogPath = null, ClubStore? store = null)
     {
-        var handlers = new Dictionary<(ushort Component, ushort Command), BlazeHandler>
+        var starter = starterRules ?? StarterSquadConfig.Default;
+        return new Dictionary<(ushort Component, ushort Command), BlazeHandler>
         {
             [(Component, Login)] = request =>
             {
@@ -48,16 +58,17 @@ public static class CardHouseHandlers
                         ErrorCode: config.CardHouseLoginErrorCode, Note: "the card login's configured answer (R-027)");
                 }
 
-                // A failed save throws: the dispatcher answers with the handler error, and no
-                // club exists (the old one stays).
-                if (players is not null && store is not null)
+                // A failure throws: a missing or too small catalog, or a failed save. The dispatcher
+                // answers with the handler error, and no club is saved (the old one stays).
+                if (catalogPath is not null && store is not null)
                 {
+                    var squad = StarterSquad.Choose(CatalogReader.Open(catalogPath).Players(), starter);
                     var result = store.CreateClub(NewClub(
-                        players, Text(request.Body, "NAME"), Text(request.Body, "TMAB"), config.CardHouseStartingCoins));
+                        squad, Text(request.Body, "NAME"), Text(request.Body, "TMAB"), config.CardHouseStartingCoins));
                     return new BlazeReply(
-                        Note: "the team creation login: an empty success, the club saved"
+                        Note: "the team creation login: an empty success, the club saved from the catalog"
                         + (result.BackupPath is null ? "" : $", the old club copied to {result.BackupPath}")
-                        + " (R-028, T-093)");
+                        + " (R-028, T-093, T-100)");
                 }
 
                 return new BlazeReply(Note: "the team creation login: an empty success, nothing saved (R-028)");
@@ -66,15 +77,17 @@ public static class CardHouseHandlers
                 ? new BlazeReply(PlayerTypeStock(), Note: "the player type list with its entry 0, empty (R-029)")
                 : new BlazeReply(),
             [(Component, GetCardEnhancementInfo)] = _ => new BlazeReply(),
-        };
-        if (players is not null)
-        {
-            handlers[(Component, CreatePack)] = _ => new BlazeReply(
-                new TdfStruct([new TdfField("CDAT", PlayerCards.Pack(players, config.CardHouseCardGrade))]),
-                Note: "the starter pack from the player list, nothing is saved (R-029)");
 
-            // Refused as before until a club is saved, and without a club database.
-            handlers[(Component, SquadLoad)] = request => Saved(store, players) is not { } saved
+            // The four requests below are refused until a club is saved, and without a club
+            // database or a catalog.
+            [(Component, CreatePack)] = _ => Saved(store, catalogPath, starter) is not { } saved
+                ? new BlazeReply(Declined: true)
+                : new BlazeReply(
+                    new TdfStruct([new TdfField(
+                        "CDAT",
+                        PlayerCards.All(saved.Cards.Where(c => saved.Packed.Contains(c.Id)), config.CardHouseCardGrade))]),
+                    Note: "the starter pack from the saved club, nothing is saved (R-029)"),
+            [(Component, SquadLoad)] = request => Saved(store, catalogPath, starter) is not { } saved
                 ? new BlazeReply(Declined: true)
                 : new BlazeReply(
                     SquadReplies.Squad(
@@ -84,50 +97,54 @@ public static class CardHouseHandlers
                         UserId(request.Body),
                         saved.Club.Name,
                         saved.Club.Abbreviation),
-                    Note: "the squad from the saved club (R-029)");
-            handlers[(Component, DeckInfo)] = request => store?.Load() is not { } club
+                    Note: "the squad from the saved club (R-029)"),
+            [(Component, DeckInfo)] = request => store?.Load() is not { } club
                 ? new BlazeReply(Declined: true)
                 : new BlazeReply(
                     SquadReplies.DeckInfo(UserId(request.Body), club.Name, club.Abbreviation, club.Coins),
-                    Note: "the saved club's name, abbreviation and coins (R-029)");
-            handlers[(Component, GamerGetInfo)] = request => store?.Load() is not { } club
+                    Note: "the saved club's name, abbreviation and coins (R-029)"),
+            [(Component, GamerGetInfo)] = request => store?.Load() is not { } club
                 ? new BlazeReply(Declined: true)
                 : new BlazeReply(
                     SquadReplies.GamerInfo(UserId(request.Body), club.Name, club.Abbreviation, club.Coins),
-                    Note: "the saved club's credits, name and abbreviation (R-029)");
-        }
-
-        return handlers;
+                    Note: "the saved club's credits, name and abbreviation (R-029)"),
+        };
     }
 
-    // The cards are the player list's players in list order, numbered by their place from 1
-    // (the numbers of the starter pack); the lineup takes them by position, then number.
-    // The lines of the squad reply are derived from the lineup (design 3.10 holds slots only).
-    private static NewClub NewClub(PlayerList list, string name, string abbreviation, long coins)
+    // The cards are the squad's players in the rules' order (by position, the pack's cards first),
+    // numbered by their place from 1 (0 means no card); the lineup takes them by position, then
+    // number. The lines of the squad reply are derived from the lineup (design 3.10 holds slots only).
+    private static NewClub NewClub(StarterSquad squad, string name, string abbreviation, long coins)
     {
-        var cards = list.Players
-            .Select((player, at) => (
-                Card: new NewCard(at + 1, player.GameId, player.InPack ? "starter_pack" : "starter_squad"),
-                Player: player))
+        var cards = squad.Cards
+            .Select((card, at) => (
+                Card: new NewCard(at + 1, card.Player.GameId, card.InPack ? PackSource : SquadSource),
+                card.Player.Position))
             .ToList();
         return new NewClub(
             name,
             abbreviation,
             coins,
             cards.Select(c => c.Card).ToList(),
-            cards.OrderBy(c => c.Player.Position).ThenBy(c => c.Card.Id).Select(c => c.Card.Id).ToList());
+            cards.OrderBy(c => c.Position).ThenBy(c => c.Card.Id).Select(c => c.Card.Id).ToList());
     }
 
-    // The saved club's cards with their players; a card whose player the list no longer has
-    // is left out.
-    private static SavedSquad? Saved(ClubStore? store, PlayerList players)
+    // The saved club's cards with their players from the catalog and the rules; a card whose
+    // player the catalog no longer holds, or cannot make a card of, is left out. A missing
+    // or unreadable catalog throws (the handler error).
+    private static SavedSquad? Saved(ClubStore? store, string? catalogPath, StarterSquadConfig starter)
     {
-        if (store?.Load() is not { } club)
+        if (store?.Load() is not { } club || catalogPath is null)
         {
             return null;
         }
 
-        var byGameId = players.Players.ToDictionary(p => p.GameId);
+        var catalog = CatalogReader.Open(catalogPath);
+        var teams = catalog.TeamIds();
+        var byGameId = catalog.Players(club.Cards.Select(c => c.CatalogId))
+            .Select(p => CardPlayer.From(p, starter, teams))
+            .OfType<CardPlayer>()
+            .ToDictionary(p => p.GameId);
         var cards = club.Cards
             .Where(c => byGameId.ContainsKey(c.CatalogId))
             .Select(c => new OwnedCard(c.Id, byGameId[c.CatalogId]))
@@ -139,10 +156,12 @@ public static class CardHouseHandlers
 
         var byId = cards.ToDictionary(c => c.Id);
         var lineup = club.Lineup.Where(s => byId.ContainsKey(s.CardId)).Select(s => byId[s.CardId]).ToList();
-        return new SavedSquad(club, cards, lineup);
+        var packed = club.Cards.Where(c => c.Source == PackSource).Select(c => c.Id).ToHashSet();
+        return new SavedSquad(club, cards, lineup, packed);
     }
 
-    private sealed record SavedSquad(SavedClub Club, IReadOnlyList<OwnedCard> Cards, IReadOnlyList<OwnedCard> Lineup);
+    private sealed record SavedSquad(
+        SavedClub Club, IReadOnlyList<OwnedCard> Cards, IReadOnlyList<OwnedCard> Lineup, IReadOnlySet<long> Packed);
 
     private static string Text(TdfStruct body, string tag) =>
         body.Fields.FirstOrDefault(f => f.Tag == tag)?.Value is TdfText text ? text.Value : "";

@@ -21,8 +21,8 @@ public static class AdminCli
         only reads that process's memory and changes nothing.
 
         club prints the saved club: name, abbreviation, coins, cards and lineup (the players'
-        names come from the temporary player list and appear on the console only). It reads
-        club.db in the data folder of the local data folder and changes nothing.
+        names come from catalog.db and appear on the console only). It reads
+        club.db and catalog.db in the data folder of the local data folder and changes nothing.
         """;
 
     /// <returns>0, or 1 when the command could not be carried out.</returns>
@@ -57,9 +57,12 @@ public static class AdminCli
             if (command == "club")
             {
                 var local = Config().LocalRoot;
-                var playersFile = PlayerList.PathIn(local);
+                var catalogFile = CatalogReader.PathIn(local);
                 return ClubCommand.Run(
-                    ClubStore.OpenExisting(ClubStore.PathIn(local)), PlayerList.Load(playersFile), output, error);
+                    ClubStore.OpenExisting(ClubStore.PathIn(local)),
+                    File.Exists(catalogFile) ? CatalogReader.Open(catalogFile) : null,
+                    output,
+                    error);
             }
 
             if (!options.TryGetValue("--log", out var path))
@@ -70,7 +73,7 @@ public static class AdminCli
 
             return UnhandledCommand.Run(path, show, output, error);
         }
-        catch (Exception e) when (e is ConfigException or ClubStoreException or IOException or UnauthorizedAccessException)
+        catch (Exception e) when (e is ConfigException or ClubStoreException or CatalogReadException or IOException or UnauthorizedAccessException)
         {
             error.WriteLine(e.Message);
             return 1;

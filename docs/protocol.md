@@ -1169,6 +1169,49 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `ClubCommandTests`.
 - Last updated: 2026-12-01 (T-093)
 
+### CardHouse: the starter club from the catalog (T-100)
+- Status: confirmed (run). The cards of the starter pack, the squad and the lineup are real
+  players; every screen up to the tutorial popup showed and nothing crashed. This replaces
+  the temporary player list of T-090 (the file `catalog\player-list.json`, its loader and its
+  tests are gone) in the entries above.
+- Direction: server side; the replies go to the game
+- Transport: Blaze (component 2148): 101 `login` (`CP` 1), 401 `createPack`, 707, 301, 104.
+- Our answer, since T-100: the creation `login` (`CP` 1) reads `catalog.db` (read only) in
+  `.local\data`, chooses the starter squad with the T-099 rules (20 cards, 10 in the pack) and
+  saves the club as in T-093; the card numbers are the squad's order from 1 (by position, the
+  pack's cards first within a position), `catalog_id` the player's game number. 401 answers
+  with the saved club's `starter_pack` cards (10), 707 with its 20 cards, both rebuilt from
+  the catalog and the rules on every request (only card number, game number and source are
+  saved). A card holds the fields of the T-090 entry: `DBID` and `GMID` the catalog's game
+  number, `ARTI` its picture number (`art_id`), `STRD` last then first name, `SUB` and `POSI`
+  the position, `RTNG` the catalog's overall, `ATTR` the five ratings of the rules (a
+  weighted average of catalog attributes, `starter_club` in `config\hut.jsonc`; placeholder),
+  `TRNG` five zeros, `TMID` the player's team number when it is a team of the catalog's
+  `team` table and 777 (free agent, R-029) when it is not (none, -1, unrostered numbers),
+  `CAID` 100000 + game number, `GRAD` the placeholder from `card_grade`. `LOGO` of 707 is
+  the first card's team that is not 777. If `catalog.db` is missing, of another format
+  version or holds too few players, the creation `login` fails with the handler error and a
+  note that names the problem (counts and the path, no names), nothing is saved and an old
+  club stays; 401 and 707 also fail with the handler error when a club is saved but the
+  catalog cannot be read. The entry `login` (`CP` 0) still answers 67684.
+- Behavior (seen, one run, protocol log session `20261201-223608Z-ae0126`, emulator log
+  `20261201-223611-056Z.log`, pictures `.local\agent-test\20261201-223608Z\`): the catalog
+  held 9067 players; the fields still held the name and abbreviation of the earlier runs, so
+  "Open starter pack" created the club (the old one was copied to a backup). The starter pack
+  screen, the card reveal (ten cards, card by card and "reveal all"), the lineup tabs offense,
+  defense, extra attacker and goalies, and the tutorial popup showed; no handler failure, no
+  `Critical` line, no crash dump. Every card showed its player's own portrait, the right team
+  logo and team name, the position, the overall rating and five ratings; goalie cards showed
+  the goalie labels (`HGH`, `LOW`, `QCK`, `POS`, `RBD`) with the placeholder values. The
+  overall ratings on the screens equal those `hut-admin club` printed for the same cards, and
+  after a restart of the server (`Club: ... 20 cards` in its start-up log) `hut-admin club`
+  printed the same 20 cards and 20 lineup slots.
+- Unknown: whether the card grade 1 ("bronze" on the cards) is the grade EA gives these
+  players; which goalie attribute feeds which of the five goalie ratings (placeholder).
+- Evidence: the session above; `SavedClubTests`, `StarterPackTests`, `SquadAndTeamTests`,
+  `CatalogReaderTests`, `CatalogReaderAgreementTests`, `ClubCommandTests`.
+- Last updated: 2026-12-01 (T-100)
+
 ### CardHouse: after the tutorial popup, the hub chain (T-092)
 - Status: the requests and the crash are confirmed (three runs); the replies the hub needs
   are from the code only. The hub's first screen was never shown.

@@ -460,9 +460,7 @@ card number for a player without a club, are T-099 and T-100 rules.
   and position from the roster; the server sends the names and ratings and chooses the
   card and card definition numbers (R-029). So `catalog.db` must hold each player's
   `game_id` and picture number. Owner approved 2026-12-01; not tried in a run.
-- Until `hut-extract` exists, T-090 and T-091 try the card replies with a short player
-  list in a file under `.local\`, never committed (owner, 2026-12-01). It is a
-  temporary stand-in for `catalog.db`.
+- Built in T-100: team creation reads `catalog.db` read-only (`CatalogReader` in `Hut.Data`, which opens the file with SQLite's read-only mode, so nothing can change or create it), maps the rows to the rules' player records, chooses the starter squad with the T-099 rules and saves the club through the T-093 transaction. A card's game number, picture number, names, position and overall come from the catalog row, the five ratings from the rules (the five boosts are zero), the grade from `confighut.jsonc`; a team number that is not in the catalog's `team` table (none, -1, unrostered numbers) is sent as 777, the free agent (R-029). Only the card number, the catalog (game) number and where the card came from are saved in `club.db`; the replies rebuild the cards from the catalog and the rules on each request. If `catalog.db` is missing, is of another format version or holds too few players, the creation login fails with the handler error and a log line (counts and paths, no names), no club is saved and an old one stays. The temporary player list of T-090 (owner, 2026-12-01) and its code are gone.
 - Method: read the archive index, the loose-file list and the database tables with our
   own code (R-009, "Recommended extraction method").
 - Unpacking needs an Oodle library the owner already has. Its path is set in

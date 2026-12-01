@@ -16,6 +16,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Hut.Extract\Hut.Extract.csproj" />
+    <!-- The reader of catalog.db (T-100) must read what the writer of T-098 writes. -->
+    <ProjectReference Include="..\..\src\Hut.Data\Hut.Data.csproj" />
   </ItemGroup>
 
 </Project>

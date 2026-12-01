@@ -1,5 +1,4 @@
 using Hut.Blaze;
-using Hut.Core.Config;
 
 namespace Hut.Server;
 
@@ -40,13 +39,18 @@ public static class SquadReplies
         new TdfField("ACTV", new TdfInteger(1)),
         new TdfField("LN", Lines(lineup)),
         // A team number of the roster: the team bar reads the logo's team number (R-029).
-        new TdfField("LOGO", new TdfInteger(cards[0].Player.TeamId)),
+        new TdfField("LOGO", new TdfInteger(LogoTeam(cards))),
         new TdfField("NAME", new TdfText(name)),
         new TdfField("PLRS", PlayerCards.All(cards, grade)),
         new TdfField("SQID", new TdfInteger(SquadId)),
         new TdfField("TMAB", new TdfText(abbreviation)),
         new TdfField("UID", new TdfInteger(userId)),
     ]);
+
+    // The first card's team that is a team of the roster; the free agent number only if no card has one.
+    private static int LogoTeam(IReadOnlyList<OwnedCard> cards) => cards
+        .Select(card => card.Player.TeamId)
+        .FirstOrDefault(team => team != CardPlayer.FreeAgentTeam, CardPlayer.FreeAgentTeam);
 
     /// <summary>The 301 reply: team name, abbreviation and coins.</summary>
     public static TdfStruct DeckInfo(long userId, string name, string abbreviation, long coins) => new(

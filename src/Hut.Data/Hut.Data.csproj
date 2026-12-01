@@ -1,7 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The club's saved data in SQLite (ADR-0002, design 3.10). The only project that opens
-       club.db; Hut.Core keeps its no-input-and-output rule. -->
+  <!-- The club's saved data in SQLite (ADR-0002, design 3.10) and the read-only reader of
+       catalog.db (design 3.9). The only project that opens club.db and catalog.db;
+       Hut.Core keeps its no-input-and-output rule. -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\Hut.Core\Hut.Core.csproj" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- MIT licence; brings SQLite's native library (SQLitePCLRaw, Apache-2.0). -->

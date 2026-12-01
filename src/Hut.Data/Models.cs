@@ -2,7 +2,7 @@ namespace Hut.Data;
 
 /// <summary>A card to save with a new club.</summary>
 /// <param name="Id">The card's number in the club, above 0.</param>
-/// <param name="CatalogId">The card's definition in the catalog (for now the player list's game number).</param>
+/// <param name="CatalogId">The card's definition in the catalog (the player's game number in catalog.db).</param>
 /// <param name="Source">Where the card came from, for example "starter_pack".</param>
 public sealed record NewCard(long Id, int CatalogId, string Source);
 

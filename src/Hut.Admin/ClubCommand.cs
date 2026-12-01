@@ -1,17 +1,16 @@
-using Hut.Core.Config;
 using Hut.Data;
 
 namespace Hut.Admin;
 
 /// <summary>
-/// hut-admin club: prints the saved club (T-093). With the temporary player list the cards
-/// show their players; the names appear on the console only and are never written anywhere.
+/// hut-admin club: prints the saved club (T-093). With the catalog the cards show their
+/// players; the names appear on the console only and are never written anywhere.
 /// </summary>
 public static class ClubCommand
 {
     private static readonly string[] Positions = ["C", "LW", "RW", "LD", "RD", "G"];
 
-    public static int Run(ClubStore? store, PlayerList? list, TextWriter output, TextWriter error)
+    public static int Run(ClubStore? store, CatalogReader? catalog, TextWriter output, TextWriter error)
     {
         var club = store?.Load();
         if (club is null)
@@ -20,10 +19,10 @@ public static class ClubCommand
             return 0;
         }
 
-        var players = list?.Players.ToDictionary(p => p.GameId) ?? [];
+        var players = catalog?.Players(club.Cards.Select(c => c.CatalogId)).ToDictionary(p => p.GameId) ?? [];
         string Describe(SavedCard card) =>
             players.TryGetValue(card.CatalogId, out var p)
-                ? $"catalog {card.CatalogId}  {p.LastName}, {p.FirstName}  {Positions[p.Position]}  overall {p.Overall}"
+                ? $"catalog {card.CatalogId}  {p.LastName}, {p.FirstName}  {Positions[p.Position]}  overall {p.Overall?.ToString() ?? "?"}"
                 : $"catalog {card.CatalogId}";
 
         output.WriteLine($"Club: {club.Name} [{club.Abbreviation}]");

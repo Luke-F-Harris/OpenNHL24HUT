@@ -65,8 +65,9 @@
       // The team creation login (createPlayer 1) does not use this number: it always
       // gets an empty success (R-028), and it saves the club (T-093): club.db in
       // <local_root>\data (ADR-0002, design 3.10) with the name and abbreviation the game
-      // sent, the 20 cards of the player list below, the lineup and the starting coins as
-      // the first ledger row. A club that is already saved is replaced after a copy of
+      // sent, the 20 cards chosen from catalog.db by the starter_club rules (T-099, T-100), the
+      // lineup and the starting coins as the first ledger row. If catalog.db is missing or holds too
+      // few players, the login fails and nothing is saved. A club that is already saved is replaced after a copy of
       // club.db to <local_root>\data\backups\club-<date>-<time>Z.db, because the entry
       // login still answers "no team" until the hub tasks exist.
       "login_error_code": 67684,
@@ -74,8 +75,6 @@
       // The grade every player card of the starter pack is sent with (CardData grade, 0 to
       // 255). A placeholder, adjusted later (owner, 2026-12-01, design 3.5): which values
       // the game knows and what they look like is unknown (R-029).
-      // The cards come from the player list <local_root>\catalog\player-list.json, which
-      // is never committed (design 3.9). Without that file createPack is refused.
       "card_grade": 1,
 
       // The coins a new team starts with: shown on the team bar and the welcome screens

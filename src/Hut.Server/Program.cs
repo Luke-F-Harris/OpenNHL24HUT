@@ -43,9 +43,8 @@ try
     var clientConfig = ClientConfig.Load(clientConfigPath);
     // The redirector listener also answers the EA Sports sign-in (R-024).
     var signIn = SportsSignIn.FromConfig(config, clientConfig);
-    // The temporary player list in the local data folder (design 3.9, T-090).
-    var playerListPath = PlayerList.PathIn(config.LocalRoot);
-    var players = PlayerList.Load(playerListPath);
+    // The catalog (design 3.9): read only, made by hut-extract. A missing one fails the team creation only.
+    var catalogPath = CatalogReader.PathIn(config.LocalRoot);
     // The club database (ADR-0002, T-093): made and migrated here; the balance must equal the ledger.
     var clubPath = ClubStore.PathIn(config.LocalRoot);
     var clubStore = ClubStore.Open(clubPath);
@@ -54,7 +53,7 @@ try
     var handlers = UtilHandlers.Create(config.Blaze, TimeProvider.System, clientConfig)
         .Concat(LoginHandlers.Create(config.Blaze))
         .Concat(OptInHandlers.Create())
-        .Concat(CardHouseHandlers.Create(config.Blaze, players, clubStore))
+        .Concat(CardHouseHandlers.Create(config.Blaze, config.StarterClub, catalogPath, clubStore))
         .ToDictionary();
     var dispatcher = new Dispatcher(config.Blaze, handlers);
     log = ProtocolLog.Create(config.LocalRoot);
@@ -62,9 +61,7 @@ try
     Console.WriteLine(clientConfig.Sections.Count == 0
         ? $"Client settings: no sections ({clientConfigPath})"
         : $"Client settings: {string.Join(", ", clientConfig.Sections.Keys)} ({clientConfigPath})");
-    Console.WriteLine(players is null
-        ? $"Player list: none, so createPack is refused ({playerListPath})"
-        : $"Player list: {players.Players.Count} players ({playerListPath})");
+    Console.WriteLine(CatalogLine(catalogPath));
     var savedClub = clubStore.Load();
     Console.WriteLine(savedClub is null
         ? $"Club: none saved yet ({clubPath})"
@@ -177,4 +174,17 @@ finally
     certificate?.Dispose();
     log?.Dispose();
     output?.Flush();
+}
+
+// One line for the start-up log: whether team creation can read the catalog (counts only, no names).
+static string CatalogLine(string catalogPath)
+{
+    try
+    {
+        return $"Catalog: {CatalogReader.Open(catalogPath).PlayerCount()} players ({catalogPath})";
+    }
+    catch (CatalogReadException e)
+    {
+        return $"Catalog: not usable, so team creation will fail ({e.Message})";
+    }
 }
