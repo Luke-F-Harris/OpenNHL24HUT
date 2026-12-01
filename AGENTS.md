@@ -112,8 +112,6 @@ When a task adds or changes a command, update this table in the same commit.
 
 - **Tests first** for build tasks. Tests need no game files, no emulator and no
   network beyond loopback.
-- **Task size**: about 100 changed lines. If a task grows well past that, stop and
-  propose splitting it.
 - **C#**: nullable enabled, warnings are errors, `dotnet format` clean. One test
   project per source project.
 - **`Hut.Core`**: game rules and code shared by the programs. No network or console

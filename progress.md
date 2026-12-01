@@ -962,3 +962,17 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
   approval should cover this or it must be changed. The memory reader has not run
   against the game. Firewall rules kept; server and game stopped.
 - Next: the owner decides on T-078.
+
+## 2026-11-30  Plan: T-078 size allowed, size rule removed, T-082 to T-089 added (owner approved; no task closed)
+- Changed: `AGENTS.md` and `docs\tasks.md` (the 100-line task size rule removed at the
+  owner's request); `docs\tasks.md` (T-078 approvals, T-082 to T-089, traceability);
+  `feature_list.json` (new entries T-082 to T-089, passes=false).
+- Verified: `feature_list.json` parses and the only change is the new entries;
+  `check-repo.ps1` exit 0. Documents only.
+- Result: nothing closed.
+- Blockers: none. T-086 needs the owner's controller.
+- Dead ends: none.
+- Notes: the owner allowed the T-078 patch as one task and the path-only check on
+  processes named `nhl24.exe`. T-082 to T-087 are listed under M4, T-088 and T-089
+  under M5; neither milestone is fully detailed.
+- Next: T-078, then T-082, T-083, T-084, each by its own subagent (owner's order).

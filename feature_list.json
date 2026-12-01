@@ -910,5 +910,108 @@
       "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0."
     ],
     "passes": true
+  },
+  {
+    "id": "T-082",
+    "milestone": "M4",
+    "description": "Answer the team creation login: CardHouse login with createPlayer 1 gets an empty success; with createPlayer 0 it keeps the configured error. No other CardHouse handler is added and no team is saved.",
+    "req_ids": ["REQ-003", "REQ-111", "REQ-143"],
+    "verification_steps": [
+      "dotnet test Hut.sln --filter CardHouse passes; tests check that login with createPlayer 1 gets an empty success and with createPlayer 0 the configured error.",
+      "MANUAL: with a team name and abbreviation entered, \"Open starter pack\" sends the creation login, the protocol log shows it answered with success and followed by a request the game makes only after success; the screen that follows, the later requests and any error or crash are recorded in docs/protocol.md.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0.",
+      "docs/protocol.md records the replies; scripts/init.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-083",
+    "milestone": "M4",
+    "description": "Spike: find what the starter pack must hold: the replies to createPack, SquadLoad, deckInfo and gamerGetInfo that the game accepts after team creation, the stock entries the cards need and what a card's numbers refer to. Finding in docs/research/R-029-starter-pack.md.",
+    "req_ids": ["REQ-003", "REQ-010", "REQ-111", "REQ-150"],
+    "verification_steps": [
+      "docs/research/R-029-starter-pack.md exists with question, method, evidence, conclusion.",
+      "The finding states, with binary addresses and a confidence for each: the reply fields read and which are required for the four requests, the stock entries and card numbers needed, the behavior on error, the proposed build tasks, and what is unknown.",
+      "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, and any setting changed for the run is restored.",
+      "docs/protocol.md is updated; check-repo.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-084",
+    "milestone": "M4",
+    "description": "Send the online setting APPEAR_OFFLINE_POLL_INTERVAL as -1 in the preAuth configuration, so the game stops asking for the profile on every update (R-020).",
+    "req_ids": ["REQ-003", "REQ-111", "REQ-143", "REQ-150"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes; a test checks that the shipped settings file sends APPEAR_OFFLINE_POLL_INTERVAL as -1 in the preAuth reply.",
+      "MANUAL: signed in, the game stays on the main menu for at least two minutes; the emulator log shows the profile request no longer repeating, with the count recorded and compared with an earlier run.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0.",
+      "docs/protocol.md is updated; scripts/init.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-085",
+    "milestone": "M4",
+    "description": "Spike (manual): determine whether the starter pack, team preview and hub screens run stably in our emulator build, once the server can show them (U5). Finding in docs/research/R-030-hut-data-screens.md.",
+    "req_ids": ["REQ-003", "REQ-111"],
+    "verification_steps": [
+      "docs/research/R-030-hut-data-screens.md exists with question, method, evidence, conclusion.",
+      "MANUAL: the starter pack, team preview and hub are visited; the finding lists each screen visited, any crash, hang or rendering fault, the emulator log evidence, and the screens not reached.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-086",
+    "milestone": "M4",
+    "description": "Spike (manual): determine why the circle button on the on-screen keyboard can also leave the screen behind it (R-016), including with a real controller. Finding in docs/research/R-031-keyboard-back.md.",
+    "req_ids": ["REQ-003", "REQ-111"],
+    "verification_steps": [
+      "docs/research/R-031-keyboard-back.md exists with question, method, evidence, conclusion.",
+      "MANUAL: the owner presses circle on the on-screen keyboard with a real controller at least five times and reports how often the screen behind also closed.",
+      "The finding states the cause with a confidence, or that it is not determined, and any proposed change.",
+      "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, and any setting changed for the run is restored."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-087",
+    "milestone": "M4",
+    "description": "Optional: the game-test screenshot can include the emulator's on-screen keyboard.",
+    "req_ids": ["REQ-111", "REQ-143"],
+    "verification_steps": [
+      "powershell -File scripts/test-scripts.ps1 passes.",
+      "MANUAL: with the on-screen keyboard open in the game, the screenshot option writes a picture that shows the keyboard.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0.",
+      "The game-test SKILL.md describes the option."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-088",
+    "milestone": "M5",
+    "description": "Spike: find whether the game asks for the onboarding setting ONBOARDING_SETTINGS_ENABLED_HUT around a HUT CPU match and what it needs (R-020). Finding in docs/research/R-032-onboarding-setting.md.",
+    "req_ids": ["REQ-030", "REQ-111", "REQ-150"],
+    "verification_steps": [
+      "docs/research/R-032-onboarding-setting.md exists with question, method, evidence, conclusion.",
+      "The finding states, with binary addresses and a confidence for each: whether and when the name is asked for a HUT CPU match, what happens when it is missing, any proposed change, and what is unknown.",
+      "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, and any setting changed for the run is restored.",
+      "docs/protocol.md is updated; check-repo.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-089",
+    "milestone": "M5",
+    "description": "Spike: find when the game reads GROUP_NAME, PROJECT_ID_HUT and CARD_PACKS (R-020), what they must hold, and whether packs need them at all. Finding in docs/research/R-033-store-settings.md.",
+    "req_ids": ["REQ-021", "REQ-111", "REQ-114", "REQ-150"],
+    "verification_steps": [
+      "docs/research/R-033-store-settings.md exists with question, method, evidence, conclusion.",
+      "The finding states, with binary addresses and a confidence for each: when the three names are read, what they must hold, whether packs need them without any real money, any proposed change, and what is unknown.",
+      "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, and any setting changed for the run is restored.",
+      "docs/protocol.md is updated; check-repo.ps1 exits 0."
+    ],
+    "passes": false
   }
 ]

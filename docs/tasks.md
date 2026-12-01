@@ -12,7 +12,7 @@ Reads with: `docs/requirements.md`, `docs/design.md`, `docs/decisions/`,
   are written down before the work starts.
 - M1 to M3 are broken into tasks. Each later milestone is detailed after the gate
   before it, with owner approval.
-- Each task is about 100 changed lines or less and has one of two types:
+- Each task has one of two types:
   - **build**: verified by a test command or by observable behavior.
   - **spike**: a time-boxed investigation, verified by a written finding in
     `docs/research/` that states question, method, evidence and conclusion. A negative
@@ -448,8 +448,9 @@ T-077 to T-079 added 2026-11-30, owner approved (R-026 "Consequences").
 - Files: `src`, tests, `AGENTS.md` (command table).
 - Do: open only our emulator process, with query and read rights, and write nothing to it
   (the owner approved reading its memory). Print the value; change no config. Follow the
-  stack in `AGENTS.md` (the research script is not shipped). Stop and propose a split if
-  it grows well past the task size.
+  stack in `AGENTS.md` (the research script is not shipped).
+- 2026-11-30, owner approved: asking Windows for the program path of processes named
+  `nhl24.exe`, with a right that cannot read memory, to find ours.
 - Verify: see `feature_list.json`.
 
 ### T-080 Build: Answer the HUT entry as a new player
@@ -478,14 +479,67 @@ before T-078.
 - Verified by: each screen visited, any crash, hang or rendering fault, and the log
   evidence. Screens that need data the server cannot give yet are listed as not reached.
 
-## 6. Later milestones (outlines only)
+## 6. Later milestones (outlines, and the tasks added so far)
 
-Tasks are written after the preceding gate, with owner approval.
+Tasks are written after the preceding gate, with owner approval. T-082 to T-089 were
+added 2026-11-30, owner approved, from the follow-ups of R-016, R-020 and R-028; they
+are not the whole of M4 or M5.
 
 ### M4: HUT loads with a persistent starter club
 - SQLite schema and migrations (ADR-0002); club, collection and wallet services;
   starter club; opaque storage for unknown settings; `hut-extract` first version
   according to T-036; backup, restore and reset commands.
+
+| ID | Type | Title | REQ / Unknown | Depends on |
+|---|---|---|---|---|
+| T-082 | build (manual) | Answer the team creation login | 003, 111, 143 | T-081 |
+| T-083 | spike | What must the starter pack hold? | 003, 010, 111, 150; U2, U4 | T-082 |
+| T-084 | build (manual) | Stop the repeated profile requests | 003, 111, 143, 150 | T-067 |
+| T-085 | spike (manual) | Do the starter pack, preview and hub run stably? | 003, 111; U5 | T-083 and the build tasks it proposes |
+| T-086 | spike (manual, owner's controller) | Circle on the on-screen keyboard | 003, 111 | T-040 |
+| T-087 | build (manual, optional) | The game test pictures the on-screen keyboard | 111, 143 | T-081 |
+
+### T-082 Build: Answer the team creation login
+- Files: `src/Hut.Server`, config, tests, `docs/protocol.md`.
+- Do: only `login` with createPlayer 1 gets an empty success (R-028 section 3).
+  `createPack`, `deckInfo` and `gamerGetInfo` stay refused; nothing is saved, so the
+  next entry again says "no team". Tests first.
+- Verify: see `feature_list.json`.
+
+### T-083 Spike: What must the starter pack hold?
+- Output: `docs/research/R-029-starter-pack.md`. Time box: 3 sessions.
+- Question: which replies to `createPack`, `SquadLoad`, `deckInfo` and `gamerGetInfo`
+  does the game accept after team creation, and which stock entries and card numbers do
+  they need (R-009, R-028 section 4)?
+- Method: static reading of the 1.60 binary, the screen and data files and the logs;
+  game runs may change existing settings if restored. No code is changed; build tasks
+  are proposed.
+- Verify: see `feature_list.json`.
+
+### T-084 Build: Stop the repeated profile requests
+- Files: `config/hut.jsonc`, tests, `docs/protocol.md`.
+- Do: add `APPEAR_OFFLINE_POLL_INTERVAL` `-1` to the `preAuth` configuration with a
+  comment citing R-020. No server code change is expected; if one is needed, say why.
+- Verify: see `feature_list.json`.
+
+### T-085 Spike: Do the starter pack, preview and hub run stably?
+- Output: `docs/research/R-030-hut-data-screens.md`. Time box: 2 sessions.
+- Question: as T-040, for the screens that need card data (U5).
+- Verify: see `feature_list.json`.
+
+### T-086 Spike: Circle on the on-screen keyboard
+- Output: `docs/research/R-031-keyboard-back.md`. Time box: 2 sessions.
+- Question: why can circle on the keyboard also leave the screen behind it (R-016
+  section 4), and does it happen with a real controller?
+- Method: the owner tries a real controller; the agent reads the emulator source and
+  logs. A change is proposed, not made.
+- Verify: see `feature_list.json`.
+
+### T-087 Build (optional): The game test pictures the on-screen keyboard
+- Files: `.claude/skills/game-test/`, script tests.
+- Do: an option of the screenshot action that sends the emulator's own hotkey for a
+  picture with overlays (R-028 "Method").
+- Verify: see `feature_list.json`.
 
 ### M5: Lineups, packs, first CPU match
 - Lineup save and validation; pack definitions, purchase and opening; quick sell;
@@ -493,6 +547,23 @@ Tasks are written after the preceding gate, with owner approval.
 - Dynamic confirmation of T-035 and T-070: start a CPU match with a server-supplied
   opponent the way T-070 found; record the result exactly once; match reward;
   abandoned-match rule.
+
+| ID | Type | Title | REQ / Unknown | Depends on |
+|---|---|---|---|---|
+| T-088 | spike | The onboarding setting around a HUT CPU match | 030, 111, 150 | T-067 and the M5 match tasks (not written) |
+| T-089 | spike | The three store settings | 021, 111, 114, 150 | T-067 |
+
+### T-088 Spike: The onboarding setting around a HUT CPU match
+- Output: `docs/research/R-032-onboarding-setting.md`. Time box: 2 sessions.
+- Question: does the game ask for `ONBOARDING_SETTINGS_ENABLED_HUT` for a HUT CPU
+  match, and what happens when it is missing (R-020 "Consequences")?
+- Verify: see `feature_list.json`.
+
+### T-089 Spike: The three store settings
+- Output: `docs/research/R-033-store-settings.md`. Time box: 2 sessions.
+- Question: when are `GROUP_NAME`, `PROJECT_ID_HUT` and `CARD_PACKS` read, what must
+  they hold, and do packs need them without real money (REQ-114)?
+- Verify: see `feature_list.json`.
 
 ### M6: Local Rivals
 - Strength formula and opponent generator with property tests (design 3.7).
@@ -542,26 +613,26 @@ Other risks:
 ## 8. Traceability
 
 REQ to design section to tasks to features. Feature IDs equal task IDs. "Mx" means the
-requirement is also, or first, addressed in that milestone; M4 and later have no
-tasks yet.
+requirement is also, or first, addressed in that milestone. M4 and M5 have only the
+tasks of section 6 so far.
 
-| REQ | Priority | Design | Tasks (M1 to M3) | Later |
+| REQ | Priority | Design | Tasks | Later |
 |---|---|---|---|---|
 | 001 Signed-in state | MUST | D2, D4 | T-027, T-028, T-029, T-033 | |
 | 002 Local redirection | MUST | D2, D3 | T-020, T-022, T-026, T-029, T-030, T-031, T-032, T-033, T-042, T-044, T-045, T-046, T-057, T-061 to T-064, T-066, T-068, T-069, T-073 | |
-| 003 Login and session | MUST | D4, D5, D15 | T-029, T-033, T-034, T-040, T-042 to T-050, T-052 to T-058, T-060 to T-063, T-065 to T-069, T-071, T-072, T-073, T-074, T-075, T-076, T-077, T-078, T-079, T-080, T-081 | |
-| 010 Starter club | MUST | D6, D11 | | M4 |
+| 003 Login and session | MUST | D4, D5, D15 | T-029, T-033, T-034, T-040, T-042 to T-050, T-052 to T-058, T-060 to T-063, T-065 to T-069, T-071, T-072, T-073, T-074, T-075, T-076, T-077, T-078, T-079, T-080, T-081, T-082 to T-086 | |
+| 010 Starter club | MUST | D6, D11 | T-083 | M4 |
 | 011 Persistence | MUST | D6, D11 | | M4 |
 | 012 Collection | MUST | D6, D11 | | M4 |
 | 013 Lineups | MUST | D6, D11 | | M5 |
 | 014 Card data from files | SHOULD | D10 | T-036 | M4 |
 | 020 Match rewards | MUST | D6, D11 | | M5 |
-| 021 Packs | SHOULD | D6, D11 | | M5 |
+| 021 Packs | SHOULD | D6, D11 | T-089 | M5 |
 | 022 Quick sell | SHOULD | D6, D11 | | M5 |
 | 023 Admin grants and void | SHOULD | D7, D12 | | M5, M6 |
 | 024 Objectives and sets | COULD | D6 | | M7+ |
 | 025 Auction House absent | MUST | D6 | | M5 |
-| 030 CPU match with HUT lineup | MUST | D7 | T-035 | M5 |
+| 030 CPU match with HUT lineup | MUST | D7 | T-035, T-088 | M5 |
 | 031 Record results | MUST | D7, D11 | | M5 |
 | 040 Team strength | MUST | D8 | | M6 |
 | 041 Matched random opponent | MUST | D8 | T-035 | M5, M6 |
@@ -578,10 +649,10 @@ tasks yet.
 | 102 Database backup and reset | MUST | D11, D12 | | M4 |
 | 103 Robust server | MUST | D5, D15 | T-007, T-044, T-047, T-048, T-050 | |
 | 110 Loopback only | MUST | D3 | T-005, T-007, T-065 | |
-| 111 No external game traffic | MUST | D2, D3 | T-021, T-023, T-024, T-025, T-026, T-033, T-039, T-041, T-045, T-046, T-052, T-056, T-057, T-058, T-060, T-040, T-061, T-062, T-064, T-066, T-069, T-073, T-075, T-076, T-077, T-078, T-079, T-080, T-081 | every manual run |
+| 111 No external game traffic | MUST | D2, D3 | T-021, T-023, T-024, T-025, T-026, T-033, T-039, T-041, T-045, T-046, T-052, T-056, T-057, T-058, T-060, T-040, T-061, T-062, T-064, T-066, T-069, T-073, T-075, T-076, T-077, T-078, T-079, T-080, T-081, T-082 to T-089 | every manual run |
 | 112 Clean repository | MUST | D17 | T-001, T-003, T-011, T-031, T-046 | |
 | 113 Untrusted data | MUST | Design section 1 note | | AGENTS.md (Phase 4) |
-| 114 No real money | MUST | D3, D6 | | M5 |
+| 114 No real money | MUST | D3, D6 | T-089 | M5 |
 | 120 Protocol log | MUST | D13 | T-006, T-007, T-021, T-050, T-051 | |
 | 121 Readable logs | SHOULD | D13 | T-006, T-048, T-051 | |
 | 122 Session summary | SHOULD | D12, D13 | T-025 | M6 |
@@ -590,6 +661,6 @@ tasks yet.
 | 140 One-command setup | MUST | D17 | T-002, T-003, T-004 | init.ps1 (Phase 4) |
 | 141 Start and stop | MUST | D17 | T-008, T-024, T-037 | |
 | 142 Separate emulator build | MUST | D2, D17 | T-010, T-011, T-012, T-013, T-061, T-062 | |
-| 143 Tests without the game | SHOULD | D16 | T-002, T-003, T-047, T-048, T-049, T-054, T-055, T-057, T-058, T-064 to T-066, T-069, T-073, T-075, T-077, T-078, T-080 | |
-| 150 Evidence-based protocol record | MUST | D14 | T-020, T-034, T-042, T-043, T-045, T-052 to T-056, T-058, T-061 to T-063, T-067 to T-069, T-071, T-072, T-074, T-076, T-079, T-081 | protocol.md (Phase 4) |
+| 143 Tests without the game | SHOULD | D16 | T-002, T-003, T-047, T-048, T-049, T-054, T-055, T-057, T-058, T-064 to T-066, T-069, T-073, T-075, T-077, T-078, T-080, T-082, T-084, T-087 | |
+| 150 Evidence-based protocol record | MUST | D14 | T-020, T-034, T-042, T-043, T-045, T-052 to T-056, T-058, T-061 to T-063, T-067 to T-069, T-071, T-072, T-074, T-076, T-079, T-081, T-083, T-084, T-088, T-089 | protocol.md (Phase 4) |
 | 151 Session-independent memory | MUST | Phase 4 harness | T-001, T-004 | AGENTS.md, progress.md |
