@@ -870,3 +870,27 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Dead ends: none.
 - Notes: still open from M3: T-040, T-067, T-078, T-081.
 - Next: plan M4 with the owner.
+
+## 2026-11-30  T-081  What team creation needs
+- Changed: new `docs\research\R-028-team-creation.md`; `docs\protocol.md` (`CardHouse`
+  team creation); `feature_list.json` (passes). No code, no setting.
+- Verified: (1) R-028 exists with question, method, evidence, conclusion. (2) it states
+  the screens and requests, the reply fields read, behavior on success and error,
+  proposed tasks and unknowns, with addresses and confidence. (3) agent run, protocol
+  log session `20261201-002721Z-4f2510`, emulator log `20261201-002723-780Z.log`,
+  pictures `.local\agent-test\20261201-002721Z\`: welcome, name screen, name and
+  abbreviation typed on the on-screen keyboard, "Open starter pack" sent `CardHouse`
+  101 with `CP` 1 and got "Failed to retrieve data" (our 67684); OK and circle return
+  to the main menu. No crash. `net-report.ps1` (strict) and `snapshot-game.ps1
+  -Compare` exit 0; no setting was changed. (4) `docs\protocol.md` updated;
+  `check-repo.ps1` exit 0; `scripts\init.ps1` exit 0.
+- Result: passes=true
+- Blockers: none for this task. Team creation cannot be completed until the creation
+  login is answered differently from the entry login (a build task, not yet approved).
+- Dead ends: no setting can answer the two logins differently, so the success path was
+  not run. The skill's pictures do not show the on-screen keyboard.
+- Notes: for the keyboard pictures a script in the session's scratch folder sent the
+  emulator hotkey `lalt, f12` to the test game's window (not kept; R-028 says how). Not
+  reached: starter pack, team preview, tutorial popup, hub. Three follow-up tasks are
+  proposed in R-028. The game was not owner-run.
+- Next: the owner decides on the proposed tasks; T-040 or T-078 remain.

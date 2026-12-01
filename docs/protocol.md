@@ -906,6 +906,38 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   to `0x411f6d0`, `0x41a1bc0`.
 - Last updated: 2026-11-30 (T-080)
 
+### CardHouse: team creation
+- Status: confirmed for the creation request and one error reply (run); the other
+  replies and every later request are from the code only.
+- Direction: game to server, and the replies
+- Transport: Blaze (component 2148). The name screen asks nothing but 301 `deckInfo`;
+  typing sends nothing.
+- Layout (request): "Open starter pack" sends 101 `login` with `CP` 1, `NAME` the team
+  name, `TMAB` the abbreviation, `TMCT` 0, and `FTID` and `UID` as at the entry (which
+  has `CP` 0 and empty texts).
+- Behavior (code `0x407f290`): success: status `OK`, on to the starter pack. Errors
+  2033764 (31, profane), 3737700 and 3803236 (57, 58: profane name or abbreviation),
+  2295908 (35, name exists), 30214244 and 30279780 (banned), 30345316 (463, device
+  limit). Any other error: "Failed to retrieve data" (9999), and OK leaves HUT (seen
+  with 67684, our answer today).
+- Behavior (code, not run): after success the game asks 819 and 5002 for the stock
+  lists (likely again), 401 `createPack` (`CLNT`, `DCID`, `ENT`, `FVTM`, `PTYP`, `UID`),
+  301 `deckInfo` and perhaps 104 `gamerGetInfo`, and 707 `SquadLoad`. A success to 301
+  and 104 with no squad loaded crashes the team bar (R-027).
+- Layout (replies, from the binary): `CreatePackResponse` (19 fields, with `CDAT`,
+  `NUM`, `NRND`, `CRRD`, `NSEL`, `RUND`, `ENT`), `DeckInfoResponse` (18 fields, with
+  `HNME`, `HABR`, `RATE`, `NUPK`, `UCDL`); `StockInfo` (`ARTD`, `ID`, `META`, `NAM1`,
+  `NAM2`) in the map `STIF`, by `StockInfoRequestType` (0 league, 3 player types, 4
+  collectibles, 5 synergy, 7 player types for the auction house).
+- Also seen: 102 `logout` when HUT is left with "back" from the name screen (not after
+  the error popup).
+- Unknown: which reply fields the starter pack and team preview need; whether empty
+  stock lists are enough there.
+- Evidence: R-028; session `20261201-002721Z-4f2510` (connection 6, messages 38, 41,
+  50 and 72); binary `0x4119cd0`, `0x407f290`, `0x40e14f0`, `0x4065e10`, `0x406b6c0`,
+  `0x406b940`.
+- Last updated: 2026-11-30 (T-081)
+
 ### Keep-alive
 - Status: confirmed (seen on a connection).
 - Behavior: after 15 s without traffic the game sends kind 4, component 0, command 0, no
