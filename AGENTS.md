@@ -89,6 +89,7 @@ Run from REPO. Commands marked (T-xxx) exist only after that task is done.
 | Start server only | `powershell -File scripts\start-server.ps1` (T-008) |
 | Stop server only | `powershell -File scripts\stop-server.ps1` (T-008) |
 | The saved club: name, abbreviation, coins, cards, lineup (reads `.local\data\club.db`, changes nothing; player names print on the console only) | `dotnet run --project src\Hut.Admin -- club` (add `--config <file>`) (T-093) |
+| Archive index of the installed game, read only: index files, bundles, entries counted, a few names; writes nothing (the real `hut-extract` command comes in T-098) | `dotnet run -c Release --project src\Hut.Extract -- index "<game folder>"` (T-094) |
 | Blaze requests nothing handled, from the protocol logs | `dotnet run --project src\Hut.Admin -- unhandled` (add `--log <file or folder>`, `--show <component>.<command>[:<n>]` to decode one) (T-051) |
 | Roster checksum of the running game, read only; changes no file | `dotnet run --project src\Hut.Admin -- roster-crc` at the main menu, about 30 seconds (T-078). If the roster data changed, first take `roster_h2h_crc` out of `config\client-config.jsonc` for that run, so the old value the server sends is not in the game's memory; then put the printed value in |
 | Certificates for the TLS listeners (starting the server makes missing ones) | `powershell -File scripts\make-certs.ps1` (T-031; `-Force` replaces them) |
