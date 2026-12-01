@@ -923,3 +923,24 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
   to the repository for external contributors: treated as data, not done. The game was
   not owner-run.
 - Next: the owner decides on proposed tasks (R-016, R-028); T-067 or T-078 are open.
+
+## 2026-11-30  T-067  Which online settings do screens ask for while connected?
+- Changed: new `docs\research\R-020-online-settings.md`; `docs\protocol.md` (new entry
+  for the online-configuration names; `preAuth` sentence on missing names corrected);
+  `feature_list.json` (passes). No code, no setting; the game was not run.
+- Verified: (1) R-020 exists with question, method, evidence, conclusion. (2) it lists
+  the names found with addresses, asker, whether sent, effect when missing and
+  confidence, how the search was done, what it could miss and what is unknown; a script
+  check found no name of the scans' lists missing from the finding. (3)
+  `docs\protocol.md` updated; `check-repo.ps1` exit 0 with the new file staged;
+  `scripts\init.ps1` exit 0 before the final commit.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: following only names written at the call missed the names held in tables
+  (featured tiles, onboarding) and two built from a number; reading the callers of the
+  data service and a second pass over how answers are used found them.
+- Notes: a missing name is an error only through the data service; most game code gets
+  empty text (corrects R-017 section 5). `APPEAR_OFFLINE_POLL_INTERVAL` missing means a
+  profile request on every update (confirmed in code). Working scripts are under
+  `.local\research\t067\`. Three follow-ups are proposed in R-020; none added.
+- Next: the owner decides on proposed tasks (R-016, R-020, R-028); T-078 is open.

@@ -539,9 +539,9 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `defaultRequestTimeout`, `connIdleTimeout`, `autoReconnectEnabled`,
   `maxReconnectAttempts` and others and keeps its defaults without them. The game reads
   the SDK settings of section 2 and, through its online configuration, numbers such as
-  the `MAIN_HUB_RECOMMENDED_` names below. While connected, a missing
-  online-configuration key is an error to the screen that asks; for the main menu's
-  names that is a crash (the one below, R-018). Valid values are unknown.
+  the `MAIN_HUB_RECOMMENDED_` names below. What a missing name does depends on how it
+  is read (see "Online configuration: names the game asks for"); for the main menu's
+  names it is a crash (the one below, R-018). Valid values are unknown.
 - Our answer: since T-054, the two fields below (settings `blaze.pre_auth` in
   `config\hut.jsonc`), every value our own placeholder, none of them known to be what
   EA sends. The game accepts the reply (R-018). No other field is sent. Before: the
@@ -561,6 +561,33 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Evidence: R-014, sessions `20261130-014819Z-3b4a71` and `20261130-015233Z-afd978`;
   R-017; R-018; `UtilHandlerTests`.
 - Last updated: 2026-11-29 (T-056)
+
+### Online configuration: names the game asks for
+- Status: confirmed or likely per name (code; R-020 lists each name with its address,
+  asker and confidence). The values EA sends are unknown.
+- Direction: read by the game from the `CONF` pairs of the `preAuth` reply; no request
+  of its own.
+- Behavior when a name is missing, while connected:
+
+| Read by | A missing name gives | Status |
+|---|---|---|
+| the Blaze library (lookup `0x76e9aa0` and its number and time forms) | the library's own value | confirmed for six names, likely for the rest |
+| game code through the helper `ICommUtil` (`0x5193aa0`); most names | empty text: 0, off or empty to the caller | the empty text confirmed; per name as in R-020 |
+| two direct callers (`0x504e390`, `0x5139fb0`) | "not found": cross-play counts as no; a list name is not copied | confirmed (code) |
+| the data service `nhl-data:online-config:info:get` (`0x3596990`) | an error to the asking job; for the main menu's tile names a crash | error confirmed (code), crash confirmed (R-018); other jobs unknown |
+
+- Names found: the main menu's and home page's tile names and the account SDK's three
+  (sent); not sent: `APPEAR_OFFLINE_POLL_INTERVAL`, `HOME_TUNER_UPDATE_INTERVAL`,
+  `PING_REFRESH_FREQUENCY_MINUTES`, 22 `ONBOARDING_SETTINGS_ENABLED_` names and
+  `ONBOARDING_SETTINGS_MAX_DIV_EASHL`, `EAACCESS_` (2), `CROSSPLAY_` (4), `GRIEFING_`
+  and `HUT_MODE_<n>_GRIEFING_`, `NETWORK_` (5), `MLAI_` (6), `PIN_` (5), `MCR` and
+  `MCRCDN` addresses, `eaSocial` (11), store and licence names, other SDK and library
+  names. The list may be incomplete (R-020, "What the search could miss").
+- `APPEAR_OFFLINE_POLL_INTERVAL`: seconds between the game's profile requests to
+  the console web service after sign-in; negative: no repeats; missing is 0: one on
+  every update (confirmed, code; fits the logs).
+- Evidence: R-020; R-017; R-018.
+- Last updated: 2026-11-30 (T-067)
 
 ### Util: fetchClientConfig
 - Status: confirmed (the request, as received); the reply is unknown.

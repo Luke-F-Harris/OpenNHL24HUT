@@ -719,7 +719,7 @@
       "The finding lists, with binary addresses and a confidence for each: every name found, the code or screen that asks for it, whether it is sent today, and what happens when it is missing. How the search was done and what it could miss is stated; what was not established is listed as unknown.",
       "docs/protocol.md is updated; check-repo.ps1 exits 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-068",
