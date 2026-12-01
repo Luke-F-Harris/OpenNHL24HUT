@@ -65,6 +65,30 @@ public sealed class ArchiveIndex(IArchiveSource source)
         return new Bundle(toc.Layer, toc.Name, bundle.Name, entries, BundleRecord.Parse(entries, record));
     }
 
+    /// <summary>The chunks of one bundle: each identifier with where its bytes are. The chunks are
+    /// the last entries of the block list, after the named data and the resources.</summary>
+    /// <exception cref="ArchiveFormatException">Anything in it is wrong.</exception>
+    public IReadOnlyList<(ChunkId Id, ArchiveEntry Entry)> ReadBundleChunks(TocFile toc, BundleRef bundle)
+    {
+        var entries = toc.ReadEntries(bundle);
+        if (entries.Count == 0)
+        {
+            throw new ArchiveFormatException($"{toc.Layer} {toc.Name}: bundle '{bundle.Name}' has no blocks");
+        }
+
+        var first = entries[0];
+        var record = source.Read(first.Location, first.Offset, first.Size);
+        var assets = BundleRecord.Parse(entries, record);
+        var ids = BundleRecord.ChunkIds(record);
+        var chunkAssets = assets.Where(a => a.Kind == AssetKind.Chunk).ToList();
+        if (chunkAssets.Count != ids.Count)
+        {
+            throw new ArchiveFormatException($"{toc.Layer} {toc.Name}: bundle '{bundle.Name}' lists {chunkAssets.Count} chunks but {ids.Count} identifiers");
+        }
+
+        return ids.Select((id, i) => (id, chunkAssets[i].Entry)).ToList();
+    }
+
     /// <summary>
     /// Every bundle of every index file, one at a time (the real game has about 150,000,
     /// so nothing is kept). A bundle that cannot be read comes back with its error instead of

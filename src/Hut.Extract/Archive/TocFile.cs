@@ -71,7 +71,7 @@ public sealed class TocFile
 
     public int BundleCount { get; }
 
-    /// <summary>How many chunks the chunk table lists (the table itself is T-095).</summary>
+    /// <summary>How many chunks the chunk table lists (see <see cref="ReadChunkTable"/>).</summary>
     public int ChunkCount { get; }
 
     internal uint BundleTableAt { get; }
@@ -130,6 +130,22 @@ public sealed class TocFile
         }
 
         return entries;
+    }
+
+    /// <summary>
+    /// The chunk table: 20 bytes per row, the identifier stored reversed, then a word that, times
+    /// four from the start of the entry area, gives the place of a 12-byte entry (location,
+    /// offset, size).
+    /// </summary>
+    public IEnumerable<(ChunkId Id, ArchiveEntry Entry)> ReadChunkTable()
+    {
+        for (var i = 0; i < ChunkCount; i++)
+        {
+            var at = ChunkTableAt + (20L * i);
+            var id = ChunkId.FromReversed(body.Slice(at, ChunkId.Size));
+            var entryAt = ChunkEntriesAt + (4L * (body.BigU32(at + 16) & 0x00FFFFFF));
+            yield return (id, new ArchiveEntry(new DataLocation(body.BigU32(entryAt)), body.BigU32(entryAt + 4), body.BigU32(entryAt + 8)));
+        }
     }
 
     private string ReadName(uint at)

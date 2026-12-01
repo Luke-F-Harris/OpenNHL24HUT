@@ -86,4 +86,36 @@ public static class BundleRecord
 
         return assets;
     }
+
+    /// <summary>
+    /// The identifiers of a bundle's chunks, in order (the same order as the chunk blocks of its
+    /// block list). They follow the type numbers and a 24-byte row per resource, one 24-byte row
+    /// per chunk, the identifier first, in reading order.
+    /// </summary>
+    public static IReadOnlyList<ChunkId> ChunkIds(byte[] record)
+    {
+        var bytes = new ArchiveBytes(record, "bundle record");
+        if (record.Length < 4 + (4 * HeaderWords))
+        {
+            throw new ArchiveFormatException("bundle record is shorter than its header");
+        }
+
+        var total = bytes.LittleU32(8);
+        var ebx = bytes.LittleU32(12);
+        var res = bytes.LittleU32(16);
+        var chunk = bytes.LittleU32(20);
+        if (total != (ulong)ebx + res + chunk)
+        {
+            throw new ArchiveFormatException($"bundle record counts disagree: total {total}, {ebx} + {res} + {chunk}");
+        }
+
+        var at = FirstRowAt + ((long)RowSize * total) + (8L * (ebx + res)) + (28L * res);
+        var ids = new List<ChunkId>((int)chunk);
+        for (var i = 0L; i < chunk; i++)
+        {
+            ids.Add(ChunkId.FromBytes(bytes.Slice(at + (24 * i), ChunkId.Size)));
+        }
+
+        return ids;
+    }
 }

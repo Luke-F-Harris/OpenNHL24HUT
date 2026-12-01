@@ -12,7 +12,13 @@ internal static class MadeUp
 
     public sealed record BundleSpec(string Name, uint Size, IReadOnlyList<Block> Blocks);
 
-    public static byte[] Toc(IReadOnlyList<BundleSpec> bundles, bool huffman, int chunkCount = 0)
+    public sealed record ChunkRow(ChunkId Id, uint Location, uint Offset, uint Size);
+
+    public static byte[] Toc(
+        IReadOnlyList<BundleSpec> bundles,
+        bool huffman,
+        int chunkCount = 0,
+        IReadOnlyList<ChunkRow>? chunks = null)
     {
         var body = new List<byte>();
         void Put(uint value) => body.AddRange(BigEndian(value));
@@ -118,6 +124,33 @@ internal static class MadeUp
             }
         }
 
+        // Chunk table: 20 bytes per row (the identifier reversed, then a word that is the entry's
+        // position in 4-byte units), then the 12-byte entries.
+        var chunkTableAt = 0;
+        var chunkEntriesAt = 0;
+        if (chunks is { Count: > 0 })
+        {
+            chunkCount = chunks.Count;
+            chunkTableAt = body.Count;
+            for (var i = 0; i < chunks.Count; i++)
+            {
+                var id = new byte[16];
+                System.Buffers.Binary.BinaryPrimitives.WriteUInt64BigEndian(id, chunks[i].Id.High);
+                System.Buffers.Binary.BinaryPrimitives.WriteUInt64BigEndian(id.AsSpan(8), chunks[i].Id.Low);
+                Array.Reverse(id);
+                body.AddRange(id);
+                Put((uint)(3 * i));
+            }
+
+            chunkEntriesAt = body.Count;
+            foreach (var chunk in chunks)
+            {
+                Put(chunk.Location);
+                Put(chunk.Offset);
+                Put(chunk.Size);
+            }
+        }
+
         var array = body.ToArray();
         for (var i = 0; i < bundles.Count; i++)
         {
@@ -130,7 +163,9 @@ internal static class MadeUp
         void Word(int index, uint value) => BinaryPrimitives.WriteUInt32BigEndian(array.AsSpan(4 * index), value);
         Word(1, (uint)tableAt);
         Word(2, (uint)bundles.Count);
+        Word(4, (uint)chunkTableAt);
         Word(5, (uint)chunkCount);
+        Word(6, (uint)chunkEntriesAt);
         Word(8, (uint)namesAt);
         Word(11, huffman ? 4u : 0u);
         Word(13, treeWords);
@@ -178,6 +213,70 @@ internal static class MadeUp
         }
 
         return array;
+    }
+
+    /// <summary>A bundle record as <see cref="Record"/>, with the identifiers of its chunks (in reading order).</summary>
+    public static byte[] RecordWithChunks(
+        IReadOnlyList<(string Name, uint Size)> ebx,
+        IReadOnlyList<(string Name, uint Size, uint Type)> res,
+        IReadOnlyList<ChunkId> chunks)
+    {
+        var plain = Record(ebx, res, chunks.Count);
+        var total = ebx.Count + res.Count + chunks.Count;
+        var typesAt = 36 + (20 * total) + (8 * (ebx.Count + res.Count));
+        var idsAt = typesAt + (28 * res.Count);
+        var strings = plain.AsSpan(typesAt + (4 * res.Count)).ToArray();
+        var record = new byte[idsAt + (24 * chunks.Count) + strings.Length];
+        plain.AsSpan(0, typesAt + (4 * res.Count)).CopyTo(record);
+        for (var i = 0; i < chunks.Count; i++)
+        {
+            System.Buffers.Binary.BinaryPrimitives.WriteUInt64BigEndian(record.AsSpan(idsAt + (24 * i)), chunks[i].High);
+            System.Buffers.Binary.BinaryPrimitives.WriteUInt64BigEndian(record.AsSpan(idsAt + (24 * i) + 8), chunks[i].Low);
+        }
+
+        var stringsAt = idsAt + (24 * chunks.Count);
+        strings.CopyTo(record, stringsAt);
+        BitConverter.GetBytes((uint)(stringsAt - 4)).CopyTo(record, 4 + 20);
+        return record;
+    }
+
+    /// <summary>One packed block: header (unpacked size, code, packed size) then the bytes.</summary>
+    public static byte[] PackedBlock(int code, byte[] packed, int rawSize)
+    {
+        var block = new byte[8 + packed.Length];
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(block, (uint)rawSize);
+        block[4] = (byte)code;
+        block[5] = (byte)((packed.Length >> 16) & 0x0F);
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt16BigEndian(block.AsSpan(6), (ushort)(packed.Length & 0xFFFF));
+        packed.CopyTo(block, 8);
+        return block;
+    }
+
+    /// <summary>A loose-file list (little-endian, 56-byte rows) of made-up files.</summary>
+    public static byte[] LooseList(IReadOnlyList<(string Name, long Start, long End, long Inner, long Size, ChunkId Chunk)> files)
+    {
+        var tableAt = 32;
+        var namesAt = tableAt + (56 * files.Count);
+        var array = new byte[namesAt];
+        BitConverter.GetBytes((uint)files.Count).CopyTo(array, 12);
+        BitConverter.GetBytes((ulong)tableAt).CopyTo(array, 16);
+        var names = new List<byte>();
+        for (var i = 0; i < files.Count; i++)
+        {
+            var (name, start, end, inner, size, chunk) = files[i];
+            var row = tableAt + (56 * i);
+            BitConverter.GetBytes((ulong)(namesAt + names.Count)).CopyTo(array, row);
+            BitConverter.GetBytes((ulong)start).CopyTo(array, row + 8);
+            BitConverter.GetBytes((ulong)end).CopyTo(array, row + 16);
+            BitConverter.GetBytes((ulong)inner).CopyTo(array, row + 24);
+            BitConverter.GetBytes((ulong)size).CopyTo(array, row + 32);
+            System.Buffers.Binary.BinaryPrimitives.WriteUInt64BigEndian(array.AsSpan(row + 40), chunk.High);
+            System.Buffers.Binary.BinaryPrimitives.WriteUInt64BigEndian(array.AsSpan(row + 48), chunk.Low);
+            names.AddRange(Encoding.Latin1.GetBytes(name));
+            names.Add(0);
+        }
+
+        return array.Concat(names).ToArray();
     }
 
     public static byte[] BigEndian(uint value)

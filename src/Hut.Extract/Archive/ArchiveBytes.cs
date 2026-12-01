@@ -26,6 +26,8 @@ internal readonly struct ArchiveBytes(ReadOnlyMemory<byte> data, string what)
 
     public uint LittleU32(long at) => BinaryPrimitives.ReadUInt32LittleEndian(Slice(at, 4));
 
+    public ulong LittleU64(long at) => BinaryPrimitives.ReadUInt64LittleEndian(Slice(at, 8));
+
     /// <summary>The text from <paramref name="at"/> up to the next zero byte, one byte per character.</summary>
     public string CString(long at)
     {
