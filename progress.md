@@ -1056,3 +1056,33 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
   services was wrong (707 comes before 301). The keyboard picture used an earlier
   session's script, not committed. Firewall rules kept; server and game stopped.
 - Next: the owner decides on R-029's proposals; T-084 (owner's order).
+
+## 2026-11-30  T-084  The profile request no longer repeats
+- Changed: `config\hut.jsonc` (`blaze.pre_auth.config`: `APPEAR_OFFLINE_POLL_INTERVAL`
+  `-1`, comment citing R-020); `src\Hut.Core\Config\HutConfig.cs` (the same pair in the
+  defaults); `tests\Hut.Server.Tests\UtilHandlerTests.cs` (new test; the pair added to
+  the expected list of the default values, nothing else changed); `docs\protocol.md`;
+  `feature_list.json` (passes). No server handler change.
+- Why the defaults too: an existing test requires the shipped file to hold the default
+  values, and the file says a left-out key keeps the default shown there. Same pattern as
+  T-056.
+- Verified: (1) the new test failed before the change; `dotnet test Hut.sln` passes
+  (388); format check passes. (2) one agent run with the game test, signed in as
+  HUTPlayer, main menu from before 04:00:54Z to after 04:03:31Z: protocol log session
+  `20261201-035904Z-c39bd6`, emulator log `20261201-035906-825Z.log`, pictures
+  `.local\agent-test\20261201-035904Z\`. The profile request appears once (at the
+  sign-in, 04:00:16Z) in about 199 s to the end of the log; the highest web request
+  number is 10. Earlier: `20261201-030544-330Z.log` (T-078, main menu) 2859 in about
+  97 s, highest number 2868; `20261201-012235-939Z.log` 5123 in about 173 s. The
+  emulator skips duplicate log lines, so line counts alone could be low; the request
+  numbers rise by one per request, so the skipping does not hide any. (3)
+  `net-report.ps1` (strict) and `snapshot-game.ps1 -Compare` exit 0 (in the run and
+  again after it). (4) `docs\protocol.md` updated; `scripts\init.ps1` exit 0.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: nothing else new seen: the same unhandled Blaze requests as in session
+  `20261201-030541Z-7264a1`, no new kind of emulator warning or error, no `Critical`
+  line. Hockey Ultimate Team was not selected. Firewall rules kept; server and game
+  stopped.
+- Next: T-085 or T-086, as the owner orders.

@@ -22,6 +22,8 @@ public sealed record PreAuthConfig(string ClientId, IReadOnlyDictionary<string, 
             ["consoleClientId"] = "HUTLOCAL-client-id",
             ["consoleClientSecret"] = "HUTLOCAL-client-secret",
             ["identityRedirectUri"] = "http://127.0.0.1/hutlocal-redirect",
+            // No repeats of the profile request; missing means one on every update (R-020).
+            ["APPEAR_OFFLINE_POLL_INTERVAL"] = "-1",
             ["MAIN_HUB_FEATURED_TILE_1"] = "0",
             ["MAIN_HUB_FEATURED_TILE_2"] = "0",
             ["MAIN_HUB_FEATURED_TILE_3"] = "0",

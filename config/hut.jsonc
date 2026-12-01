@@ -93,6 +93,10 @@
         "consoleClientId": "HUTLOCAL-client-id",
         "consoleClientSecret": "HUTLOCAL-client-secret",
         "identityRedirectUri": "http://127.0.0.1/hutlocal-redirect",
+        // R-020: seconds between the game's profile requests to the console's web
+        // service after the sign-in. -1, our own choice: no repeats (the sign-in still
+        // sends one). Missing counts as 0: a request on every update.
+        "APPEAR_OFFLINE_POLL_INTERVAL": "-1",
         // R-017 section 5: another screen's featured tiles, a number each. R-018
         // corrected which screen: not the main menu.
         "MAIN_HUB_FEATURED_TILE_1": "0",

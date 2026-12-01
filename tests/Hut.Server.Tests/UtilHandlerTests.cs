@@ -29,6 +29,7 @@ public sealed class UtilHandlerTests
         // R-017: in name order, letter case ignored, which is how the game searches them.
         Assert.Equal(
             [
+                ("APPEAR_OFFLINE_POLL_INTERVAL", "-1"),
                 ("consoleClientId", "HUTLOCAL-client-id"),
                 ("consoleClientSecret", "HUTLOCAL-client-secret"),
                 ("identityRedirectUri", "http://127.0.0.1/hutlocal-redirect"),
@@ -100,6 +101,23 @@ public sealed class UtilHandlerTests
 
         Assert.Equal(defaults.ClientId, file.ClientId);
         Assert.Equal(defaults.Config, file.Config);
+    }
+
+    // R-020: missing means a profile request on every update; negative means no repeats.
+    [Fact]
+    public void The_settings_file_of_the_project_turns_the_repeated_profile_request_off()
+    {
+        var folder = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(folder, "Hut.sln")))
+        {
+            folder = Path.GetDirectoryName(folder)!;
+        }
+
+        var config = HutConfig.Load(Path.Combine(folder, "config", "hut.jsonc")).Blaze;
+
+        var (_, pairs) = PreAuth(Body(Dispatch(config, UtilHandlers.PreAuth)));
+
+        Assert.Contains(("APPEAR_OFFLINE_POLL_INTERVAL", "-1"), pairs);
     }
 
     private static BlazeConfig Defaults() => HutConfig.Parse("{}", Path.GetTempPath()).Blaze;
