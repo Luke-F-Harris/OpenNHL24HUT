@@ -944,3 +944,21 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
   profile request on every update (confirmed in code). Working scripts are under
   `.local\research\t067\`. Three follow-ups are proposed in R-020; none added.
 - Next: the owner decides on proposed tasks (R-016, R-020, R-028); T-078 is open.
+
+## 2026-11-30  T-078  Stopped for size: split proposed (not passed)
+- Changed: `progress.md` only. An agent run; no game run, so no log session.
+- Done, not committed: command `hut-admin roster-crc` with tests, saved as
+  `.local\research\t078\t078.patch` (on this PC only; applies to 60f5972). About 215
+  changed lines before documents: 158 production, 57 test.
+- Verified: with the patch, `dotnet build -warnaserror`, `dotnet test Hut.sln` and
+  `dotnet format --verify-no-changes` passed; with no game the command exited 1 with its
+  message. `scripts\init.ps1` exit 0 before the work. The MANUAL step, the network and
+  game-folder checks and the `AGENTS.md` command table were not done.
+- Result: passes=false
+- Blockers: the owner's decision: allow the size, or split.
+- Dead ends: none.
+- Notes: to tell our emulator from another `nhl24.exe`, the patch opens a process of
+  that name with the right to ask its path only (0x1000), no memory access; the owner's
+  approval should cover this or it must be changed. The memory reader has not run
+  against the game. Firewall rules kept; server and game stopped.
+- Next: the owner decides on T-078.
