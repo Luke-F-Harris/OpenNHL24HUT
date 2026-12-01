@@ -897,7 +897,7 @@
       "The protocol log shows the login requests answered; any UNHANDLED request is listed in docs/research/R-015-m3-gate.md with the gate outcome for the owner to confirm.",
       "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-040",

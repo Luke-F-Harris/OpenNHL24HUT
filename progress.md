@@ -855,3 +855,18 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
   owner-run.
 - Next: T-081 or T-078 (the owner's order put T-081's pair ahead of T-078), or the
   T-060 decision.
+
+## 2026-11-30  T-060  M3 gate passed (owner's decision)
+- Changed: R-015 (second run and decision), `docs	asks.md` (note),
+  `feature_list.json` (passes). No code, no setting.
+- Verified: (1) agent run, protocol log session `20261201-000508Z-de2635`, emulator log
+  `20261201-000511-224Z.log`: the Online tab shows no connection error and Hockey
+  Ultimate Team was selected; "Welcome to Hockey Ultimate Team" appeared, no crash. (2)
+  the login requests are answered; the unhandled requests are listed in R-015; the
+  owner confirmed the outcome ("this counts as completing the milestone"). (3)
+  `net-report.ps1` (strict) and `snapshot-game.ps1 -Compare` exit 0.
+- Result: passes=true
+- Blockers: M4 has no tasks yet; they need the owner's approval.
+- Dead ends: none.
+- Notes: still open from M3: T-040, T-067, T-078, T-081.
+- Next: plan M4 with the owner.

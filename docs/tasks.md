@@ -311,6 +311,8 @@ T-059 stays free.
 - Verify: see `feature_list.json`.
 - Owner's decision, 2026-11-30 (R-015): passing also requires Hockey Ultimate Team to
   open. The first run did not pass.
+- Owner's decision, 2026-11-30 (R-015 "Second run"): passed. Team creation opening
+  counts.
 
 ### T-063 Spike: The certificate list, the account messages and the connection
 T-063 to T-066 added 2026-11-29, owner approved, splitting T-057.

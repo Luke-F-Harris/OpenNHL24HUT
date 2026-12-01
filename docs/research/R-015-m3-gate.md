@@ -103,3 +103,30 @@ No request of a Hockey Ultimate Team component (such as `CardHouse`, 2148) was s
 - Selected once; the other Online entries and Offline were not opened.
 - The download service's program code and its error 9999 were not read.
 - The "GAMEPLAY UPDATE AVAILABLE" tile was not selected.
+
+## Second run: the gate passes
+
+Date: 2026-11-30. After T-076, T-077, T-079 and T-080, at commit `daeb3b8`; no code or
+setting was changed. The sections above describe the first run.
+
+Agent run, protocol log session `20261201-000508Z-de2635` (times in UTC), emulator log
+`20261201-000511-224Z.log`, screenshots `.localgent-test61201-000508Z\`.
+
+| Step | Seen |
+|---|---|
+| Title screen, `cross`; `r1` | tab ONLINE, Hockey Ultimate Team highlighted; no connection error |
+| `cross` on Hockey Ultimate Team | "Welcome to Hockey Ultimate Team", still shown about 45 s later; no error, no crash |
+
+The login requests of "Requests answered" above were answered as before, and also
+`fetchClientConfig` `NHL_ROSTER` and `CardHouse` 101, 819 and 5002 (`login` with 67684,
+R-027).
+
+Unhandled (answered with the default error), from `hut-admin unhandled`: 9.5, 7.15,
+9.25, 9.28, 30722.20, 25.6, 25.5, 30722.13 (once each); 30722.8, 2268.3, 2089.3 and
+2180.1 (twice each), named in the table above; and `CardHouse` 301 `deckInfo` (once,
+after the entry).
+
+`net-report.ps1` (strict) and `snapshot-game.ps1 -Compare` exit 0.
+
+**Owner's decision (2026-11-30): passed.** Reaching team creation counts as Hockey
+Ultimate Team opening and completes the milestone. No team exists or is saved yet.
