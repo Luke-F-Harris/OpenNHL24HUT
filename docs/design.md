@@ -312,6 +312,17 @@ Starter club (owner, 2026-12-01): at least a full lineup of 20 players (12 forwa
 10 cards (R-029; the split is **[U]** until tried). Starting coins, card grades and the
 card rating formula are placeholder values in `config\`, adjusted later.
 
+Starter squad rules (T-099, `Hut.Core\Starter`, settings in `config\hut.jsonc` section
+`starter_club`, all placeholders): from a list of catalog players `StarterSquad.Choose`
+takes 4 C, 4 LW, 4 RW, 3 LD, 3 RD and 2 G, and marks 2 C, 2 LW, 2 RW, 2 LD, 1 RD and 1 G
+for the pack. Eligible: team number 0 to 31 (the 32 NHL clubs; 32 to 35 are all-star teams,
+36 and up other leagues, 500 and up unrostered, -1 none), portrait present, overall 70 to
+79 (a modest club, not stars), a last name, and every attribute the rating formula reads.
+Seed 1 makes the choice deterministic. The five card ratings (skating, shooting, hands,
+checking, defense) are a weighted average of `skill_*` attributes, rounded and held to 0 to
+99: skaters skate, shoot, puck, physical, defense; goalies, whose labels are unknown (R-029),
+use a plain placeholder from their own `skill_athletics`, `skill_control` and `skill_reflex`.
+
 - **[C]** HUT data travels as Blaze commands of CardHouse, HutGameModes and Objectives
   (E16, static). The `ut/hut/...` strings are analytics labels, so HUT needs no HTTPS
   listener on current evidence. Whether pictures or other content are downloaded over

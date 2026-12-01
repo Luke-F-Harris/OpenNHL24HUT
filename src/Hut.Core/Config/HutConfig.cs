@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
+using Hut.Core.Starter;
 
 namespace Hut.Core.Config;
 
@@ -101,6 +102,7 @@ public sealed record HutConfig(
     int AccountTokenLifetimeSeconds,
     SportsSignInConfig SportsSignIn,
     BlazeConfig Blaze,
+    StarterSquadConfig StarterClub,
     string OodleLibrary = "")
 {
     private static readonly JsonDocumentOptions JsonOptions = new()
@@ -173,6 +175,7 @@ public sealed record HutConfig(
                 lifetime,
                 ParseSportsSignIn(Section(root, "sports_sign_in")),
                 ParseBlaze(Section(root, "blaze")),
+                ParseStarterClub(Section(root, "starter_club")),
                 ParseOodleLibrary(Section(root, "extract"), baseDirectory));
         }
         catch (JsonException e)
@@ -308,6 +311,82 @@ public sealed record HutConfig(
         var section = blaze is { } b ? Section(b, "card_house", "blaze.card_house") : null;
         var code = Number(section, "login_error_code", 67684, Label);
         return code != 0 ? code : throw new ConfigException($"{Label} must not be 0, which means success.");
+    }
+
+    // Design 3.5, T-099: which players may become the starter club and how their card ratings are made.
+    private static StarterSquadConfig ParseStarterClub(JsonElement? section)
+    {
+        var fallback = StarterSquadConfig.Default;
+        var first = Number(section, "first_team", fallback.FirstTeam, "starter_club.first_team");
+        var last = Number(section, "last_team", fallback.LastTeam, "starter_club.last_team");
+        if (first > last)
+        {
+            throw new ConfigException("starter_club.first_team must not be above starter_club.last_team.");
+        }
+
+        var min = Number(section, "overall_min", fallback.OverallMin, "starter_club.overall_min");
+        var max = Number(section, "overall_max", fallback.OverallMax, "starter_club.overall_max");
+        if (min < 0 || max > 99 || min > max)
+        {
+            throw new ConfigException("starter_club.overall_min and overall_max must be from 0 to 99, the first not above the second.");
+        }
+
+        return new StarterSquadConfig(
+            Number(section, "seed", fallback.Seed, "starter_club.seed"),
+            first,
+            last,
+            section is { } s && s.TryGetProperty("require_portrait", out _)
+                ? Flag(section, "require_portrait", "starter_club.require_portrait")
+                : fallback.RequirePortrait,
+            min,
+            max,
+            ParseFormula(section, "skater_ratings", fallback.SkaterRatings),
+            ParseFormula(section, "goalie_ratings", fallback.GoalieRatings));
+    }
+
+    private static RatingFormula ParseFormula(JsonElement? section, string key, RatingFormula fallback)
+    {
+        var label = $"starter_club.{key}";
+        if (section is not { } s || Section(s, key, label) is not { } formula)
+        {
+            return fallback;
+        }
+
+        foreach (var entry in formula.EnumerateObject())
+        {
+            if (!RatingFormula.Names.Contains(entry.Name))
+            {
+                throw new ConfigException($"{label}: '{entry.Name}' is not one of {string.Join(", ", RatingFormula.Names)}.");
+            }
+        }
+
+        var ratings = new List<IReadOnlyList<AttributeWeight>>();
+        foreach (var name in RatingFormula.Names)
+        {
+            var where = $"{label}.{name}";
+            if (!formula.TryGetProperty(name, out var parts))
+            {
+                throw new ConfigException($"{where} is missing: a formula names all five card ratings.");
+            }
+
+            var weights = new List<AttributeWeight>();
+            foreach (var part in Require(parts, JsonValueKind.Object, where).EnumerateObject())
+            {
+                var weight = Require(part.Value, JsonValueKind.Number, $"{where}: {part.Name}").GetDouble();
+                if (part.Name.Length == 0 || weight is not (> 0 and < 1000))
+                {
+                    throw new ConfigException($"{where}: every attribute needs a name and a weight above 0 (and below 1000).");
+                }
+
+                weights.Add(new AttributeWeight(part.Name, weight));
+            }
+
+            ratings.Add(weights.Count > 0
+                ? weights
+                : throw new ConfigException($"{where} needs at least one attribute."));
+        }
+
+        return new RatingFormula(ratings);
     }
 
     // The card's grade field is one byte (R-029).

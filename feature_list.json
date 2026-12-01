@@ -1140,7 +1140,7 @@
       "dotnet test Hut.sln passes without the game; property tests check that every squad is legal, without duplicates, deterministic for one seed, inside the configured rating band, with ratings from 0 to 99, and that exactly 10 are marked for the pack.",
       "Every value the rules use is in config/hut.jsonc with a comment; scripts/init.ps1 exits 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-100",

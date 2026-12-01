@@ -173,6 +173,47 @@
     // A relative path starts at the repository folder.
     "local_root": ".local"
   },
+  // The starter club (design 3.5, T-099): which players of catalog.db become the 20 cards of a new
+  // team, and how their card ratings are made. Every value here is a placeholder the owner will
+  // adjust (owner, 2026-12-01). The squad's shape is fixed by the design: 20 cards (4 C, 4 LW, 4 RW,
+  // 3 LD, 3 RD, 2 G), 10 of them in the starter pack (2 C, 2 LW, 2 RW, 2 LD, 1 RD, 1 G).
+  "starter_club": {
+    // The same seed and the same catalog always give the same squad; another seed another squad.
+    "seed": 1,
+    // Only players whose team number is from first_team to last_team may be chosen. 0 to 31 are
+    // the 32 NHL clubs of the roster (the numbers 32 to 35 are all-star teams, 36 and up are other
+    // leagues, 500 and up are unrostered, -1 is no club).
+    "first_team": 0,
+    "last_team": 31,
+    // Only players whose portrait picture exists in the game files (the catalog's has_portrait).
+    "require_portrait": true,
+    // The target band of the players' overall rating (inclusive). A modest starter club, not
+    // stars: 70 to 79 holds the middle of the NHL rosters.
+    "overall_min": 70,
+    "overall_max": 79,
+    // The five card ratings (skating, shooting, hands, checking, defense; R-029) of a skater:
+    // each is the weighted average of the listed catalog attributes (the skill_* names of
+    // catalog.db), rounded and held to 0 to 99. A player missing an attribute named here is not
+    // eligible. Which attribute feeds which rating is a guess (placeholder).
+    "skater_ratings": {
+      "skating":  { "skill_skate": 1 },
+      "shooting": { "skill_shoot": 1 },
+      "hands":    { "skill_puck": 1 },
+      "checking": { "skill_physical": 1 },
+      "defense":  { "skill_defense": 1 }
+    },
+    // The same for a goalie. The labels of a goalie's five ratings are unknown (R-029), and
+    // a goalie has its own attributes (skill_athletics, skill_control, skill_reflex), so this
+    // is plainly a PLACEHOLDER: athletics for skating and checking, control for shooting and
+    // hands, reflex for defense.
+    "goalie_ratings": {
+      "skating":  { "skill_athletics": 1 },
+      "shooting": { "skill_control": 1 },
+      "hands":    { "skill_control": 1 },
+      "checking": { "skill_athletics": 1 },
+      "defense":  { "skill_reflex": 1 }
+    }
+  },
   "extract": {
     // Design 3.9, R-009: unpacking the game's archives (hut-extract) needs an Oodle library
     // the owner already has: oo2core_9_win64.dll, which R-009 found in the Steam install of
