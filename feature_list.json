@@ -1129,7 +1129,7 @@
       "After the run, snapshot-game.ps1 -Compare exits 0 (the game folder is unchanged).",
       "The command table in AGENTS.md is updated; No game data, extracted asset or real player name is committed; scripts/init.ps1 exits 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-099",

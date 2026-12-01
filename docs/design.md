@@ -425,7 +425,17 @@ section 2.1, ADR-0006).
 Traces to: REQ-014, 112. Unknowns: U4.
 
 Tool `hut-extract`: reads the installed game folder (read-only) and writes
-`.local\catalog\catalog.db`, which is never committed.
+`<local data folder>\data\catalog.db` (next to `club.db`, ADR-0002; amended 2026-12-01,
+T-098: this said `.local\catalog\catalog.db`), which is never committed. The server
+only reads it. The tool writes a temporary file and replaces `catalog.db` when it is
+complete, so a failed run keeps the old catalog; a second run gives the same rows.
+Format version 1 (a `meta` row `schema_version` lets later code detect a change):
+`player(game_id, art_id, first_name, last_name, position, team, overall, has_portrait)`
+for every player of the roster database, unfiltered; `player_attribute(game_id, name,
+value)` with one row per `skill_*` and `c_*` rating column; `team(team_id, name,
+abbreviation, league, team_type)` from `exhibitionteams` (`team_id` is its `index`
+field). `team` is the raw team number (-1 none); which players become cards, and the
+card number for a player without a club, are T-099 and T-100 rules.
 
 - **[C]** The game data is in Frostbite archives under `game\Data\` with an update layer
   under `game-UPDATE\Patch\`; the data is Oodle-compressed (E18, R-009).

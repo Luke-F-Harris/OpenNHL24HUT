@@ -1,21 +1,34 @@
 using Hut.Core.Config;
 using Hut.Extract.Archive;
+using Hut.Extract.Catalog;
 using Hut.Extract.Database;
 
 namespace Hut.Extract;
 
 /// <summary>
-/// The command line of hut-extract. Today only the diagnostics <c>index</c> (T-094),
-/// <c>chunks</c> (T-095, unpacking T-096) and <c>players</c> (T-097) exist; T-098 adds the real command and may reshape this.
+/// The command line of hut-extract. The real command is <c>extract</c> (T-098, also the default when only a
+/// game folder is given); <c>index</c> (T-094), <c>chunks</c> (T-095, T-096) and <c>players</c> (T-097) are
+/// read-only diagnostics, and <c>check</c> summarizes a written catalog.
 /// </summary>
 public static class ExtractCli
 {
     private const int SampleNames = 5;
 
     private const string Usage = """
-        Usage: hut-extract index <game folder>
+        Usage: hut-extract [extract] <game folder> [--config <hut.jsonc>]
+               hut-extract check [<catalog.db>] [--config <hut.jsonc>]
+               hut-extract index <game folder>
                hut-extract chunks <game folder> <file name> [--list <loose-file list>] [--config <hut.jsonc>]
                hut-extract players <game folder> [--config <hut.jsonc>]
+
+        extract (the default) runs the whole chain on the game folder (read-only) and writes catalog.db
+        in the data folder of the local data folder (paths.local_root of the settings file, default
+        .local; <local>\data\catalog.db, next to club.db). It needs the Oodle library you already have
+        (extract.oodle_library of the settings file; --config names another file, default config\hut.jsonc).
+        The catalog is written to a temporary file and replaces catalog.db only when complete, so a failed
+        run leaves the old one; a second run gives the same rows. It prints counts only, never names.
+        check prints the counts and a content hash (an ordered dump of all rows, not the file bytes) of a
+        catalog.db (default: the one in the local data folder), so two runs can be compared.
 
         index reads the archive index files of the game folder (read-only) and prints counts:
         index files, bundles, assets by kind, the distinct named assets, bundles that could not
@@ -55,9 +68,22 @@ public static class ExtractCli
             }
         }
 
+        if (positional is ["check"] or ["check", _])
+        {
+            return !options.ContainsKey("--list")
+                ? Check(positional.Count == 2 ? positional[1] : null, options.GetValueOrDefault("--config"), output, error)
+                : Usage1(error);
+        }
+
+        if (positional is [var only] && only is not ("extract" or "index" or "chunks" or "players"))
+        {
+            positional.Insert(0, "extract");
+        }
+
         var valid = positional switch
         {
             ["index", _] => options.Count == 0,
+            ["extract", _] => !options.ContainsKey("--list"),
             ["chunks", _, _] => true,
             ["players", _] => !options.ContainsKey("--list"),
             _ => false,
@@ -77,7 +103,8 @@ public static class ExtractCli
 
         byte[]? list = null;
         OodleDecompressor? oodle = null;
-        if (positional[0] is "chunks" or "players")
+        HutConfig? settings = null;
+        if (positional[0] is "chunks" or "players" or "extract")
         {
             if (options.TryGetValue("--list", out var listPath))
             {
@@ -93,8 +120,8 @@ public static class ExtractCli
             {
                 try
                 {
-                    var config = HutConfig.Load(options.GetValueOrDefault("--config", Path.Combine("config", "hut.jsonc")));
-                    oodle = OodleDecompressor.Open(config.OodleLibrary);
+                    settings = HutConfig.Load(options.GetValueOrDefault("--config", Path.Combine("config", "hut.jsonc")));
+                    oodle = OodleDecompressor.Open(settings.OodleLibrary);
                 }
                 catch (Exception e) when (e is ConfigException or OodleLibraryException)
                 {
@@ -117,7 +144,93 @@ public static class ExtractCli
             return Players(index, unpacker!, output, error);
         }
 
+        if (positional[0] == "extract")
+        {
+            return Extract(index, unpacker!, CatalogPath(settings!.LocalRoot), output, error);
+        }
+
         return Chunks(index, positional[2], list, unpacker, output, error);
+    }
+
+    private static int Usage1(TextWriter error)
+    {
+        error.WriteLine(Usage);
+        return 1;
+    }
+
+    /// <summary>catalog.db in the data folder of the local data folder, next to club.db (ADR-0002).</summary>
+    public static string CatalogPath(string localRoot) => Path.Combine(localRoot, "data", "catalog.db");
+
+    /// <summary>
+    /// The whole chain: index, chunks, loose-file list, the roster database and its description unpacked in
+    /// memory, the players, teams and portrait names, then the catalog written to <paramref name="catalogPath"/>.
+    /// Counts only are printed.
+    /// </summary>
+    public static int Extract(ArchiveIndex index, IBlockDecompressor decompressor, string catalogPath, TextWriter output, TextWriter error)
+    {
+        try
+        {
+            var chunks = ChunkTable.Build(index);
+            var files = LooseFileList.Load(index, chunks, decompressor);
+            byte[] Unpack(string name)
+            {
+                var file = files.LastOrDefault(f => f.Name == name)
+                    ?? throw new ArchiveFormatException($"The file '{name}' is not in the loose-file list");
+                return FileChunks.Locate(index.Source, chunks, file).Unpack(index.Source, decompressor);
+            }
+
+            var database = Unpack(RosterDatabase);
+            var description = Unpack(RosterDescription);
+            var portraits = PortraitScan.Find(index);
+            return WriteCatalog(database, description, portraits, catalogPath, output, error);
+        }
+        catch (ArchiveFormatException e)
+        {
+            error.WriteLine($"The catalog could not be built: {e.Message}");
+            return 1;
+        }
+    }
+
+    /// <summary>
+    /// Reads players and teams from the bytes of a roster database and its description and writes the catalog
+    /// atomically (see <see cref="CatalogWriter.Write"/>). Prints counts only, never names.
+    /// </summary>
+    public static int WriteCatalog(byte[] database, byte[] description, IReadOnlySet<int> portraits, string catalogPath, TextWriter output, TextWriter error)
+    {
+        try
+        {
+            var db = T3dbDatabase.Open(database, description);
+            var players = PlayerCatalog.Read(db);
+            var teams = TeamCatalog.Read(db);
+            CatalogWriter.Write(catalogPath, players.Players, portraits, teams);
+            var counts = CatalogWriter.Count(catalogPath);
+            output.WriteLine($"Catalog written: {counts.Players} players ({counts.WithPortrait} with a portrait asset), {counts.Attributes} attribute values, {counts.Teams} teams, format version {counts.SchemaVersion}; {players.WithoutRatings} players without a rating record");
+            output.WriteLine($"Content hash: {CatalogWriter.ContentHash(catalogPath)}");
+            return 0;
+        }
+        catch (Exception e) when (e is ArchiveFormatException or CatalogException)
+        {
+            error.WriteLine($"The catalog could not be built: {e.Message}");
+            return 1;
+        }
+    }
+
+    /// <summary>Prints the counts and the content hash of a catalog file.</summary>
+    public static int Check(string? catalogPath, string? configPath, TextWriter output, TextWriter error)
+    {
+        try
+        {
+            catalogPath ??= CatalogPath(HutConfig.Load(configPath ?? Path.Combine("config", "hut.jsonc")).LocalRoot);
+            var counts = CatalogWriter.Count(catalogPath);
+            output.WriteLine($"Catalog: {counts.Players} players ({counts.WithPortrait} with a portrait asset), {counts.Attributes} attribute values, {counts.Teams} teams, format version {counts.SchemaVersion}");
+            output.WriteLine($"Content hash: {CatalogWriter.ContentHash(catalogPath)}");
+            return 0;
+        }
+        catch (Exception e) when (e is ConfigException or CatalogException)
+        {
+            error.WriteLine(e.Message);
+            return 1;
+        }
     }
 
     /// <summary>The roster database and its description file, as they are named in the loose-file list.</summary>

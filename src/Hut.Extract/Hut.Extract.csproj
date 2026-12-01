@@ -1,14 +1,19 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- hut-extract: reads the installed game's archives, read-only (design 3.9, R-009).
-       T-094 is the archive index; later parts add chunks, unpacking, tables and catalog.db.
-       No package: only the framework's own types and Hut.Core (the settings). -->
+       T-094 to T-098: archive index, chunks, unpacking, tables, catalog.db.
+       Package: Microsoft.Data.Sqlite only (writes catalog.db); otherwise the framework and Hut.Core. -->
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>hut-extract</AssemblyName>
     <RootNamespace>Hut.Extract</RootNamespace>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Same approved package and version as Hut.Data (ADR-0002). -->
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Hut.Core\Hut.Core.csproj" />
