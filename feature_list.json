@@ -1039,5 +1039,120 @@
       "docs/protocol.md records the replies; no player list or other game data is committed; scripts/init.ps1 exits 0."
     ],
     "passes": true
+  },
+  {
+    "id": "T-092",
+    "milestone": "M4",
+    "description": "Spike: find what the game asks for after the tutorial popup (the daily rewards request 817 and the requests the hub is built from), what replies it accepts, and what the entry login must answer for a saved club to open the hub instead of team creation. Finding in docs/research/R-034-hub-chain.md.",
+    "req_ids": ["REQ-003", "REQ-010", "REQ-011", "REQ-111", "REQ-150"],
+    "verification_steps": [
+      "docs/research/R-034-hub-chain.md exists with question, method, evidence, conclusion.",
+      "The finding states, with binary addresses and a confidence for each: every request from the tutorial popup to the hub and what the game reads from each reply, what the entry login must answer for an existing club, the behavior on error, what was seen in runs, the proposed build tasks in order, and what is unknown.",
+      "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, and any setting changed for the run is restored.",
+      "docs/protocol.md is updated; check-repo.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-093",
+    "milestone": "M4",
+    "description": "Club storage: SQLite club.db with numbered migrations (ADR-0002, design 3.10) holding the club, its cards, the lineup and a coin ledger; the team creation writes the club in one transaction and the squad and team replies read it. A command hut-admin club prints the saved club.",
+    "req_ids": ["REQ-010", "REQ-011", "REQ-012", "REQ-143"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without the game; tests cover running all migrations from an empty file, the club still there after closing and reopening, a failed creation leaving no club, and the coin balance equalling the ledger sum.",
+      "MANUAL: after team creation in the game, hut-admin club prints the team name, abbreviation, coins, 20 cards and the lineup, and the starter pack screens show what they showed in T-091, now answered from the saved club.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0.",
+      "The command table in AGENTS.md is updated; docs/protocol.md is updated; check-repo.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-094",
+    "milestone": "M4",
+    "description": "hut-extract, part 1: a new project Hut.Extract that reads the archive index files of a game folder (read-only) into a list of bundles and their entries, as R-009 describes.",
+    "req_ids": ["REQ-014", "REQ-100", "REQ-143"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without game files; tests use small made-up index files.",
+      "MANUAL: run against the installed game folder, the reader lists the entries R-009 recorded (the counts are stated in the progress entry).",
+      "After the run, snapshot-game.ps1 -Compare exits 0 (the game folder is unchanged).",
+      "No game data, extracted asset or real player name is committed; scripts/init.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-095",
+    "milestone": "M4",
+    "description": "hut-extract, part 2: read the chunk table and the loose-file list, and find the chunks that make up a named file such as nhl_game.db.",
+    "req_ids": ["REQ-014", "REQ-100", "REQ-143"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without game files; tests use small made-up files.",
+      "MANUAL: run against the installed game folder, the reader finds the chunks of gamemodes/database/t3db/nhl_game.db and reports their count and total sizes, which match what R-009 and its research tools found.",
+      "After the run, snapshot-game.ps1 -Compare exits 0 (the game folder is unchanged).",
+      "No game data, extracted asset or real player name is committed; scripts/init.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-096",
+    "milestone": "M4",
+    "description": "hut-extract, part 3: unpack chunks with the owner's own Oodle library, loaded in place from a path set in config/hut.jsonc and never copied; a clear message when it is missing.",
+    "req_ids": ["REQ-014", "REQ-100", "REQ-112", "REQ-143"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without game files or the library; tests use a stand-in unpacker and check the message for a missing library.",
+      "MANUAL: with the owner's library, a real chunk of nhl_game.db is unpacked and its size equals the size the chunk table states; the library file is not copied into the repository.",
+      "After the run, snapshot-game.ps1 -Compare exits 0 (the game folder is unchanged).",
+      "No game data, extracted asset or real player name is committed; scripts/init.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-097",
+    "milestone": "M4",
+    "description": "hut-extract, part 4: read the t3db database tables of the unpacked nhl_game.db: the players with names, position, team, overall, attributes, game number and picture number.",
+    "req_ids": ["REQ-014", "REQ-100", "REQ-143"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without game files; tests use a small made-up database.",
+      "MANUAL: run against the installed game folder, the reader reads the player table and reports the count R-009 recorded (9,067 players) and the fields it reads for five players without printing their names into any committed file.",
+      "After the run, snapshot-game.ps1 -Compare exits 0 (the game folder is unchanged).",
+      "No game data, extracted asset or real player name is committed; scripts/init.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-098",
+    "milestone": "M4",
+    "description": "hut-extract, part 5: write .local/data/catalog.db with the players (including game number and picture number, design 3.9) and add the command hut-extract that runs the whole chain.",
+    "req_ids": ["REQ-014", "REQ-100", "REQ-112", "REQ-143"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without game files; tests check the catalog tables and rows from made-up input.",
+      "MANUAL: hut-extract run against the installed game folder writes catalog.db under .local with one row per player of the roster R-009 recorded, and running it again gives the same rows.",
+      "After the run, snapshot-game.ps1 -Compare exits 0 (the game folder is unchanged).",
+      "The command table in AGENTS.md is updated; No game data, extracted asset or real player name is committed; scripts/init.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-099",
+    "milestone": "M4",
+    "description": "Starter squad rules in Hut.Core: from a list of catalog players choose a legal squad of 20 (12 forwards, 6 defense, 2 goalies) with the 10 of the starter pack marked, and derive the five card ratings of each from the player's attributes. The values are placeholders in config/hut.jsonc with comments (owner, 2026-12-01).",
+    "req_ids": ["REQ-010", "REQ-143"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without the game; property tests check that every squad is legal, without duplicates, deterministic for one seed, inside the configured rating band, with ratings from 0 to 99, and that exactly 10 are marked for the pack.",
+      "Every value the rules use is in config/hut.jsonc with a comment; scripts/init.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-100",
+    "milestone": "M4",
+    "description": "Starter club from the catalog: team creation chooses the squad from catalog.db with the starter squad rules and saves it in the club, replacing the temporary player list file of T-090.",
+    "req_ids": ["REQ-010", "REQ-011", "REQ-012", "REQ-014", "REQ-111", "REQ-143"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without the game; the code and tests of the temporary player list are gone.",
+      "MANUAL: after team creation the starter pack screens show cards of players chosen from the catalog, hut-admin club prints the saved club with the same 20 cards, and the server restarted still holds that club.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0.",
+      "No game data, extracted asset or real player name is committed; scripts/init.ps1 exits 0."
+    ],
+    "passes": false
   }
 ]

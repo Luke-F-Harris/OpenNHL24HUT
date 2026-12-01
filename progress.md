@@ -1164,3 +1164,17 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
   kept; server and game stopped.
 - Next: answer 817 and the hub requests (106, 918, 1021, 705, 702, R-027) in a spike,
   then saving the club; `login` `CP` 0 answered with success only after that.
+
+## 2026-12-01  Plan: T-092 to T-100 added (owner approved; no task closed)
+- Changed: `docs\tasks.md` (T-092 to T-100, order note, traceability);
+  `feature_list.json` (new entries, passes=false).
+- Verified: `feature_list.json` parses and the only change is the new entries;
+  `check-repo.ps1` exit 0. Documents only.
+- Result: nothing closed.
+- Blockers: none.
+- Dead ends: none.
+- Notes: the owner said "go" to the proposals after T-091 and asked for sequential
+  agents. `hut-extract` follows the five parts R-009 estimated. The tasks that open the
+  hub from a saved club wait for T-092's finding. T-085 (already on the list) runs
+  second.
+- Next: T-092, T-085, T-093, T-094 to T-098, T-099, T-100.

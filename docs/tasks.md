@@ -500,9 +500,20 @@ are not the whole of M4 or M5.
 | T-087 | build (manual, optional) | The game test pictures the on-screen keyboard | 111, 143 | T-081 |
 | T-090 | build (manual) | Quick card test: the starter pack cards | 003, 010, 021, 111, 143 | T-083 |
 | T-091 | build (manual) | Quick card test: the squad and team replies | 003, 010, 111, 143 | T-090 |
+| T-092 | spike (manual) | After the tutorial popup: 817 and the hub requests | 003, 010, 011, 111, 150; U2 | T-091 |
+| T-093 | build (manual) | Club storage: `club.db`, migrations, `hut-admin club` | 010, 011, 012, 143 | T-091 |
+| T-094 | build (manual) | `hut-extract` 1: the archive index | 014, 100, 143 | T-036 |
+| T-095 | build (manual) | `hut-extract` 2: chunk table and loose files | 014, 100, 143 | T-094 |
+| T-096 | build (manual) | `hut-extract` 3: unpacking with the owner's Oodle library | 014, 100, 112, 143 | T-095 |
+| T-097 | build (manual) | `hut-extract` 4: the player tables | 014, 100, 143 | T-096 |
+| T-098 | build (manual) | `hut-extract` 5: `catalog.db` and the command | 014, 100, 112, 143 | T-097 |
+| T-099 | build | Starter squad rules in `Hut.Core` | 010, 143 | T-098 |
+| T-100 | build (manual) | Starter club from the catalog | 010, 011, 012, 014, 111, 143 | T-093, T-098, T-099 |
 
-Order (owner, 2026-12-01): T-090 and T-091 first. Then, as tasks still to be added with
-the owner's approval: `hut-extract`, club storage, starter squad rules, and the hub.
+Order (owner, 2026-12-01): T-090 and T-091 first; then, added the same day on the owner's
+"go", T-092, T-085, T-093, T-094 to T-098, T-099 and T-100, each by its own agent, one
+after the other. The tasks that open the hub from a saved club come from T-092's
+finding and are added with the owner's approval.
 
 ### T-082 Build: Answer the team creation login
 - Files: `src/Hut.Server`, config, tests, `docs/protocol.md`.
@@ -525,6 +536,57 @@ T-090 and T-091 added 2026-12-01, owner approved (R-029 "Consequences", tasks 4 
 - Files: as T-090.
 - Do: R-029 section 5. The team name and abbreviation of the creation login are kept in
   the server's memory only. Entry still answers "no team".
+- Verify: see `feature_list.json`.
+
+### T-092 Spike: After the tutorial popup, 817 and the hub requests
+- Output: `docs/research/R-034-hub-chain.md`. Time box: 3 sessions.
+- Question: after the tutorial popup the game asks 817 `getDailyRewardsInfo`; which
+  requests and replies lead from there to the objectives screen and the hub (R-027: 106,
+  918, 1021, 705, 702), and what must the entry login answer so that a saved club opens
+  the hub instead of team creation, without the crash of R-027?
+- Method: static reading of the 1.60 binary, the screen files and the logs; game runs
+  (T-091 gets as far as the tutorial) may change existing settings if restored. No code
+  is changed; build tasks are proposed.
+- Verify: see `feature_list.json`.
+
+### T-093 Build: Club storage
+- Files: `src/Hut.Core` (or a new storage project, ADR-0001 and design 3.10),
+  `src/Hut.Server`, `src/Hut.Admin`, tests, `AGENTS.md`, `docs/protocol.md`.
+- Do: `.local\data\club.db` with forward-only migrations; the tables club, card, lineup,
+  lineup_slot, ledger and schema_version of design 3.10 as far as needed (the starting
+  coins are a ledger row). The creation login saves the club, its cards (from the
+  temporary player list) and lineup in one transaction; 707, 301 and 104 read it.
+  The entry login still answers "no team" until the hub tasks exist, so a new creation
+  replaces the saved club, after copying `club.db` to a dated backup. `hut-admin club`
+  prints the club. Tests first.
+- Verify: see `feature_list.json`.
+
+### T-094 to T-098 Build: `hut-extract`
+Design 3.9 and R-009 "Recommended extraction method": a new project `src/Hut.Extract`
+with tests, ported from the readers under `.local\research\t036\` (our own code, not
+theirs verbatim). Read-only on the game folder; no game data or extracted asset in the
+repository; the Oodle library is the owner's, loaded in place, never copied.
+- T-094: the archive index files into bundles and entries.
+- T-095: the chunk table and the loose-file list; the chunks of a named file.
+- T-096: unpacking; the library path is a setting of `config\hut.jsonc` with a comment;
+  a stand-in unpacker for tests; a clear message when the library is missing.
+- T-097: the t3db tables of `nhl_game.db`: players with names, position, team, overall,
+  attributes, game number and picture number.
+- T-098: `.local\data\catalog.db` and the command `hut-extract`.
+- Verify: see `feature_list.json`.
+
+### T-099 Build: Starter squad rules
+- Files: `src/Hut.Core` (pure rules, no input or output), `config/hut.jsonc`, tests.
+- Do: from a list of catalog players, a legal squad of 20 and the pack's 10; the five
+  card ratings from the attributes (goalies need their own attributes; what their
+  rating labels are is unknown, R-029, so a placeholder). Band, seed and formula in
+  `config\` as placeholders with comments. Property tests.
+- Verify: see `feature_list.json`.
+
+### T-100 Build: Starter club from the catalog
+- Files: `src/Hut.Server`, `src/Hut.Core`, tests, `docs/protocol.md`.
+- Do: team creation reads `catalog.db`, uses the rules of T-099 and saves the club
+  through T-093. The temporary player list (design 3.9) and its code go.
 - Verify: see `feature_list.json`.
 
 ### T-083 Spike: What must the starter pack hold?
@@ -641,12 +703,12 @@ tasks of section 6 so far.
 |---|---|---|---|---|
 | 001 Signed-in state | MUST | D2, D4 | T-027, T-028, T-029, T-033 | |
 | 002 Local redirection | MUST | D2, D3 | T-020, T-022, T-026, T-029, T-030, T-031, T-032, T-033, T-042, T-044, T-045, T-046, T-057, T-061 to T-064, T-066, T-068, T-069, T-073 | |
-| 003 Login and session | MUST | D4, D5, D15 | T-029, T-033, T-034, T-040, T-042 to T-050, T-052 to T-058, T-060 to T-063, T-065 to T-069, T-071, T-072, T-073, T-074, T-075, T-076, T-077, T-078, T-079, T-080, T-081, T-082 to T-086, T-090, T-091 | |
-| 010 Starter club | MUST | D6, D11 | T-083, T-090, T-091 | M4 |
-| 011 Persistence | MUST | D6, D11 | | M4 |
-| 012 Collection | MUST | D6, D11 | | M4 |
+| 003 Login and session | MUST | D4, D5, D15 | T-029, T-033, T-034, T-040, T-042 to T-050, T-052 to T-058, T-060 to T-063, T-065 to T-069, T-071, T-072, T-073, T-074, T-075, T-076, T-077, T-078, T-079, T-080, T-081, T-082 to T-086, T-090, T-091, T-092 | |
+| 010 Starter club | MUST | D6, D11 | T-083, T-090, T-091, T-092, T-093, T-099, T-100 | M4 |
+| 011 Persistence | MUST | D6, D11 | T-092, T-093, T-100 | M4 |
+| 012 Collection | MUST | D6, D11 | T-093, T-100 | M4 |
 | 013 Lineups | MUST | D6, D11 | | M5 |
-| 014 Card data from files | SHOULD | D10 | T-036 | M4 |
+| 014 Card data from files | SHOULD | D10 | T-036, T-094 to T-098, T-100 | M4 |
 | 020 Match rewards | MUST | D6, D11 | | M5 |
 | 021 Packs | SHOULD | D6, D11 | T-089, T-090 | M5 |
 | 022 Quick sell | SHOULD | D6, D11 | | M5 |
@@ -665,13 +727,13 @@ tasks of section 6 so far.
 | 053 (merged into 050) | | | | |
 | 054 No human-opponent emulation | MUST | D7 | | M3, M5 |
 | 055 Authentic Rivals rules | COULD | D9 | | M7+ |
-| 100 Game folder read-only | MUST | D2, D17 | T-009, T-012, T-013, T-033 | every manual run |
+| 100 Game folder read-only | MUST | D2, D17 | T-009, T-012, T-013, T-033, T-094 to T-098 | every manual run |
 | 101 Backups before risk | MUST | D17 | T-013, T-024 | |
 | 102 Database backup and reset | MUST | D11, D12 | | M4 |
 | 103 Robust server | MUST | D5, D15 | T-007, T-044, T-047, T-048, T-050 | |
 | 110 Loopback only | MUST | D3 | T-005, T-007, T-065 | |
-| 111 No external game traffic | MUST | D2, D3 | T-021, T-023, T-024, T-025, T-026, T-033, T-039, T-041, T-045, T-046, T-052, T-056, T-057, T-058, T-060, T-040, T-061, T-062, T-064, T-066, T-069, T-073, T-075, T-076, T-077, T-078, T-079, T-080, T-081, T-082 to T-089, T-090, T-091 | every manual run |
-| 112 Clean repository | MUST | D17 | T-001, T-003, T-011, T-031, T-046 | |
+| 111 No external game traffic | MUST | D2, D3 | T-021, T-023, T-024, T-025, T-026, T-033, T-039, T-041, T-045, T-046, T-052, T-056, T-057, T-058, T-060, T-040, T-061, T-062, T-064, T-066, T-069, T-073, T-075, T-076, T-077, T-078, T-079, T-080, T-081, T-082 to T-089, T-090, T-091, T-092, T-100 | every manual run |
+| 112 Clean repository | MUST | D17 | T-001, T-003, T-011, T-031, T-046, T-096, T-098 | |
 | 113 Untrusted data | MUST | Design section 1 note | | AGENTS.md (Phase 4) |
 | 114 No real money | MUST | D3, D6 | T-089 | M5 |
 | 120 Protocol log | MUST | D13 | T-006, T-007, T-021, T-050, T-051 | |
@@ -682,6 +744,6 @@ tasks of section 6 so far.
 | 140 One-command setup | MUST | D17 | T-002, T-003, T-004 | init.ps1 (Phase 4) |
 | 141 Start and stop | MUST | D17 | T-008, T-024, T-037 | |
 | 142 Separate emulator build | MUST | D2, D17 | T-010, T-011, T-012, T-013, T-061, T-062 | |
-| 143 Tests without the game | SHOULD | D16 | T-002, T-003, T-047, T-048, T-049, T-054, T-055, T-057, T-058, T-064 to T-066, T-069, T-073, T-075, T-077, T-078, T-080, T-082, T-084, T-087, T-090, T-091 | |
-| 150 Evidence-based protocol record | MUST | D14 | T-020, T-034, T-042, T-043, T-045, T-052 to T-056, T-058, T-061 to T-063, T-067 to T-069, T-071, T-072, T-074, T-076, T-079, T-081, T-083, T-084, T-088, T-089 | protocol.md (Phase 4) |
+| 143 Tests without the game | SHOULD | D16 | T-002, T-003, T-047, T-048, T-049, T-054, T-055, T-057, T-058, T-064 to T-066, T-069, T-073, T-075, T-077, T-078, T-080, T-082, T-084, T-087, T-090, T-091, T-093 to T-100 | |
+| 150 Evidence-based protocol record | MUST | D14 | T-020, T-034, T-042, T-043, T-045, T-052 to T-056, T-058, T-061 to T-063, T-067 to T-069, T-071, T-072, T-074, T-076, T-079, T-081, T-083, T-084, T-088, T-089, T-092 | protocol.md (Phase 4) |
 | 151 Session-independent memory | MUST | Phase 4 harness | T-001, T-004 | AGENTS.md, progress.md |
