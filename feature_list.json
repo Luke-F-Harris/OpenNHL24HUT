@@ -1013,5 +1013,31 @@
       "docs/protocol.md is updated; check-repo.ps1 exits 0."
     ],
     "passes": false
+  },
+  {
+    "id": "T-090",
+    "milestone": "M4",
+    "description": "Quick card test, part 1: stock type 3 holds an entry numbered 0, and createPack answers with ten player cards read from a player list file in the local data folder (never committed). The card grade is a placeholder in config. Without a list, createPack stays refused. Nothing is saved.",
+    "req_ids": ["REQ-003", "REQ-010", "REQ-021", "REQ-111", "REQ-143"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes; tests with made-up players check the stock entry, every card field R-029 section 3 requires, ten cards with no round fields, and that createPack is refused without a list.",
+      "MANUAL: with a list of real players in place, \"Open starter pack\" sends createPack, the protocol log shows it answered with success holding ten cards and followed by SquadLoad; the screen that follows, the later requests and any error or crash are recorded in docs/protocol.md.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0.",
+      "docs/protocol.md records the replies; no player list or other game data is committed; scripts/init.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-091",
+    "milestone": "M4",
+    "description": "Quick card test, part 2: after a team was created, SquadLoad answers with the active squad of at least 20 players and its lines, and deckInfo and gamerGetInfo with the team name, abbreviation and configured starting coins. Before that they stay refused. Nothing is saved.",
+    "req_ids": ["REQ-003", "REQ-010", "REQ-111", "REQ-143"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes; tests with made-up players check the active flag, a full lineup in the lines, the team name, abbreviation and coins, and that the three requests are refused before a team is created.",
+      "MANUAL: after \"Open starter pack\" the protocol log shows createPack, SquadLoad and deckInfo answered with success and the starter pack screen shows cards with player names; each screen reached afterwards, with pictures, the later requests and any rendering fault, error or crash are recorded in docs/protocol.md.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0.",
+      "docs/protocol.md records the replies; no player list or other game data is committed; scripts/init.ps1 exits 0."
+    ],
+    "passes": false
   }
 ]

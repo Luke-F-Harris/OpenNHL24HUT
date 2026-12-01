@@ -1086,3 +1086,16 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
   line. Hockey Ultimate Team was not selected. Firewall rules kept; server and game
   stopped.
 - Next: T-085 or T-086, as the owner orders.
+
+## 2026-12-01  Plan: quick card test, T-090 and T-091 added (owner approved; no task closed)
+- Changed: `docs\design.md` 3.5 (starter club size, placeholder values) and 3.9 (card
+  numbers from the roster; temporary player list); `docs\tasks.md` (T-090, T-091, M4
+  order, traceability); `feature_list.json` (new entries, passes=false).
+- Verified: `feature_list.json` parses and the only change is the new entries;
+  `check-repo.ps1` exit 0. Documents only.
+- Result: nothing closed.
+- Blockers: none.
+- Dead ends: none.
+- Notes: the owner answered "go with your recommendations" to R-029's questions. Only
+  the two quick-test tasks were added; the later M4 tasks wait for what real cards show.
+- Next: T-090, then T-091, each by its own subagent.

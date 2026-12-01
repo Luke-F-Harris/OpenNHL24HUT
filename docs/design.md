@@ -307,6 +307,11 @@ calls:
 | ObjectiveService | later | 024 |
 | AuctionStub | always empty or unavailable | 025 |
 
+Starter club (owner, 2026-12-01): at least a full lineup of 20 players (12 forwards,
+6 defense, 2 goalies), 10 of them shown in the starter pack, since that screen assumes
+10 cards (R-029; the split is **[U]** until tried). Starting coins, card grades and the
+card rating formula are placeholder values in `config\`, adjusted later.
+
 - **[C]** HUT data travels as Blaze commands of CardHouse, HutGameModes and Objectives
   (E16, static). The `ut/hut/...` strings are analytics labels, so HUT needs no HTTPS
   listener on current evidence. Whether pictures or other content are downloaded over
@@ -430,6 +435,13 @@ Tool `hut-extract`: reads the installed game folder (read-only) and writes
 - HUT card definitions were **not found** (E19); likely they only came from the server.
   The fallback therefore applies: cards are built from the base roster, with rarity,
   prices and packs assigned by us.
+- **[H]** A card takes its game number (`GMID`), picture number (`ARTI`), team (`TMID`)
+  and position from the roster; the server sends the names and ratings and chooses the
+  card and card definition numbers (R-029). So `catalog.db` must hold each player's
+  `game_id` and picture number. Owner approved 2026-12-01; not tried in a run.
+- Until `hut-extract` exists, T-090 and T-091 try the card replies with a short player
+  list in a file under `.local\`, never committed (owner, 2026-12-01). It is a
+  temporary stand-in for `catalog.db`.
 - Method: read the archive index, the loose-file list and the database tables with our
   own code (R-009, "Recommended extraction method").
 - Unpacking needs an Oodle library the owner already has. Its path is set in

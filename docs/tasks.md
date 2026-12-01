@@ -498,12 +498,33 @@ are not the whole of M4 or M5.
 | T-085 | spike (manual) | Do the starter pack, preview and hub run stably? | 003, 111; U5 | T-083 and the build tasks it proposes |
 | T-086 | spike (manual, owner's controller) | Circle on the on-screen keyboard | 003, 111 | T-040 |
 | T-087 | build (manual, optional) | The game test pictures the on-screen keyboard | 111, 143 | T-081 |
+| T-090 | build (manual) | Quick card test: the starter pack cards | 003, 010, 021, 111, 143 | T-083 |
+| T-091 | build (manual) | Quick card test: the squad and team replies | 003, 010, 111, 143 | T-090 |
+
+Order (owner, 2026-12-01): T-090 and T-091 first. Then, as tasks still to be added with
+the owner's approval: `hut-extract`, club storage, starter squad rules, and the hub.
 
 ### T-082 Build: Answer the team creation login
 - Files: `src/Hut.Server`, config, tests, `docs/protocol.md`.
 - Do: only `login` with createPlayer 1 gets an empty success (R-028 section 3).
   `createPack`, `deckInfo` and `gamerGetInfo` stay refused; nothing is saved, so the
   next entry again says "no team". Tests first.
+- Verify: see `feature_list.json`.
+
+### T-090 Build: Quick card test, the starter pack cards
+T-090 and T-091 added 2026-12-01, owner approved (R-029 "Consequences", tasks 4 and 5).
+- Files: `src/Hut.Server`, `src/Hut.Core`, `config/hut.jsonc`, tests,
+  `docs/protocol.md`.
+- Do: R-029 sections 1 to 4. The list names at least 20 real players (12 forwards,
+  6 defense, 2 goalies), taken from the local roster data of the owner's own game files,
+  and marks the 10 of the pack. It stays under `.local\`. Tests first, with made-up
+  players. Invent no field: only what R-029 or a run supports.
+- Verify: see `feature_list.json`.
+
+### T-091 Build: Quick card test, the squad and team replies
+- Files: as T-090.
+- Do: R-029 section 5. The team name and abbreviation of the creation login are kept in
+  the server's memory only. Entry still answers "no team".
 - Verify: see `feature_list.json`.
 
 ### T-083 Spike: What must the starter pack hold?
@@ -620,14 +641,14 @@ tasks of section 6 so far.
 |---|---|---|---|---|
 | 001 Signed-in state | MUST | D2, D4 | T-027, T-028, T-029, T-033 | |
 | 002 Local redirection | MUST | D2, D3 | T-020, T-022, T-026, T-029, T-030, T-031, T-032, T-033, T-042, T-044, T-045, T-046, T-057, T-061 to T-064, T-066, T-068, T-069, T-073 | |
-| 003 Login and session | MUST | D4, D5, D15 | T-029, T-033, T-034, T-040, T-042 to T-050, T-052 to T-058, T-060 to T-063, T-065 to T-069, T-071, T-072, T-073, T-074, T-075, T-076, T-077, T-078, T-079, T-080, T-081, T-082 to T-086 | |
-| 010 Starter club | MUST | D6, D11 | T-083 | M4 |
+| 003 Login and session | MUST | D4, D5, D15 | T-029, T-033, T-034, T-040, T-042 to T-050, T-052 to T-058, T-060 to T-063, T-065 to T-069, T-071, T-072, T-073, T-074, T-075, T-076, T-077, T-078, T-079, T-080, T-081, T-082 to T-086, T-090, T-091 | |
+| 010 Starter club | MUST | D6, D11 | T-083, T-090, T-091 | M4 |
 | 011 Persistence | MUST | D6, D11 | | M4 |
 | 012 Collection | MUST | D6, D11 | | M4 |
 | 013 Lineups | MUST | D6, D11 | | M5 |
 | 014 Card data from files | SHOULD | D10 | T-036 | M4 |
 | 020 Match rewards | MUST | D6, D11 | | M5 |
-| 021 Packs | SHOULD | D6, D11 | T-089 | M5 |
+| 021 Packs | SHOULD | D6, D11 | T-089, T-090 | M5 |
 | 022 Quick sell | SHOULD | D6, D11 | | M5 |
 | 023 Admin grants and void | SHOULD | D7, D12 | | M5, M6 |
 | 024 Objectives and sets | COULD | D6 | | M7+ |
@@ -649,7 +670,7 @@ tasks of section 6 so far.
 | 102 Database backup and reset | MUST | D11, D12 | | M4 |
 | 103 Robust server | MUST | D5, D15 | T-007, T-044, T-047, T-048, T-050 | |
 | 110 Loopback only | MUST | D3 | T-005, T-007, T-065 | |
-| 111 No external game traffic | MUST | D2, D3 | T-021, T-023, T-024, T-025, T-026, T-033, T-039, T-041, T-045, T-046, T-052, T-056, T-057, T-058, T-060, T-040, T-061, T-062, T-064, T-066, T-069, T-073, T-075, T-076, T-077, T-078, T-079, T-080, T-081, T-082 to T-089 | every manual run |
+| 111 No external game traffic | MUST | D2, D3 | T-021, T-023, T-024, T-025, T-026, T-033, T-039, T-041, T-045, T-046, T-052, T-056, T-057, T-058, T-060, T-040, T-061, T-062, T-064, T-066, T-069, T-073, T-075, T-076, T-077, T-078, T-079, T-080, T-081, T-082 to T-089, T-090, T-091 | every manual run |
 | 112 Clean repository | MUST | D17 | T-001, T-003, T-011, T-031, T-046 | |
 | 113 Untrusted data | MUST | Design section 1 note | | AGENTS.md (Phase 4) |
 | 114 No real money | MUST | D3, D6 | T-089 | M5 |
@@ -661,6 +682,6 @@ tasks of section 6 so far.
 | 140 One-command setup | MUST | D17 | T-002, T-003, T-004 | init.ps1 (Phase 4) |
 | 141 Start and stop | MUST | D17 | T-008, T-024, T-037 | |
 | 142 Separate emulator build | MUST | D2, D17 | T-010, T-011, T-012, T-013, T-061, T-062 | |
-| 143 Tests without the game | SHOULD | D16 | T-002, T-003, T-047, T-048, T-049, T-054, T-055, T-057, T-058, T-064 to T-066, T-069, T-073, T-075, T-077, T-078, T-080, T-082, T-084, T-087 | |
+| 143 Tests without the game | SHOULD | D16 | T-002, T-003, T-047, T-048, T-049, T-054, T-055, T-057, T-058, T-064 to T-066, T-069, T-073, T-075, T-077, T-078, T-080, T-082, T-084, T-087, T-090, T-091 | |
 | 150 Evidence-based protocol record | MUST | D14 | T-020, T-034, T-042, T-043, T-045, T-052 to T-056, T-058, T-061 to T-063, T-067 to T-069, T-071, T-072, T-074, T-076, T-079, T-081, T-083, T-084, T-088, T-089 | protocol.md (Phase 4) |
 | 151 Session-independent memory | MUST | Phase 4 harness | T-001, T-004 | AGENTS.md, progress.md |
