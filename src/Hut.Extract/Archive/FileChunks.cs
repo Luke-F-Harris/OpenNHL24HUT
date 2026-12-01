@@ -1,6 +1,6 @@
 namespace Hut.Extract.Archive;
 
-/// <summary>Where one loose file's bytes are, found without unpacking anything.</summary>
+/// <summary>Where one loose file's bytes are, found without unpacking anything (<see cref="Unpack"/> unpacks them).</summary>
 /// <param name="File">The file's row in the loose-file list.</param>
 /// <param name="Chunk">Where the chunk's stored bytes are (the update layer's, when it overrides).</param>
 /// <param name="Stored">The stretch of the data file holding this file's blocks.</param>
@@ -48,5 +48,17 @@ public sealed record FileChunks(LooseFile File, ArchiveEntry Chunk, ArchiveEntry
         }
 
         return found;
+    }
+
+    /// <summary>
+    /// The file's own bytes: its blocks unpacked (stored blocks are copied, others go to
+    /// <paramref name="decompressor"/>), then the stretch from the file's inner offset, as long as the
+    /// file. This is what T-097 and T-098 read the databases from.
+    /// </summary>
+    /// <exception cref="ArchiveFormatException">A block needs an unpacker and there is none, or unpacks wrongly.</exception>
+    public byte[] Unpack(IArchiveSource source, IBlockDecompressor? decompressor)
+    {
+        var run = BlockRun.Unpack(source.Read(Stored.Location, Stored.Offset, Stored.Size), decompressor);
+        return run.AsSpan((int)File.InnerOffset, (int)File.Size).ToArray();
     }
 }

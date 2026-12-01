@@ -418,3 +418,129 @@ public class ChunksCommandTests
         Assert.Contains("chunks <game folder> <file name>", error.ToString());
     }
 }
+
+public class UnpackCommandTests
+{
+    private static readonly ChunkId Own = new(9, 9);
+    private static readonly uint BaseFile = MadeUp.Location(ArchiveLayer.Base, 1, 2);
+
+    private static (ArchiveIndex Index, byte[] List) Build()
+    {
+        // Two made-up compressed blocks: "abc" and "defgh" (the stand-in upper-cases them).
+        var chunk = MadeUp.PackedBlock(0x11, "abc"u8.ToArray(), 3).Concat(MadeUp.PackedBlock(0x11, "defgh"u8.ToArray(), 5)).ToArray();
+        var source = new MemorySource();
+        source.Data[BaseFile] = chunk;
+        source.Tocs[(ArchiveLayer.Base, "ui.toc")] =
+            MadeUp.Toc([], huffman: false, chunks: [new(Own, BaseFile, 0, (uint)chunk.Length)]);
+        return (new ArchiveIndex(source), MadeUp.LooseList([("game/data.db", 0, 0, 1, 6, Own)]));
+    }
+
+    [Fact]
+    public void A_file_is_cut_out_of_the_unpacked_blocks()
+    {
+        var (index, list) = Build();
+        var chunks = ChunkTable.Build(index);
+        var file = LooseFileList.Parse(list)[0];
+
+        var bytes = FileChunks.Locate(index.Source, chunks, file).Unpack(index.Source, new UpperCaseStandIn());
+
+        Assert.Equal("BCDEFG"u8.ToArray(), bytes);
+    }
+
+    [Fact]
+    public void The_command_prints_the_unpacked_size_and_a_short_signature_only()
+    {
+        var (index, list) = Build();
+        var output = new StringWriter();
+
+        var code = ExtractCli.Chunks(index, "game/data.db", list, new UpperCaseStandIn(), output, new StringWriter());
+
+        Assert.Equal(0, code);
+        Assert.Contains("Unpacked with the Oodle library: 6 bytes, the table states 6; first bytes 42434445", output.ToString());
+        Assert.DoesNotContain("BCDEFG", output.ToString());
+    }
+
+    [Fact]
+    public void Without_a_list_the_library_setting_is_read_and_a_missing_one_is_reported()
+    {
+        var folder = Directory.CreateTempSubdirectory("hut-extract-test").FullName;
+        try
+        {
+            var config = Path.Combine(folder, "hut.jsonc");
+            File.WriteAllText(config, "{ }");
+            var error = new StringWriter();
+
+            var code = ExtractCli.Run(["chunks", folder, "game/data.db", "--config", config], new StringWriter(), error);
+
+            Assert.Equal(1, code);
+            Assert.Contains("extract.oodle_library", error.ToString());
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void A_config_file_that_is_missing_is_reported_in_plain_words()
+    {
+        var folder = Directory.CreateTempSubdirectory("hut-extract-test").FullName;
+        try
+        {
+            var error = new StringWriter();
+
+            var code = ExtractCli.Run(["chunks", folder, "x", "--config", Path.Combine(folder, "none.jsonc")], new StringWriter(), error);
+
+            Assert.Equal(1, code);
+            Assert.Contains("none.jsonc", error.ToString());
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+}
+
+public class OodleLoaderTests
+{
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void An_empty_path_says_what_to_set(string? path)
+    {
+        var e = Assert.Throws<OodleLibraryException>(() => OodleDecompressor.Open(path));
+
+        Assert.Contains("extract.oodle_library", e.Message);
+        Assert.Contains("config\\hut.jsonc", e.Message);
+    }
+
+    [Fact]
+    public void A_missing_file_is_named()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "hut-no-such-folder", "oo2core_9_win64.dll");
+
+        var e = Assert.Throws<OodleLibraryException>(() => OodleDecompressor.Open(path));
+
+        Assert.Contains(path, e.Message);
+        Assert.Contains("does not exist", e.Message);
+    }
+
+    [Fact]
+    public void A_file_that_is_not_a_library_is_reported_as_not_loadable()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"hut-not-a-library-{Guid.NewGuid():N}.dll");
+        File.WriteAllText(path, "this is not a library");
+        try
+        {
+            var e = Assert.Throws<OodleLibraryException>(() => OodleDecompressor.Open(path));
+
+            Assert.Contains(path, e.Message);
+            Assert.Contains("could not be loaded", e.Message);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+}

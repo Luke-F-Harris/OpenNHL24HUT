@@ -100,7 +100,8 @@ public sealed record HutConfig(
     string AccountAuthCode,
     int AccountTokenLifetimeSeconds,
     SportsSignInConfig SportsSignIn,
-    BlazeConfig Blaze)
+    BlazeConfig Blaze,
+    string OodleLibrary = "")
 {
     private static readonly JsonDocumentOptions JsonOptions = new()
     {
@@ -171,7 +172,8 @@ public sealed record HutConfig(
                 authCode,
                 lifetime,
                 ParseSportsSignIn(Section(root, "sports_sign_in")),
-                ParseBlaze(Section(root, "blaze")));
+                ParseBlaze(Section(root, "blaze")),
+                ParseOodleLibrary(Section(root, "extract"), baseDirectory));
         }
         catch (JsonException e)
         {
@@ -225,6 +227,14 @@ public sealed record HutConfig(
         }
 
         return listeners;
+    }
+
+    // Design 3.9, R-009: the owner's own library, loaded where it is. Empty means not set, which the
+    // extraction tool reports; a relative path starts at the repository folder.
+    private static string ParseOodleLibrary(JsonElement? extract, string baseDirectory)
+    {
+        var path = Text(extract, "oodle_library", "", "extract.oodle_library").Trim();
+        return path.Length == 0 ? "" : Path.GetFullPath(path, baseDirectory);
     }
 
     private static SportsSignInConfig ParseSportsSignIn(JsonElement? section)

@@ -173,6 +173,14 @@
     // A relative path starts at the repository folder.
     "local_root": ".local"
   },
+  "extract": {
+    // Design 3.9, R-009: unpacking the game's archives (hut-extract) needs an Oodle library
+    // the owner already has: oo2core_9_win64.dll, which R-009 found in the Steam install of
+    // EA SPORTS FC 27. Put its full path here; it is loaded where it is and never copied
+    // into the repository or shipped. Empty (the default) means not set: hut-extract then
+    // stops with a message. A relative path starts at the repository folder.
+    "oodle_library": ""
+  },
   "emulator": {
     // REQ-002, ADR-0004: host names the emulator answers itself on a networked run
     // (scripts\run-game.ps1 -Network). "host" is a name, or * followed by the end of
