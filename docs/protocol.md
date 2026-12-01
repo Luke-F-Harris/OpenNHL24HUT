@@ -865,6 +865,14 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   otherwise the game downloads the file with that CRC. A missing name counts as an
   empty value. Local CRCs: roster, 54 characters computed from the loaded database;
   tuner, a decimal number from the user profile (`0` on ours).
+- Form of the roster CRC (confirmed in code): nine 32-bit numbers, each written as six
+  base-62 digits (`0` to `9`, `A` to `Z`, `a` to `z`), then a zero byte: one computed
+  over a list of values of the database's tables, then one for each of eight tables.
+- Reading it from the running game (seen): `hut-admin roster-crc` (T-078) found no text
+  of this form on the title screen and exactly one on the main menu, equal to our
+  setting, both when the reply held the roster CRC and when it did not (the name taken
+  out of a copy of the settings). Unknown: how long the game keeps the text, and what
+  the memory holds when the reply's value differs from the game's own.
 - Our answer: since T-077, `roster_h2h_crc` (the checksum of the roster data of our
   game) and `tuner_h2h_crc` `0`. With them (seen) no download message appears, the
   `CardHouse` requests follow, and the main menu shows no "GAMEPLAY UPDATE AVAILABLE"

@@ -885,7 +885,7 @@
       "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0.",
       "The command table in AGENTS.md is updated."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-060",

@@ -8,17 +8,23 @@ public static class AdminCli
     private const string Usage = """
         Usage: hut-admin unhandled [--log <file or folder>] [--show <component>.<command>[:<n>]]
                                    [--config <path to hut.jsonc>]
+               hut-admin roster-crc [--config <path to hut.jsonc>]
 
         Lists the Blaze requests nothing in the server handled. With --show, prints one of
         them decoded: the first of that kind, or the n-th. Without --log, every session in
         logs\protocol of the local data folder is read; --config names the settings file
         (default config\hut.jsonc in the current folder).
+
+        roster-crc prints the roster checksum of the game running in our own emulator. It
+        only reads that process's memory and changes nothing.
         """;
 
     /// <returns>0, or 1 when the command could not be carried out.</returns>
     public static int Run(string[] args, TextWriter output, TextWriter error)
     {
-        if (args is not ["unhandled", .. var rest] || Options(rest) is not { } options)
+        if (args is not [("unhandled" or "roster-crc") and var command, .. var rest]
+            || Options(rest) is not { } options
+            || (command == "roster-crc" && options.Keys.Any(k => k != "--config")))
         {
             error.WriteLine(Usage);
             return 1;
@@ -33,9 +39,18 @@ public static class AdminCli
 
         try
         {
+            HutConfig Config() =>
+                HutConfig.Load(options.GetValueOrDefault("--config", Path.Combine("config", "hut.jsonc")));
+
+            if (command == "roster-crc")
+            {
+                var program = Path.Combine(Config().LocalRoot, "emu", "nhl24.exe");
+                return RosterCrcCommand.Run(OurGame.Memory(program), output, error);
+            }
+
             if (!options.TryGetValue("--log", out var path))
             {
-                var config = HutConfig.Load(options.GetValueOrDefault("--config", Path.Combine("config", "hut.jsonc")));
+                var config = Config();
                 path = Path.Combine(config.LocalRoot, "logs", "protocol");
             }
 

@@ -89,6 +89,7 @@ Run from REPO. Commands marked (T-xxx) exist only after that task is done.
 | Start server only | `powershell -File scripts\start-server.ps1` (T-008) |
 | Stop server only | `powershell -File scripts\stop-server.ps1` (T-008) |
 | Blaze requests nothing handled, from the protocol logs | `dotnet run --project src\Hut.Admin -- unhandled` (add `--log <file or folder>`, `--show <component>.<command>[:<n>]` to decode one) (T-051) |
+| Roster checksum of the running game, read only; changes no file | `dotnet run --project src\Hut.Admin -- roster-crc` at the main menu, about 30 seconds (T-078). If the roster data changed, first take `roster_h2h_crc` out of `config\client-config.jsonc` for that run, so the old value the server sends is not in the game's memory; then put the printed value in |
 | Certificates for the TLS listeners (starting the server makes missing ones) | `powershell -File scripts\make-certs.ps1` (T-031; `-Force` replaces them) |
 | Start everything (backup, firewall rules, server) | `powershell -File scripts\start.ps1` (T-024) |
 | Stop everything and restore settings | `powershell -File scripts\stop.ps1` (T-024) |

@@ -976,3 +976,32 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
   processes named `nhl24.exe`. T-082 to T-087 are listed under M4, T-088 and T-089
   under M5; neither milestone is fully detailed.
 - Next: T-078, then T-082, T-083, T-084, each by its own subagent (owner's order).
+
+## 2026-11-30  T-078  A command reads the roster checksum from the running game
+- Changed: new command `hut-admin roster-crc` (`src\Hut.Admin\OurGame.cs`,
+  `RosterCrcCommand.cs`, `AdminCli.cs`, tests), the saved patch applied unchanged;
+  `AGENTS.md` (command table); `docs\protocol.md` (form of the checksum, the runs);
+  `feature_list.json` (passes).
+- Verified: (1) `dotnet test Hut.sln` passes (380), no game running; format check passes;
+  `scripts\init.ps1` exit 0 with the patch. (2) two agent runs. Run 1, project settings
+  unchanged: protocol log session `20261201-030541Z-7264a1`, emulator log
+  `20261201-030544-330Z.log`, pictures `.local\agent-test\20261201-030542Z\`: during
+  loading and on the title screen "No roster checksum found" (exit 1); on the main menu
+  the command printed exactly the `roster_h2h_crc` of `config\client-config.jsonc`
+  (exit 0, twice, about 30 s). Run 2, to show it does not depend on the server's reply:
+  server started with a copy of the settings under `.local\` without `roster_h2h_crc`
+  (since removed; no file of `config\` changed): session `20261201-030931Z-4ccf7b`,
+  emulator log `20261201-030936-776Z.log`, pictures
+  `.local\agent-test\20261201-030934Z\`; the `NHL_ROSTER` reply held only
+  `tuner_h2h_crc`, and on the main menu the command printed the same value as the
+  project's setting. (3) `net-report.ps1` (strict) and `snapshot-game.ps1 -Compare`
+  exit 0 (inside both runs, and run again after run 2). (4) command table updated.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: the command's search uses only the form of the text (read again in the
+  disassembly at `0x8172030`), never the settings. Not tried: a reply holding another
+  54-character value than the game's own; then the command is expected to find two and
+  print none, so the command table says to take the line out for that run. Hockey
+  Ultimate Team was not selected. Firewall rules kept; server and game stopped.
+- Next: T-082 (owner's order).
