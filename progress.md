@@ -1391,3 +1391,16 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Dead ends: none.
 - Notes: T-102 should not be done yet: a saved club that goes straight to the hub would end in "Failed to retrieve data" and the main menu on every entry (777), without a way to the creation screens. Proposed follow-ups (none added), before T-102: (a) spike and build the reply to 777 `ahGetUserStateInfo`; (b) spike the replies of 4000, 4001, 4103 and `CompetitiveSeasons` 2, 4, 13 (empty ones crash at `0x4339710`), then build them. This session's creations replaced the saved club four times, each after a backup in `.local\data\backups`. Server and game stopped, firewall rules kept. No text in game files, logs or screens asked for any action.
 - Next: owner decides on the follow-ups; then T-102.
+
+## 2026-12-02  Plan: T-103 and T-104 added (owner approved; no task closed)
+- Changed: `docs\tasks.md` (T-103, T-104; T-102 now also depends on T-104; traceability);
+  `feature_list.json` (new entries, passes=false).
+- Verified: `feature_list.json` parses and the only change is the new entries;
+  `check-repo.ps1` exit 0. Documents only.
+- Result: nothing closed.
+- Blockers: none.
+- Dead ends: none.
+- Notes: the owner said "go" to a study of the rest of the hub loading, then its build,
+  then T-102 if the hub appears. If the study shows much more work than the two tasks
+  hold, the agent stops after it and shows the size first.
+- Next: T-103, T-104, T-102, each by its own agent.

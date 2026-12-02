@@ -1180,5 +1180,31 @@
       "docs/protocol.md records the replies; scripts/init.ps1 exits 0."
     ],
     "passes": false
+  },
+  {
+    "id": "T-103",
+    "milestone": "M4",
+    "description": "Spike: find everything the game still needs while loading the hub after request 777 (the auction house user state, the Squad Battles, Rivals and competitive season requests and any that follow) up to the hub's first screen, the replies it accepts, and how much building that is. Finding in docs/research/R-035-hub-loading.md.",
+    "req_ids": ["REQ-003", "REQ-111", "REQ-150"],
+    "verification_steps": [
+      "docs/research/R-035-hub-loading.md exists with question, method, evidence, conclusion.",
+      "The finding states, with binary addresses and a confidence for each: every request from 777 up to the hub's first screen as far as established, the reply fields read and which are required, what crashes or fails without them, the proposed build tasks with an estimate of their size, and what is unknown.",
+      "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, and any setting changed for the run is restored.",
+      "docs/protocol.md is updated; check-repo.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-104",
+    "milestone": "M4",
+    "description": "Answer the remaining hub loading requests as R-035 shows, with every chosen value a placeholder in config, so that the hub's first screen appears after team creation.",
+    "req_ids": ["REQ-003", "REQ-111", "REQ-143", "REQ-150"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without the game; tests check every field R-035 says is required in each new reply.",
+      "MANUAL: after team creation and \"Skip tutorial\" the hub's first screen appears and stays up for at least two minutes without crash or error; it, the requests, answers and any later fault are recorded with pictures in docs/protocol.md.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0.",
+      "docs/protocol.md records the replies; scripts/init.ps1 exits 0."
+    ],
+    "passes": false
   }
 ]
