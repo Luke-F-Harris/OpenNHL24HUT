@@ -17,7 +17,9 @@ namespace Hut.Server;
 /// (T-093). If the catalog is missing or too small, the login fails with the handler
 /// error and nothing is saved. The starter pack, the squad and the team requests are
 /// answered from the saved club, its cards' fields from the catalog and the rules (T-100).
-/// The entry login still answers "no team" (the hub tasks come later).
+/// The requests of the hub start (R-034, T-101) are answered with nothing due and nothing
+/// listed, from the settings; they do not need a saved club. The entry login still answers
+/// "no team".
 /// </summary>
 public static class CardHouseHandlers
 {
@@ -29,6 +31,12 @@ public static class CardHouseHandlers
     public const ushort SquadLoad = 707;
     public const ushort DeckInfo = 301;
     public const ushort GamerGetInfo = 104;
+    public const ushort GetConfig = 106;
+    public const ushort ISSearch = 702;
+    public const ushort ISGetOffers = 705;
+    public const ushort GetDailyRewardsInfo = 817;
+    public const ushort TrnmntReqList = 918;
+    public const ushort GetCompSeasonQualifierStatus = 1021;
 
     private const string PackSource = "starter_pack";
     private const string SquadSource = "starter_squad";
@@ -101,13 +109,33 @@ public static class CardHouseHandlers
             [(Component, DeckInfo)] = request => store?.Load() is not { } club
                 ? new BlazeReply(Declined: true)
                 : new BlazeReply(
-                    SquadReplies.DeckInfo(UserId(request.Body), club.Name, club.Abbreviation, club.Coins),
-                    Note: "the saved club's name, abbreviation and coins (R-029)"),
+                    SquadReplies.DeckInfo(
+                        UserId(request.Body),
+                        club.Name,
+                        club.Abbreviation,
+                        club.Coins,
+                        config.Hub.DailyRewardSecondsLeft),
+                    Note: "the saved club's name, abbreviation and coins (R-029), no daily reward due (R-034)"),
             [(Component, GamerGetInfo)] = request => store?.Load() is not { } club
                 ? new BlazeReply(Declined: true)
                 : new BlazeReply(
                     SquadReplies.GamerInfo(UserId(request.Body), club.Name, club.Abbreviation, club.Coins),
                     Note: "the saved club's credits, name and abbreviation (R-029)"),
+
+            // The hub start (R-034). These are answered with or without a saved club: the game
+            // asks them only after a successful login, and none of them lists club data.
+            [(Component, GetConfig)] = _ => new BlazeReply(
+                HubReplies.Config(config.Hub), Note: "the config numbers from the settings (R-034)"),
+            [(Component, GetDailyRewardsInfo)] = _ => new BlazeReply(
+                HubReplies.DailyRewards(config.Hub), Note: "no daily reward due (R-034)"),
+            [(Component, GetCompSeasonQualifierStatus)] = _ => new BlazeReply(
+                HubReplies.QualifierStatus(), Note: "no qualifier state (R-034)"),
+            [(Component, TrnmntReqList)] = _ => new BlazeReply(
+                HubReplies.TournamentRequirements(), Note: "no tournament requirement (R-034)"),
+            [(Component, ISGetOffers)] = _ => new BlazeReply(
+                HubReplies.Offers(store?.Load()?.Coins ?? 0), Note: "no offer, the saved club's coins (R-034)"),
+            [(Component, ISSearch)] = _ => new BlazeReply(
+                HubReplies.Search(), Note: "no search result (R-034)"),
         };
     }
 

@@ -63,6 +63,40 @@ public sealed record SportsSignInConfig(
         "HUTLOCAL-sports-token", "HUTLOCAL-token-version", "HUTLOCAL-sports-session", 30 * 24 * 60 * 60);
 }
 
+/// <summary>
+/// The values of the replies of the hub start (T-101, R-034). All are placeholders.
+/// </summary>
+/// <param name="ConfigNumbers">
+/// The numbers of the getConfig reply; the game knows each by its place from 0. At least
+/// <see cref="Smallest"/>: the game reads number 144 without checking that it is there.
+/// </param>
+/// <param name="DailyRewardSecondsLeft">Seconds until the next daily reward, above 0 (0 would offer one).</param>
+/// <param name="DailyRewardDays">The reward number of each day, 0 to 65535 each.</param>
+public sealed record HubConfig(
+    IReadOnlyList<long> ConfigNumbers,
+    int DailyRewardSecondsLeft,
+    IReadOnlyList<int> DailyRewardDays,
+    int FavoriteTeam,
+    int HutRushSeason,
+    int RivalsSeason,
+    int SquadBattlesSeason)
+{
+    /// <summary>The shortest table that holds number 144.</summary>
+    public const int Smallest = 145;
+
+    private const int Day = 24 * 60 * 60;
+
+    public static HubConfig Default { get; } = new(DefaultNumbers(), Day, new int[7], 0, 0, 0, 0);
+
+    // R-034 "Consequences" 1: 160 numbers, zeros but number 144, the seconds between daily rewards.
+    private static long[] DefaultNumbers()
+    {
+        var numbers = new long[160];
+        numbers[144] = Day;
+        return numbers;
+    }
+}
+
 /// <summary>How the Blaze listener behaves. An error code of 0 means no error.</summary>
 /// <param name="MaxPacketBytes">The largest packet accepted, header included.</param>
 /// <param name="HandlerErrorCode">Sent when a handler fails; never 0.</param>
@@ -73,6 +107,7 @@ public sealed record SportsSignInConfig(
 /// <param name="CardHouseLoginErrorCode">The error the card login is answered with; never 0.</param>
 /// <param name="CardHouseCardGrade">The grade every player card is sent with, 0 to 255.</param>
 /// <param name="CardHouseStartingCoins">The coins a new team starts with, 0 or more (a placeholder).</param>
+/// <param name="Hub">The values of the replies of the hub start.</param>
 public sealed record BlazeConfig(
     int MaxPacketBytes,
     int HandlerErrorCode,
@@ -82,7 +117,8 @@ public sealed record BlazeConfig(
     LoginConfig Login,
     int CardHouseLoginErrorCode,
     int CardHouseCardGrade,
-    int CardHouseStartingCoins)
+    int CardHouseStartingCoins,
+    HubConfig Hub)
 {
     public int DefaultReplyError(ushort component) =>
         ComponentReplyErrorCodes.TryGetValue(component, out var code) ? code : DefaultReplyErrorCode;
@@ -301,7 +337,7 @@ public sealed record HutConfig(
         var defaultError = Number(blaze, "default_reply_error_code", 1, "blaze.default_reply_error_code");
         return new BlazeConfig(
             max, handlerError, defaultError, codes, ParsePreAuth(blaze), ParseLogin(blaze),
-            ParseCardHouseLogin(blaze), ParseCardGrade(blaze), ParseStartingCoins(blaze));
+            ParseCardHouseLogin(blaze), ParseCardGrade(blaze), ParseStartingCoins(blaze), ParseHub(blaze));
     }
 
     // R-027: CARDHOUSE_ERR_NO_PLAYER_INFO. A success (0) with no club data crashes the game.
@@ -406,6 +442,67 @@ public sealed record HutConfig(
         var coins = Number(section, "starting_coins", 10000, Label);
         return coins >= 0 ? coins : throw new ConfigException($"{Label} must not be negative.");
     }
+
+    // R-034: the values of the replies of the hub start.
+    private static HubConfig ParseHub(JsonElement? blaze)
+    {
+        const string Label = "blaze.card_house.hub";
+        var cardHouse = blaze is { } b ? Section(b, "card_house", "blaze.card_house") : null;
+        var section = cardHouse is { } c ? Section(c, "hub", Label) : null;
+        var fallback = HubConfig.Default;
+
+        var numbers = List(section, "config_numbers", fallback.ConfigNumbers, $"{Label}.config_numbers", long.MinValue, long.MaxValue);
+        if (numbers.Count < HubConfig.Smallest)
+        {
+            // R-034 section 3: the game reads number 144 without checking that it exists, and crashes.
+            throw new ConfigException(
+                $"{Label}.config_numbers must hold at least {HubConfig.Smallest} numbers, not {numbers.Count}.");
+        }
+
+        var left = Number(section, "daily_reward_seconds_left", fallback.DailyRewardSecondsLeft, $"{Label}.daily_reward_seconds_left");
+        if (left <= 0)
+        {
+            // R-034 section 4: the game takes 0 or less as "a reward is available", which is not answered.
+            throw new ConfigException($"{Label}.daily_reward_seconds_left must be above 0.");
+        }
+
+        var days = List(
+            section, "daily_reward_days", fallback.DailyRewardDays.Select(d => (long)d).ToList(),
+            $"{Label}.daily_reward_days", 0, ushort.MaxValue);
+        if (days.Count == 0)
+        {
+            throw new ConfigException($"{Label}.daily_reward_days needs at least one day.");
+        }
+
+        int Short(string key, int value)
+        {
+            var number = Number(section, key, value, $"{Label}.{key}");
+            return number is >= 0 and <= ushort.MaxValue
+                ? number
+                : throw new ConfigException($"{Label}.{key} must be from 0 to {ushort.MaxValue}.");
+        }
+
+        return new HubConfig(
+            numbers,
+            left,
+            days.Select(d => (int)d).ToList(),
+            Short("favorite_team", fallback.FavoriteTeam),
+            Short("hut_rush_season", fallback.HutRushSeason),
+            Short("rivals_season", fallback.RivalsSeason),
+            Short("squad_battles_season", fallback.SquadBattlesSeason));
+    }
+
+    // A list of whole numbers within the bounds.
+    private static IReadOnlyList<long> List(
+        JsonElement? section, string key, IReadOnlyList<long> fallback, string label, long least, long most) =>
+        section is { } s && s.TryGetProperty(key, out var value)
+            ? Require(value, JsonValueKind.Array, label).EnumerateArray()
+                .Select(item => Require(item, JsonValueKind.Number, $"each entry of {label}").TryGetInt64(out var number)
+                    && number >= least && number <= most
+                    ? number
+                    : throw new ConfigException($"Each entry of {label} must be a whole number from {least} to {most}."))
+                .ToList()
+            : fallback;
 
     private static PreAuthConfig ParsePreAuth(JsonElement? blaze)
     {

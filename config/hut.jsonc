@@ -81,7 +81,56 @@
       // (REQ-010). A placeholder, adjusted later (owner, 2026-12-01, design 3.5). It is
       // saved when a team is created (the first ledger row, T-093); changing it later
       // affects new teams only. 0 or more, up to 2147483647.
-      "starting_coins": 10000
+      "starting_coins": 10000,
+
+      // What the replies of the hub start hold (T-101, R-034): the requests after team creation's
+      // tutorial popup. Every value is a placeholder of our own; which values EA sends is unknown.
+      // The other fields of these replies say "nothing there" and are not settings: no daily
+      // reward is due, the pack texts are empty, and the lists of qualifier states, tournament
+      // requirements, offers and search results are empty, with zero counts. The objectives
+      // request gets an empty success.
+      "hub": {
+        // R-034 sections 3 and 4: the numbers of the getConfig (106) reply, a placeholder table.
+        // The game knows each by its place from 0 (the comments name the places of a row). At
+        // least 145 are needed: the game reads number 144 without checking that it is there and
+        // crashes. All are 0 but number 144, the seconds between daily rewards (86400, our
+        // choice). The game also reads 52 to 59, 63, 67, 70 (auction house price, step and tax
+        // settings, likely), 133, 134, 136 and 143 (card search and squad requests, likely);
+        // what they mean and their sensible ranges are unknown. 0 is also what the game itself
+        // passes on for 63, 67, 70 while no config is loaded (code 0x4030120).
+        "config_numbers": [
+          0, 0, 0, 0, 0, 0, 0, 0, 0, 0,  // 0 to 9
+          0, 0, 0, 0, 0, 0, 0, 0, 0, 0,  // 10 to 19
+          0, 0, 0, 0, 0, 0, 0, 0, 0, 0,  // 20 to 29
+          0, 0, 0, 0, 0, 0, 0, 0, 0, 0,  // 30 to 39
+          0, 0, 0, 0, 0, 0, 0, 0, 0, 0,  // 40 to 49
+          0, 0, 0, 0, 0, 0, 0, 0, 0, 0,  // 50 to 59
+          0, 0, 0, 0, 0, 0, 0, 0, 0, 0,  // 60 to 69
+          0, 0, 0, 0, 0, 0, 0, 0, 0, 0,  // 70 to 79
+          0, 0, 0, 0, 0, 0, 0, 0, 0, 0,  // 80 to 89
+          0, 0, 0, 0, 0, 0, 0, 0, 0, 0,  // 90 to 99
+          0, 0, 0, 0, 0, 0, 0, 0, 0, 0,  // 100 to 109
+          0, 0, 0, 0, 0, 0, 0, 0, 0, 0,  // 110 to 119
+          0, 0, 0, 0, 0, 0, 0, 0, 0, 0,  // 120 to 129
+          0, 0, 0, 0, 0, 0, 0, 0, 0, 0,  // 130 to 139
+          0, 0, 0, 0, 86400, 0, 0, 0, 0, 0,  // 140 to 149
+          0, 0, 0, 0, 0, 0, 0, 0, 0, 0,  // 150 to 159
+        ],
+        // R-034 section 4: seconds until the next daily reward, sent by getDailyRewardsInfo (817)
+        // and deckInfo (301). A placeholder, above 0: with 0 the game offers a daily reward,
+        // which nothing here can give.
+        "daily_reward_seconds_left": 86400,
+        // R-034 section 4: the reward number of each day in the 817 reply, 0 to 65535 each; the
+        // list's length is the number of days shown. A placeholder: seven days of 0, and what a
+        // reward number means is unknown.
+        "daily_reward_days": [0, 0, 0, 0, 0, 0, 0],
+        // R-034 section 4: the favourite team and the current season numbers of the 106 reply,
+        // 0 to 65535. Placeholders: their readers in the game were not followed.
+        "favorite_team": 0,
+        "hut_rush_season": 0,
+        "rivals_season": 0,
+        "squad_battles_season": 0
+      }
     },
 
     // The one user the game's login request is answered with (R-022). Every value is a

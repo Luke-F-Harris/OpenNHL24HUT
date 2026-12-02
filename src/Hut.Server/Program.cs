@@ -54,6 +54,7 @@ try
         .Concat(LoginHandlers.Create(config.Blaze))
         .Concat(OptInHandlers.Create())
         .Concat(CardHouseHandlers.Create(config.Blaze, config.StarterClub, catalogPath, clubStore))
+        .Concat(ObjectivesHandlers.Create())
         .ToDictionary();
     var dispatcher = new Dispatcher(config.Blaze, handlers);
     log = ProtocolLog.Create(config.LocalRoot);

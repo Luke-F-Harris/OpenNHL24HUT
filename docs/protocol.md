@@ -1277,6 +1277,65 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Evidence: R-030; session above; `20261201-200808Z-38e740` (default settings).
 - Last updated: 2026-12-01 (T-085)
 
+### CardHouse and Objectives: the hub replies (T-101)
+- Status: confirmed (runs) that the game takes these replies and no longer crashes at
+  `0x40807e5`; the hub's first screen has not appeared. What the values mean is unknown.
+- Direction: server to game
+- Transport: Blaze (component 2148, and 2168 `Objectives`)
+- Our answer, since T-101 (all values are placeholders, `blaze.card_house.hub` in
+  `config\hut.jsonc`): 106 `getConfig`: `CFGL` of 160 numbers, all 0 but number 144 =
+  86400, `FAVT`, `RUSH`, `RVAL`, `SQBT` 0. 817 `getDailyRewardsInfo`: `DRAN`, `DRAS` empty,
+  `DREI`, `DRPI` 0, `DRTR` 86400, `HADR`, `PCHC` false, `RWDS` seven 0. 301 `deckInfo` also
+  holds `DRTR` 86400. 1021: `CSQS` empty list. 918: `TPRS` empty list. 705 `isGetOffers`:
+  `LIST` empty, `NOAC`, `OTRD`, `TOAC`, `TOTC` 0, `CRED` the saved club's coins (0 without a
+  club; whether the game reads it is not known). 702 `isSearch`: `AHST`, `EDES`, `SDES`,
+  `SRES` empty lists, `TOAC`, `TOEC`, `TOSC`, `TOTC` 0. `Objectives` 4: an empty success.
+  The hub replies do not need a saved club; 301, 707, 104 and 401 are still refused without
+  one, and the entry `login` still answers 67684.
+- The other config numbers (code, not seen to matter in the runs): 63, 67 and 70 go into the
+  settings of an auction house price field (`Step`, `Minimum` and `Default`, `Maximum`,
+  `0x4030120`) and 52 to 59 and 134 into those of three price fields (`0x40bcce0`); the game
+  passes 0 for these also while no config is loaded. 136 is used only when above or unequal
+  to 0 at two places (`0x40ef2f0`, `0x40f23b0`). 133 and 143: readers not followed further.
+- Behavior (seen, default settings, protocol log session `20261202-231001Z-37a8de`,
+  connection 6, emulator log `20261202-231004-645Z.log`, pictures
+  `.local\agent-test\20261202-231001Z\`), two team creations:
+  1. "Start tutorial": the objectives screen after one request, 2168 command 4 (`PAGE` 0,
+     `USER` 0): tabs OBJECTIVES and MILESTONES, both empty (`181423-after-skip.png`, despite
+     its name, and `181450-milestones.png`; R1 switches).
+  2. `circle` (back) there, messages 120 to 141: 817, 817, 819 (three), 106, 918, 705, 702,
+     1021, all answered with success, then 777 (`ahGetUserStateInfo`; `CARD` 0, `UID` 0),
+     not handled, default error reply 1. Screen: "ERROR / Failed to retrieve data; please
+     try again later" (code `B4184AE1468418E4-0000000000009999-04DD472C79B59228`,
+     `181517-hub1.png`). OK: the main menu (`181609-after-ok.png`).
+  3. Second creation, "Skip tutorial" (messages 212 to 233): the same requests in the same
+     order, the same error screen (`181823-skip-a.png`, `181845-skip-b.png`), OK to the main
+     menu. No crash, no `Critical` line, no new dump, no handler failure. No request for the
+     tutorial choice, no 707, 301 or 104 after the popup.
+- Diagnostic run with a setting only, restored byte for byte afterwards
+  (`blaze.component_reply_error_codes` `{ "2148": 0 }`: empty success to every unhandled
+  `CardHouse` request; session `20261202-231925Z-a72d98`, pictures
+  `.local\agent-test\20261202-231925Z\`), "Skip tutorial": after 777 answered empty the
+  game asked 4000 `getSquadBattlesSeasonsState` (`UID`), 4001 (`REFR` 1, `UID`), 4103
+  `getRivalsUserState` (`CWBR` 0, `USER`), 2168 command 4 twice, 4000, 4001,
+  `CompetitiveSeasons` (2155) 13 `getSeasonSummaryList` (`SSET` 1) and 2
+  `getSeasonConfig` (`SCID` -1, `SEMT` 1, `SSET` 1), 4103. 2155 refused (error 1): "Failed
+  to retrieve data" (code `8EF1B63C256C554A-0000000000025202-7DC5948945602436`,
+  `182431-d-hub-b.png`), OK to the main menu, no crash. So an empty success to 777 is
+  accepted far enough to go on.
+- Second diagnostic run (`{ "2148": 0, "2155": 0 }`, restored; session
+  `20261202-232514Z-0745e2`, messages 122 to 165): the same chain, then 2155 13 and 2
+  answered empty, 4103, 2155 4 `getSeasonState`; the game crashed (access violation, read of
+  address 0x20, binary address `0x4339710`, dump `crash_1796254193.dmp`). The function
+  (`0x4339470`) builds `nhl-data:competitive-seasons:season:state:info:get` and reads its
+  value "State", which is null: so the competitive season replies need content. 777 and the
+  4000 range answered empty did not stop the chain before that.
+- Unknown: the hub's first screen; the replies 777, 4000, 4001, 4103 and `CompetitiveSeasons`
+  2, 4 and 13 need; what the hub does after them; the objectives content.
+- Evidence: R-034; R-030; the sessions above; `HubReplyTests`, `HubConfigTests`; binary
+  `0x4030120`, `0x40bcce0`, `0x40ef2f0`, `0x40f23b0`, `0x4339470`.
+- Last updated: 2026-12-02 (T-101)
+
 ### CardHouse: userGenTransfer (109)
 - Status: confirmed for the request and what follows a refusal (run); the success reply
   is unknown.

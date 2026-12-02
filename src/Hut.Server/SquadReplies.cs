@@ -6,7 +6,7 @@ namespace Hut.Server;
 /// The replies of a team that was just created: the squad (707), the team info (301) and
 /// the gamer info (104), R-029 section 5. They are built from the saved club (T-093): the
 /// squad is the club's cards, the lines are filled from the lineup's slots by the players'
-/// positions. Only fields R-029 names are written.
+/// positions. Only fields R-029 and R-034 name are written.
 /// </summary>
 public static class SquadReplies
 {
@@ -52,9 +52,13 @@ public static class SquadReplies
         .Select(card => card.Player.TeamId)
         .FirstOrDefault(team => team != CardPlayer.FreeAgentTeam, CardPlayer.FreeAgentTeam);
 
-    /// <summary>The 301 reply: team name, abbreviation and coins.</summary>
-    public static TdfStruct DeckInfo(long userId, string name, string abbreviation, long coins) => new(
+    /// <summary>
+    /// The 301 reply: team name, abbreviation and coins, and the seconds until the next daily
+    /// reward (R-034 section 4: without them the game takes a reward to be available).
+    /// </summary>
+    public static TdfStruct DeckInfo(long userId, string name, string abbreviation, long coins, long rewardSecondsLeft) => new(
     [
+        new TdfField("DRTR", new TdfInteger(rewardSecondsLeft)),
         new TdfField("GEN", new TdfStruct([new TdfField("CRED", new TdfInteger(coins))])),
         new TdfField("HABR", new TdfText(abbreviation)),
         new TdfField("HNME", new TdfText(name)),
