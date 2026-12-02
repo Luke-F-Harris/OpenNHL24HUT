@@ -509,6 +509,8 @@ are not the whole of M4 or M5.
 | T-098 | build (manual) | `hut-extract` 5: `catalog.db` and the command | 014, 100, 112, 143 | T-097 |
 | T-099 | build | Starter squad rules in `Hut.Core` | 010, 143 | T-098 |
 | T-100 | build (manual) | Starter club from the catalog | 010, 011, 012, 014, 111, 143 | T-093, T-098, T-099 |
+| T-101 | build (manual) | The hub replies | 003, 111, 143, 150 | T-092, T-100 |
+| T-102 | build (manual) | A saved club opens the hub | 003, 010, 011, 111, 143 | T-101 |
 
 Order (owner, 2026-12-01): T-090 and T-091 first; then, added the same day on the owner's
 "go", T-092, T-085, T-093, T-094 to T-098, T-099 and T-100, each by its own agent, one
@@ -587,6 +589,21 @@ repository; the Oodle library is the owner's, loaded in place, never copied.
 - Files: `src/Hut.Server`, `src/Hut.Core`, tests, `docs/protocol.md`.
 - Do: team creation reads `catalog.db`, uses the rules of T-099 and saves the club
   through T-093. The temporary player list (design 3.9) and its code go.
+- Verify: see `feature_list.json`.
+
+### T-101 Build: The hub replies
+T-101 and T-102 added 2026-12-02, owner approved (R-034 "Consequences", tasks 1 and 4).
+- Files: `src/Hut.Server`, `src/Hut.Core` config, `config/hut.jsonc`, tests,
+  `docs/protocol.md`.
+- Do: R-034 section 4 and "Consequences" 1. Every chosen value is a placeholder in
+  `config\hut.jsonc` with a comment. 707, 301 and 104 keep reading the saved club.
+  Invent no field. Tests first.
+- Verify: see `feature_list.json`.
+
+### T-102 Build: A saved club opens the hub
+- Files: as T-101.
+- Do: R-034 section 5. Done only after T-101's run shows the hub chain is survived: a
+  saved club that opens a crashing hub would lock the player out of Hockey Ultimate Team.
 - Verify: see `feature_list.json`.
 
 ### T-083 Spike: What must the starter pack hold?
@@ -703,9 +720,9 @@ tasks of section 6 so far.
 |---|---|---|---|---|
 | 001 Signed-in state | MUST | D2, D4 | T-027, T-028, T-029, T-033 | |
 | 002 Local redirection | MUST | D2, D3 | T-020, T-022, T-026, T-029, T-030, T-031, T-032, T-033, T-042, T-044, T-045, T-046, T-057, T-061 to T-064, T-066, T-068, T-069, T-073 | |
-| 003 Login and session | MUST | D4, D5, D15 | T-029, T-033, T-034, T-040, T-042 to T-050, T-052 to T-058, T-060 to T-063, T-065 to T-069, T-071, T-072, T-073, T-074, T-075, T-076, T-077, T-078, T-079, T-080, T-081, T-082 to T-086, T-090, T-091, T-092 | |
-| 010 Starter club | MUST | D6, D11 | T-083, T-090, T-091, T-092, T-093, T-099, T-100 | M4 |
-| 011 Persistence | MUST | D6, D11 | T-092, T-093, T-100 | M4 |
+| 003 Login and session | MUST | D4, D5, D15 | T-029, T-033, T-034, T-040, T-042 to T-050, T-052 to T-058, T-060 to T-063, T-065 to T-069, T-071, T-072, T-073, T-074, T-075, T-076, T-077, T-078, T-079, T-080, T-081, T-082 to T-086, T-090, T-091, T-092, T-101, T-102 | |
+| 010 Starter club | MUST | D6, D11 | T-083, T-090, T-091, T-092, T-093, T-099, T-100, T-102 | M4 |
+| 011 Persistence | MUST | D6, D11 | T-092, T-093, T-100, T-102 | M4 |
 | 012 Collection | MUST | D6, D11 | T-093, T-100 | M4 |
 | 013 Lineups | MUST | D6, D11 | | M5 |
 | 014 Card data from files | SHOULD | D10 | T-036, T-094 to T-098, T-100 | M4 |
@@ -732,7 +749,7 @@ tasks of section 6 so far.
 | 102 Database backup and reset | MUST | D11, D12 | | M4 |
 | 103 Robust server | MUST | D5, D15 | T-007, T-044, T-047, T-048, T-050 | |
 | 110 Loopback only | MUST | D3 | T-005, T-007, T-065 | |
-| 111 No external game traffic | MUST | D2, D3 | T-021, T-023, T-024, T-025, T-026, T-033, T-039, T-041, T-045, T-046, T-052, T-056, T-057, T-058, T-060, T-040, T-061, T-062, T-064, T-066, T-069, T-073, T-075, T-076, T-077, T-078, T-079, T-080, T-081, T-082 to T-089, T-090, T-091, T-092, T-100 | every manual run |
+| 111 No external game traffic | MUST | D2, D3 | T-021, T-023, T-024, T-025, T-026, T-033, T-039, T-041, T-045, T-046, T-052, T-056, T-057, T-058, T-060, T-040, T-061, T-062, T-064, T-066, T-069, T-073, T-075, T-076, T-077, T-078, T-079, T-080, T-081, T-082 to T-089, T-090, T-091, T-092, T-100, T-101, T-102 | every manual run |
 | 112 Clean repository | MUST | D17 | T-001, T-003, T-011, T-031, T-046, T-096, T-098 | |
 | 113 Untrusted data | MUST | Design section 1 note | | AGENTS.md (Phase 4) |
 | 114 No real money | MUST | D3, D6 | T-089 | M5 |
@@ -744,6 +761,6 @@ tasks of section 6 so far.
 | 140 One-command setup | MUST | D17 | T-002, T-003, T-004 | init.ps1 (Phase 4) |
 | 141 Start and stop | MUST | D17 | T-008, T-024, T-037 | |
 | 142 Separate emulator build | MUST | D2, D17 | T-010, T-011, T-012, T-013, T-061, T-062 | |
-| 143 Tests without the game | SHOULD | D16 | T-002, T-003, T-047, T-048, T-049, T-054, T-055, T-057, T-058, T-064 to T-066, T-069, T-073, T-075, T-077, T-078, T-080, T-082, T-084, T-087, T-090, T-091, T-093 to T-100 | |
-| 150 Evidence-based protocol record | MUST | D14 | T-020, T-034, T-042, T-043, T-045, T-052 to T-056, T-058, T-061 to T-063, T-067 to T-069, T-071, T-072, T-074, T-076, T-079, T-081, T-083, T-084, T-088, T-089, T-092 | protocol.md (Phase 4) |
+| 143 Tests without the game | SHOULD | D16 | T-002, T-003, T-047, T-048, T-049, T-054, T-055, T-057, T-058, T-064 to T-066, T-069, T-073, T-075, T-077, T-078, T-080, T-082, T-084, T-087, T-090, T-091, T-093 to T-100, T-101, T-102 | |
+| 150 Evidence-based protocol record | MUST | D14 | T-020, T-034, T-042, T-043, T-045, T-052 to T-056, T-058, T-061 to T-063, T-067 to T-069, T-071, T-072, T-074, T-076, T-079, T-081, T-083, T-084, T-088, T-089, T-092, T-101 | protocol.md (Phase 4) |
 | 151 Session-independent memory | MUST | Phase 4 harness | T-001, T-004 | AGENTS.md, progress.md |

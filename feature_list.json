@@ -1154,5 +1154,31 @@
       "No game data, extracted asset or real player name is committed; scripts/init.ps1 exits 0."
     ],
     "passes": true
+  },
+  {
+    "id": "T-101",
+    "milestone": "M4",
+    "description": "Hub replies (R-034): getConfig answers with a table of at least 145 config numbers from config, getDailyRewardsInfo and deckInfo with no reward due, the qualifier status, tournament and auction requests with empty lists, and the objectives request with an empty success.",
+    "req_ids": ["REQ-003", "REQ-111", "REQ-143", "REQ-150"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without the game; tests check the config table's length and number 144, the daily reward and time fields, the empty replies and the objectives reply.",
+      "MANUAL: after team creation and \"Skip tutorial\" the protocol log shows the hub requests answered with success and the game does not crash at 0x40807e5; the screen reached, the later requests and any error or crash, and the objectives screen after \"Start tutorial\", are recorded with pictures in docs/protocol.md.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0.",
+      "docs/protocol.md records the replies; scripts/init.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-102",
+    "milestone": "M4",
+    "description": "Entry login for a saved club: when club.db holds a club, the entry login answers success with the fields R-034 section 5 gives, so Hockey Ultimate Team opens the hub; without a club it keeps the configured error.",
+    "req_ids": ["REQ-003", "REQ-010", "REQ-011", "REQ-111", "REQ-143"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without the game; tests check the entry login with a saved club and without one, and that the team creation login is unchanged.",
+      "MANUAL: with a saved club, the game and server restarted, entering Hockey Ultimate Team shows no team creation and the hub's first screen appears with the saved club's team; the requests, answers and any fault are recorded in docs/protocol.md.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0.",
+      "docs/protocol.md records the replies; scripts/init.ps1 exits 0."
+    ],
+    "passes": false
   }
 ]

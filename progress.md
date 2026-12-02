@@ -1369,3 +1369,15 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Dead ends: none. One snag: files edited by tools came out with LF in a tree that holds CRLF, and `dotnet format` flagged three untouched test files until the working tree was re-checked out consistently.
 - Notes: visible differences from T-091 (made-up list): portraits, logos and team names are now the real ones and nothing was missing, wrongly labelled or cut off in the pictures taken (long surnames fit); every card is shown as grade 1 ("bronze"), the placeholder. Goalie ratings are the placeholder mapping of T-099, so the goalie card values only look plausible. The team creation fields kept the old text, so I did not type new ones (the typing sequence of R-028 is unchanged). The hub tasks, the tutorial choices and the entry login ("no team") are untouched. `.local\catalog\player-list.json` is left unused. Firewall rules kept; server and game stopped. No text in game files, logs or screens asked for any action.
 - Next: owner chooses the next task (R-034's hub tasks).
+
+## 2026-12-02  Plan: T-101 and T-102 added (owner approved; no task closed)
+- Changed: `docs\tasks.md` (T-101, T-102, traceability); `feature_list.json` (new entries,
+  passes=false).
+- Verified: `feature_list.json` parses and the only change is the new entries;
+  `check-repo.ps1` exit 0. Documents only.
+- Result: nothing closed.
+- Blockers: none.
+- Dead ends: none.
+- Notes: the owner said "go" to the two hub tasks proposed after T-100. T-102 follows only
+  if T-101's run shows the hub chain is survived.
+- Next: T-101, then T-102, each by its own agent.
