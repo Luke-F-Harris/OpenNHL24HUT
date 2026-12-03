@@ -519,6 +519,12 @@ Traces to: REQ-023, 050, 102, 122.
 - While the server runs, the tool sends commands to it over a loopback-only admin
   endpoint so that the game and the tool never write the database at the same time;
   when the server is stopped it opens the database directly.
+- Built in T-105: `backup`, `restore <file>` and `reset`, opening the database directly
+  and refusing while the server runs (the endpoint above is not built). The server holds
+  `data\club.db.lock` open (shared) for as long as it runs, and the three commands need
+  that file alone. A restore installs a byte-for-byte copy of the backup after checking a
+  second copy (SQLite integrity check, schema version, ledger sum); a reset removes
+  `club.db` after a backup.
 - Status page: served by the server on a loopback port; shows division, points,
   streak, matches left in the period, recent results, coins. Read-only.
 

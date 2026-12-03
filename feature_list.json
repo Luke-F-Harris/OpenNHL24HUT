@@ -1216,7 +1216,7 @@
       "dotnet test Hut.sln passes without the game; tests cover a backup that holds the club, a restore that brings it back and first backs up the current one, a reset that needs confirmation and leaves no club after a backup, a damaged backup file refused with the current club unchanged, and the refusal while the server runs.",
       "The command table in AGENTS.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-106",

@@ -15,6 +15,7 @@ var listeners = new List<IAsyncDisposable>();
 ProtocolLog? log = null;
 TlsCertificate? certificate = null;
 StreamWriter? output = null;
+ClubLock? clubLock = null;
 try
 {
     if (args is [_, "--log", var logPath])
@@ -47,6 +48,8 @@ try
     var catalogPath = CatalogReader.PathIn(config.LocalRoot);
     // The club database (ADR-0002, T-093): made and migrated here; the balance must equal the ledger.
     var clubPath = ClubStore.PathIn(config.LocalRoot);
+    // Held until the server ends, so that hut-admin backup, restore and reset refuse meanwhile (T-105).
+    clubLock = ClubLock.ForServer(clubPath);
     var clubStore = ClubStore.Open(clubPath);
     clubStore.Verify();
     // A request without a handler gets the configured default reply.
@@ -173,6 +176,7 @@ finally
         await listener.DisposeAsync();
     }
 
+    clubLock?.Dispose();
     certificate?.Dispose();
     log?.Dispose();
     output?.Flush();

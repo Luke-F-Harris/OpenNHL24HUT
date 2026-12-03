@@ -179,6 +179,44 @@ public sealed class ClubStore
         }
     }
 
+    /// <summary>
+    /// Copies the database to <c>backups\club-yyyyMMdd-HHmmssZ.db</c> beside it with SQLite's
+    /// online backup: a consistent copy, also of a database in use.
+    /// </summary>
+    /// <exception cref="ClubStoreException">The copy could not be made; none is left.</exception>
+    internal string Backup() => Guard(() =>
+    {
+        var target = NextBackupPath(path, clock);
+        try
+        {
+            using var source = Connect();
+            using var copy = Open(target);
+            source.BackupDatabase(copy);
+        }
+        catch
+        {
+            File.Delete(target);
+            throw;
+        }
+
+        return target;
+    });
+
+    // A name in the backups folder beside the database that no file has yet; makes the folder.
+    internal static string NextBackupPath(string database, TimeProvider clock, string mark = "")
+    {
+        var folder = Path.Combine(Path.GetDirectoryName(database)!, "backups");
+        Directory.CreateDirectory(folder);
+        var stamp = clock.GetUtcNow().ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+        var target = Path.Combine(folder, $"club-{stamp}Z{mark}.db");
+        for (var n = 2; File.Exists(target); n++)
+        {
+            target = Path.Combine(folder, $"club-{stamp}Z{mark}-{n}.db");
+        }
+
+        return target;
+    }
+
     private static T Guard<T>(Func<T> action)
     {
         try
@@ -289,23 +327,5 @@ public sealed class ClubStore
         }
 
         SchemaVersion = newest;
-    }
-
-    // SQLite's online backup: a consistent copy while the server runs.
-    private string Backup()
-    {
-        var folder = Path.Combine(Path.GetDirectoryName(path)!, "backups");
-        Directory.CreateDirectory(folder);
-        var stamp = clock.GetUtcNow().ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
-        var target = Path.Combine(folder, $"club-{stamp}Z.db");
-        for (var n = 2; File.Exists(target); n++)
-        {
-            target = Path.Combine(folder, $"club-{stamp}Z-{n}.db");
-        }
-
-        using var source = Connect();
-        using var copy = Open(target);
-        source.BackupDatabase(copy);
-        return target;
     }
 }

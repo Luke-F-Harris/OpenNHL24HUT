@@ -11,6 +11,9 @@ public static class AdminCli
                                    [--config <path to hut.jsonc>]
                hut-admin roster-crc [--config <path to hut.jsonc>]
                hut-admin club [--config <path to hut.jsonc>]
+               hut-admin backup [--config <path to hut.jsonc>]
+               hut-admin restore <backup file> [--config <path to hut.jsonc>]
+               hut-admin reset [--config <path to hut.jsonc>]
 
         Lists the Blaze requests nothing in the server handled. With --show, prints one of
         them decoded: the first of that kind, or the n-th. Without --log, every session in
@@ -23,12 +26,26 @@ public static class AdminCli
         club prints the saved club: name, abbreviation, coins, cards and lineup (the players'
         names come from catalog.db and appear on the console only). It reads
         club.db and catalog.db in the data folder of the local data folder and changes nothing.
+
+        backup writes a checked, dated copy of club.db to data\backups. restore puts such a
+        file back as club.db, after copying the current one there; a damaged file is refused
+        and nothing changes. reset asks you to type "reset", copies club.db there and removes
+        it, so that there is no club. All three refuse while the server runs.
         """;
 
     /// <returns>0, or 1 when the command could not be carried out.</returns>
-    public static int Run(string[] args, TextWriter output, TextWriter error)
+    /// <param name="input">Where reset reads its confirmation; without it, nothing is confirmed.</param>
+    public static int Run(string[] args, TextWriter output, TextWriter error, TextReader? input = null)
     {
-        if (args is not [("unhandled" or "roster-crc" or "club") and var command, .. var rest]
+        string? backupFile = null;
+        if (args is ["restore", var file, .. var after] && !file.StartsWith("--", StringComparison.Ordinal))
+        {
+            backupFile = file;
+            args = ["restore", .. after];
+        }
+
+        if (args is not [("unhandled" or "roster-crc" or "club" or "backup" or "restore" or "reset") and var command, .. var rest]
+            || (command == "restore" && backupFile is null)
             || Options(rest) is not { } options
             || (command != "unhandled" && options.Keys.Any(k => k != "--config")))
         {
@@ -63,6 +80,17 @@ public static class AdminCli
                     File.Exists(catalogFile) ? CatalogReader.Open(catalogFile) : null,
                     output,
                     error);
+            }
+
+            if (command is "backup" or "restore" or "reset")
+            {
+                using var club = ClubMaintenance.Begin(ClubStore.PathIn(Config().LocalRoot));
+                return command switch
+                {
+                    "backup" => ClubMaintenanceCommands.Backup(club, output),
+                    "restore" => ClubMaintenanceCommands.Restore(club, backupFile!, output),
+                    _ => ClubMaintenanceCommands.Reset(club, input ?? TextReader.Null, output),
+                };
             }
 
             if (!options.TryGetValue("--log", out var path))
