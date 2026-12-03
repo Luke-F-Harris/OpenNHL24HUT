@@ -1360,6 +1360,58 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Evidence: R-035; sessions `20261202-231925Z-a72d98`, `20261202-232514Z-0745e2`.
 - Last updated: 2026-12-02 (T-103)
 
+### CardHouse and CompetitiveSeasons: the hub appears (T-104)
+- Status: confirmed (one run) that these replies bring the hub's first screen up after team
+  creation and "Skip tutorial", and that it stays. What EA sends is unknown.
+- Direction: server to game
+- Transport: Blaze (component 2148, and 2155 `CompetitiveSeasons`)
+- Our answer, since T-104 (placeholders, `blaze.card_house.hub` in `config\hut.jsonc`): 777
+  `ahGetUserStateInfo`: success with `DISA` 1 and nothing else (`auction_house_disabled`
+  false sends the plain empty success). 4000, 4001, 4103: empty successes. 2155 13: `LIVS`,
+  `UPCS`, `RFIS` 0 and `LVSL`, `UPSL`, `RFSL` empty lists. 2155 2: error reply from a handler,
+  number `season_config_error_code` (1). 2155 4: unhandled (default refusal); if a setting
+  made that refusal a success, the server refuses it with the same number. None of these needs
+  a saved club. The entry `login` is unchanged (67684).
+- Run (default settings, protocol log session `20261203-002128Z-997ba4`, connection 6,
+  emulator log `20261203-002130-908Z.log`, pictures `.localgent-test61203-002128Z\`,
+  agent run): team creation (messages 41 to 48: 101 `CP` 1, 819 three times, 401, 707, 301,
+  104, all answered), then "Skip tutorial" (messages 56 to 80, within 3 s): 817, 817, 819
+  (`INTY` 4, 5, 7), 106, 918, 1021, 705, 702, 777, 4000, 4001, 4103, `Objectives` 4 twice,
+  4000, 4001, 2155 13 (`SSET` 1), 2155 2 (`SCID` -1, `SEMT` 1, `SSET` 1; refused), 4103, 702,
+  705, 702, 777. 2155 4, 5 and 6 were not asked. No error popup.
+- The hub (confirmed, pictures): tabs HUT HUB, SINGLE PLAYER, ONLINE, EXCHANGE, STORE,
+  MY TEAM; the top bar shows a countdown from 23:59:48 beside a star (follows `DRTR` 86400:
+  inferred), the abbreviation, "OVR: 0", 10,000 coins, 0 points. HUT HUB (`192600-hub-012s.png`
+  to `192836-hub-162s.png`): "View team" tile with the team name, "HUT Rush", an Objectives
+  box with three empty bars, an "NHL 24 News & Alerts" picture. Dwell: seven pictures over
+  156 s, each the same screen but for the countdown (and a music title popup); the hub stayed about 3 minutes before the
+  first button. No request but pings in the dwell except one 30722 command 20 (unhandled, known
+  from earlier runs) at 76 s after the last hub request; no repeated 4000, 4001 or 4103.
+- The walk (one press at a time):
+  - R1, SINGLE PLAYER (`192902-tab-single.png`): the Squad Battles box says there are no more
+    upcoming Squad Battle seasons (follows the empty 4000 and 4001: inferred); tiles "HUT
+    Moments" and "Exhibition Game". No request.
+  - R1, ONLINE (`192914-tab-online.png`): HUT Rivals picture, a "Coming soon!" tile with the
+    Champions emblem (the fallback of the refused 2155 2: inferred, as R-035 expected), "HUT
+    Champions" with 0 live and 0 upcoming seasons (the zero counts of 13: inferred), "Play
+    with friends". No request.
+  - R1, EXCHANGE (`192924-tab-exchange.png`): "Auction House" with a lock, "has been
+    temporarily disabled" (`DISA` 1), and "Sets". Messages 95 to 97: 702, 705, 702.
+  - R1, STORE (`192935-tab-store.png`): Store, Item inbox 0, Unopened packs 0, Purchase NHL
+    points. Messages 98 to 100: 702, 705, 702.
+  - R1, MY TEAM (`192947-tab-myteam.png`): edit lineup with the saved club's first forward line
+    (pictures, names and ratings), the team's abbreviation and name, My collection, Ability
+    limits, Manage lineups, Strategies, Settings. No request.
+  - L1: back to STORE; 702, 705, 702 again. Circle: "Exit to main menu?" (Exit, Cancel);
+    circle again closes it. Exit: 2148 102 `logout` (`UID` 0, `DU` 0; unhandled, error 1),
+    then the main menu, no error.
+- No crash, no new dump, no `Critical` line, no handler failure. Not pressed: any tile.
+- Unknown: why the top bar's team rating reads 0; the empty bars of the Objectives box; what
+  the requests behind the tiles are; whether logout needs a success; a hub reached by the entry
+  login of a saved club (never run).
+- Evidence: the session above; R-035; `HubLoadingTests`, `HubConfigTests`.
+- Last updated: 2026-12-02 (T-104)
+
 ### CardHouse: userGenTransfer (109)
 - Status: confirmed for the request and what follows a refusal (run); the success reply
   is unknown.

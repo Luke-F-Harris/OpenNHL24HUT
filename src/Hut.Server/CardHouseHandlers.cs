@@ -18,8 +18,9 @@ namespace Hut.Server;
 /// error and nothing is saved. The starter pack, the squad and the team requests are
 /// answered from the saved club, its cards' fields from the catalog and the rules (T-100).
 /// The requests of the hub start (R-034, T-101) are answered with nothing due and nothing
-/// listed, from the settings; they do not need a saved club. The entry login still answers
-/// "no team".
+/// listed, from the settings; they do not need a saved club. So are those of the rest of the hub
+/// loading (R-035, T-104): the auction house user state and the Squad Battles and Rivals states.
+/// The entry login still answers "no team".
 /// </summary>
 public static class CardHouseHandlers
 {
@@ -37,6 +38,10 @@ public static class CardHouseHandlers
     public const ushort GetDailyRewardsInfo = 817;
     public const ushort TrnmntReqList = 918;
     public const ushort GetCompSeasonQualifierStatus = 1021;
+    public const ushort AhGetUserStateInfo = 777;
+    public const ushort GetSquadBattlesSeasonsState = 4000;
+    public const ushort GetSquadBattlesUserState = 4001;
+    public const ushort GetRivalsUserState = 4103;
 
     private const string PackSource = "starter_pack";
     private const string SquadSource = "starter_squad";
@@ -136,6 +141,17 @@ public static class CardHouseHandlers
                 HubReplies.Offers(store?.Load()?.Coins ?? 0), Note: "no offer, the saved club's coins (R-034)"),
             [(Component, ISSearch)] = _ => new BlazeReply(
                 HubReplies.Search(), Note: "no search result (R-034)"),
+
+            // The rest of the hub loading (R-035): no club data either.
+            [(Component, AhGetUserStateInfo)] = _ => config.Hub.AuctionHouseDisabled
+                ? new BlazeReply(HubReplies.AuctionHouseDisabled(), Note: "the auction house is disabled (R-035)")
+                : new BlazeReply(Note: "the auction house user state: an empty success (R-035)"),
+            [(Component, GetSquadBattlesSeasonsState)] = _ => new BlazeReply(
+                Note: "no Squad Battles season: an empty success (R-035)"),
+            [(Component, GetSquadBattlesUserState)] = _ => new BlazeReply(
+                Note: "no Squad Battles state: an empty success (R-035)"),
+            [(Component, GetRivalsUserState)] = _ => new BlazeReply(
+                Note: "no Rivals state: an empty success (R-035)"),
         };
     }
 

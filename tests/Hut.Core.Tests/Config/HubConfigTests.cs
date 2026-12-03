@@ -77,6 +77,56 @@ public sealed class HubConfigTests
         AssertShipped(HutConfig.Load(path).Blaze.Hub);
     }
 
+    [Fact]
+    public void The_hub_loading_settings_default_to_a_disabled_auction_house_and_error_1()
+    {
+        var hub = Parse("{}");
+
+        Assert.True(hub.AuctionHouseDisabled);
+        Assert.Equal(1, hub.SeasonConfigErrorCode);
+    }
+
+    [Fact]
+    public void The_hub_loading_settings_are_read()
+    {
+        var hub = Parse(Hub("\"auction_house_disabled\": false, \"season_config_error_code\": 25"));
+
+        Assert.False(hub.AuctionHouseDisabled);
+        Assert.Equal(25, hub.SeasonConfigErrorCode);
+    }
+
+    [Theory]
+    [InlineData("\"auction_house_disabled\": 1")]
+    [InlineData("\"season_config_error_code\": 0")]
+    [InlineData("\"season_config_error_code\": \"1\"")]
+    public void A_hub_loading_value_that_does_not_fit_is_refused(string setting) =>
+        Assert.Throws<ConfigException>(() => Parse(Hub(setting)));
+
+    [Fact]
+    public void The_project_file_holds_the_hub_loading_placeholders_with_a_comment_citing_R035()
+    {
+        var folder = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(folder, "Hut.sln")))
+        {
+            folder = Path.GetDirectoryName(folder)!;
+        }
+
+        var path = Path.Combine(folder, "config", "hut.jsonc");
+        var lines = File.ReadAllLines(path).Select(l => l.Trim()).ToList();
+        foreach (var key in new[] { "auction_house_disabled", "season_config_error_code" })
+        {
+            var at = lines.FindIndex(l => l.StartsWith($"\"{key}\"", StringComparison.Ordinal));
+            Assert.True(at > 0, $"{key} is not in the file.");
+            var comment = lines.Take(at).Reverse().TakeWhile(l => l.StartsWith("//", StringComparison.Ordinal)).ToList();
+            Assert.Contains(comment, l => l.Contains("R-035", StringComparison.Ordinal));
+            Assert.Contains(comment, l => l.Contains("laceholder", StringComparison.Ordinal));
+        }
+
+        var hub = HutConfig.Load(path).Blaze.Hub;
+        Assert.True(hub.AuctionHouseDisabled);
+        Assert.Equal(1, hub.SeasonConfigErrorCode);
+    }
+
     private static void AssertShipped(HubConfig hub)
     {
         Assert.Equal(160, hub.ConfigNumbers.Count);

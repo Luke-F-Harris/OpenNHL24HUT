@@ -4,7 +4,7 @@ using Hut.Core.Config;
 namespace Hut.Server;
 
 /// <summary>
-/// The replies of the hub start (R-034 sections 3 and 4, T-101). Only fields the binary's
+/// The replies of the hub start (R-034 sections 3 and 4, T-101; R-035, T-104). Only fields the binary's
 /// reply descriptions name are written; the values are the settings' placeholders, and
 /// everything else says that nothing is there: no reward due, empty lists, zero counts.
 /// </summary>
@@ -65,6 +65,23 @@ public static class HubReplies
         new TdfField("TOEC", new TdfInteger(0)),
         new TdfField("TOSC", new TdfInteger(0)),
         new TdfField("TOTC", new TdfInteger(0)),
+    ]);
+
+    /// <summary>
+    /// The 777 reply of a disabled auction house: with it the game passes "blocked" to the screen and
+    /// needs nothing else (R-035 section 4).
+    /// </summary>
+    public static TdfStruct AuctionHouseDisabled() => new([new TdfField("DISA", new TdfInteger(1))]);
+
+    /// <summary>The CompetitiveSeasons 13 reply: no live, upcoming or finished season.</summary>
+    public static TdfStruct SeasonSummaryList() => new(
+    [
+        new TdfField("LIVS", new TdfInteger(0)),
+        new TdfField("LVSL", NoMessages()),
+        new TdfField("RFIS", new TdfInteger(0)),
+        new TdfField("RFSL", NoMessages()),
+        new TdfField("UPCS", new TdfInteger(0)),
+        new TdfField("UPSL", NoMessages()),
     ]);
 
     private static TdfList Numbers(IEnumerable<long> numbers) =>

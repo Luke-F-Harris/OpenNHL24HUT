@@ -64,7 +64,8 @@ public sealed record SportsSignInConfig(
 }
 
 /// <summary>
-/// The values of the replies of the hub start (T-101, R-034). All are placeholders.
+/// The values of the replies of the hub start (T-101, R-034) and of the rest of the hub loading
+/// (T-104, R-035). All are placeholders.
 /// </summary>
 /// <param name="ConfigNumbers">
 /// The numbers of the getConfig reply; the game knows each by its place from 0. At least
@@ -72,6 +73,11 @@ public sealed record SportsSignInConfig(
 /// </param>
 /// <param name="DailyRewardSecondsLeft">Seconds until the next daily reward, above 0 (0 would offer one).</param>
 /// <param name="DailyRewardDays">The reward number of each day, 0 to 65535 each.</param>
+/// <param name="AuctionHouseDisabled">
+/// True: the auction house user state (777) says that the auction house is disabled; false: it is
+/// an empty success.
+/// </param>
+/// <param name="SeasonConfigErrorCode">The error CompetitiveSeasons getSeasonConfig is refused with; never 0.</param>
 public sealed record HubConfig(
     IReadOnlyList<long> ConfigNumbers,
     int DailyRewardSecondsLeft,
@@ -79,14 +85,16 @@ public sealed record HubConfig(
     int FavoriteTeam,
     int HutRushSeason,
     int RivalsSeason,
-    int SquadBattlesSeason)
+    int SquadBattlesSeason,
+    bool AuctionHouseDisabled,
+    int SeasonConfigErrorCode)
 {
     /// <summary>The shortest table that holds number 144.</summary>
     public const int Smallest = 145;
 
     private const int Day = 24 * 60 * 60;
 
-    public static HubConfig Default { get; } = new(DefaultNumbers(), Day, new int[7], 0, 0, 0, 0);
+    public static HubConfig Default { get; } = new(DefaultNumbers(), Day, new int[7], 0, 0, 0, 0, true, 1);
 
     // R-034 "Consequences" 1: 160 numbers, zeros but number 144, the seconds between daily rewards.
     private static long[] DefaultNumbers()
@@ -482,6 +490,18 @@ public sealed record HutConfig(
                 : throw new ConfigException($"{Label}.{key} must be from 0 to {ushort.MaxValue}.");
         }
 
+        // R-035 section 5: the champions tile is refused, not filled; 0 would mean success.
+        var seasonError = Number(
+            section, "season_config_error_code", fallback.SeasonConfigErrorCode, $"{Label}.season_config_error_code");
+        if (seasonError == 0)
+        {
+            throw new ConfigException($"{Label}.season_config_error_code must not be 0, which means success.");
+        }
+
+        var disabled = section is { } s && s.TryGetProperty("auction_house_disabled", out _)
+            ? Flag(section, "auction_house_disabled", $"{Label}.auction_house_disabled")
+            : fallback.AuctionHouseDisabled;
+
         return new HubConfig(
             numbers,
             left,
@@ -489,7 +509,9 @@ public sealed record HutConfig(
             Short("favorite_team", fallback.FavoriteTeam),
             Short("hut_rush_season", fallback.HutRushSeason),
             Short("rivals_season", fallback.RivalsSeason),
-            Short("squad_battles_season", fallback.SquadBattlesSeason));
+            Short("squad_battles_season", fallback.SquadBattlesSeason),
+            disabled,
+            seasonError);
     }
 
     // A list of whole numbers within the bounds.

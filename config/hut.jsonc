@@ -129,7 +129,22 @@
         "favorite_team": 0,
         "hut_rush_season": 0,
         "rivals_season": 0,
-        "squad_battles_season": 0
+        "squad_battles_season": 0,
+
+        // The rest of the hub loading (T-104, R-035). 4000, 4001 and 4103 (Squad Battles and
+        // Rivals states) get empty successes, and CompetitiveSeasons 13 (season list) zero counts
+        // and empty lists; they hold no setting.
+        // R-035 section 4: what the auction house user state (777) answers. true: a success whose
+        // only field says that the auction house is disabled (REQ-025 leaves it out); false: the
+        // plain empty success, the fallback if the disabled state misbehaves. A placeholder.
+        "auction_house_disabled": true,
+        // R-035 section 5: the error number CompetitiveSeasons getSeasonConfig (2) is refused
+        // with, so that the game shows the fallback of its HUT Champions tile. Not 0: after a
+        // success the game asks getSeasonState (4), and an empty success to that crashes it.
+        // getSeasonState is never answered with success: it gets the default refusal, or this
+        // number if the settings above make that refusal a success. A placeholder: 1 is the
+        // number that was run, and what other numbers mean here is unknown.
+        "season_config_error_code": 1
       }
     },
 
