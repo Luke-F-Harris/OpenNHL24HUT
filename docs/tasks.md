@@ -519,6 +519,11 @@ Order (owner, 2026-12-01): T-090 and T-091 first; then, added the same day on th
 after the other. The tasks that open the hub from a saved club come from T-092's
 finding and are added with the owner's approval.
 
+**M4 gate (owner, 2026-12-03): continue.** A starter club is created, shown in the game
+and opens the hub after a restart (T-102 run). Two items of the M4 outline are carried into
+M5: the backup, restore and reset commands (T-105), and opaque storage for unknown
+settings, to be defined once T-108 shows what the game asks to keep.
+
 ### T-082 Build: Answer the team creation login
 - Files: `src/Hut.Server`, config, tests, `docs/protocol.md`.
 - Do: only `login` with createPlayer 1 gets an empty success (R-028 section 3).
@@ -669,8 +674,17 @@ T-103 and T-104 added 2026-12-02, owner approved (after T-101). T-102 waits for 
 
 | ID | Type | Title | REQ / Unknown | Depends on |
 |---|---|---|---|---|
-| T-088 | spike | The onboarding setting around a HUT CPU match | 030, 111, 150 | T-067 and the M5 match tasks (not written) |
+| T-088 | spike | The onboarding setting around a HUT CPU match | 030, 111, 150 | T-067, T-107 |
 | T-089 | spike | The three store settings | 021, 111, 114, 150 | T-067 |
+| T-105 | build | Club backup, restore and reset | 102, 143 | T-093 |
+| T-106 | build (manual) | Team rating in the hub, and logout | 003, 111, 143, 150 | T-102 |
+| T-107 | spike | A CPU match from the hub | 030, 031, 041, 050, 111, 150; U7, U9 | T-102 |
+| T-108 | spike | Collection and lineup screens | 012, 013, 111, 150; U2 | T-102 |
+| T-109 | spike | Store, packs and quick sell | 021, 022, 025, 111, 114, 150 | T-102 |
+
+T-105 to T-109 added 2026-12-03, owner approved ("go ahead" after the M4 gate). Order:
+T-087, T-105, T-106, T-107, T-088, T-108, T-109, T-089, each by its own agent. The build
+tasks the spikes propose are added with the owner's approval.
 
 ### T-088 Spike: The onboarding setting around a HUT CPU match
 - Output: `docs/research/R-032-onboarding-setting.md`. Time box: 2 sessions.
@@ -682,6 +696,42 @@ T-103 and T-104 added 2026-12-02, owner approved (after T-101). T-102 waits for 
 - Output: `docs/research/R-033-store-settings.md`. Time box: 2 sessions.
 - Question: when are `GROUP_NAME`, `PROJECT_ID_HUT` and `CARD_PACKS` read, what must
   they hold, and do packs need them without real money (REQ-114)?
+- Verify: see `feature_list.json`.
+
+### T-105 Build: Club backup, restore and reset
+- Files: `src/Hut.Admin`, `src/Hut.Data`, tests, `AGENTS.md` (command table).
+- Do: `backup`, `restore <file>` and `reset` of design 3.11, opening the database directly.
+  The loopback admin endpoint of 3.11 is not part of this task: they refuse while the
+  server runs. `reset` asks for confirmation.
+- Verify: see `feature_list.json`.
+
+### T-106 Build: Team rating in the hub, and logout
+- Files: `src/Hut.Server`, tests, `docs/protocol.md`.
+- Do: find which reply field the hub's "OVR" reads (R-029 section 5 and the binary), fill
+  it from the saved squad; answer `CardHouse` 102 with success. Invent no field.
+- Verify: see `feature_list.json`.
+
+### T-107 Spike: A CPU match from the hub
+- Output: `docs/research/R-036-cpu-match.md`. Time box: 4 sessions.
+- Question: what does it take to start one CPU match from the hub with the saved lineup
+  against a server-supplied opponent, and how is the result reported (REQ-030, 031;
+  ADR-0009, R-010)?
+- Method: static reading of the 1.60 binary, the screen files and the logs; game runs may
+  change existing settings if restored. No code is changed; build tasks are proposed.
+- Verify: see `feature_list.json`.
+
+### T-108 Spike: Collection and lineup screens
+- Output: `docs/research/R-037-lineups.md`. Time box: 3 sessions.
+- Question: what do the My Team screens ask, how is a lineup saved, and what else does the
+  game ask the server to keep (REQ-012, 013)?
+- Method: as T-107.
+- Verify: see `feature_list.json`.
+
+### T-109 Spike: Store, packs and quick sell
+- Output: `docs/research/R-038-store-packs.md`. Time box: 3 sessions.
+- Question: what do the store, buying and opening a pack, and quick sell need, with earned
+  coins only (REQ-021, 022, 025, 114)?
+- Method: as T-107.
 - Verify: see `feature_list.json`.
 
 ### M6: Local Rivals
@@ -739,25 +789,25 @@ tasks of section 6 so far.
 |---|---|---|---|---|
 | 001 Signed-in state | MUST | D2, D4 | T-027, T-028, T-029, T-033 | |
 | 002 Local redirection | MUST | D2, D3 | T-020, T-022, T-026, T-029, T-030, T-031, T-032, T-033, T-042, T-044, T-045, T-046, T-057, T-061 to T-064, T-066, T-068, T-069, T-073 | |
-| 003 Login and session | MUST | D4, D5, D15 | T-029, T-033, T-034, T-040, T-042 to T-050, T-052 to T-058, T-060 to T-063, T-065 to T-069, T-071, T-072, T-073, T-074, T-075, T-076, T-077, T-078, T-079, T-080, T-081, T-082 to T-086, T-090, T-091, T-092, T-101, T-102, T-103, T-104 | |
+| 003 Login and session | MUST | D4, D5, D15 | T-029, T-033, T-034, T-040, T-042 to T-050, T-052 to T-058, T-060 to T-063, T-065 to T-069, T-071, T-072, T-073, T-074, T-075, T-076, T-077, T-078, T-079, T-080, T-081, T-082 to T-086, T-090, T-091, T-092, T-101, T-102, T-103, T-104, T-106 | |
 | 010 Starter club | MUST | D6, D11 | T-083, T-090, T-091, T-092, T-093, T-099, T-100, T-102 | M4 |
 | 011 Persistence | MUST | D6, D11 | T-092, T-093, T-100, T-102 | M4 |
-| 012 Collection | MUST | D6, D11 | T-093, T-100 | M4 |
-| 013 Lineups | MUST | D6, D11 | | M5 |
+| 012 Collection | MUST | D6, D11 | T-093, T-100, T-108 | M4 |
+| 013 Lineups | MUST | D6, D11 | T-108 | M5 |
 | 014 Card data from files | SHOULD | D10 | T-036, T-094 to T-098, T-100 | M4 |
 | 020 Match rewards | MUST | D6, D11 | | M5 |
-| 021 Packs | SHOULD | D6, D11 | T-089, T-090 | M5 |
-| 022 Quick sell | SHOULD | D6, D11 | | M5 |
+| 021 Packs | SHOULD | D6, D11 | T-089, T-090, T-109 | M5 |
+| 022 Quick sell | SHOULD | D6, D11 | T-109 | M5 |
 | 023 Admin grants and void | SHOULD | D7, D12 | | M5, M6 |
 | 024 Objectives and sets | COULD | D6 | | M7+ |
-| 025 Auction House absent | MUST | D6 | | M5 |
-| 030 CPU match with HUT lineup | MUST | D7 | T-035, T-088 | M5 |
-| 031 Record results | MUST | D7, D11 | | M5 |
+| 025 Auction House absent | MUST | D6 | T-109 | M5 |
+| 030 CPU match with HUT lineup | MUST | D7 | T-035, T-088, T-107 | M5 |
+| 031 Record results | MUST | D7, D11 | T-107 | M5 |
 | 040 Team strength | MUST | D8 | | M6 |
-| 041 Matched random opponent | MUST | D8 | T-035 | M5, M6 |
+| 041 Matched random opponent | MUST | D8 | T-035, T-107 | M5, M6 |
 | 042 Chemistry, name, logo | SHOULD | D8 | | M6 |
 | 043 Difficulty scaling | SHOULD | D8 | | M6 |
-| 050 Local Rivals | MUST | D9 | T-035, T-070 | M5, M6 |
+| 050 Local Rivals | MUST | D9 | T-035, T-070, T-107 | M5, M6 |
 | 051 Local Champions | SHOULD | D9 | | M7+ |
 | 052 Local Rush | COULD | D9 | | M7+ |
 | 053 (merged into 050) | | | | |
@@ -765,13 +815,13 @@ tasks of section 6 so far.
 | 055 Authentic Rivals rules | COULD | D9 | | M7+ |
 | 100 Game folder read-only | MUST | D2, D17 | T-009, T-012, T-013, T-033, T-094 to T-098 | every manual run |
 | 101 Backups before risk | MUST | D17 | T-013, T-024 | |
-| 102 Database backup and reset | MUST | D11, D12 | | M4 |
+| 102 Database backup and reset | MUST | D11, D12 | T-105 | M4 |
 | 103 Robust server | MUST | D5, D15 | T-007, T-044, T-047, T-048, T-050 | |
 | 110 Loopback only | MUST | D3 | T-005, T-007, T-065 | |
-| 111 No external game traffic | MUST | D2, D3 | T-021, T-023, T-024, T-025, T-026, T-033, T-039, T-041, T-045, T-046, T-052, T-056, T-057, T-058, T-060, T-040, T-061, T-062, T-064, T-066, T-069, T-073, T-075, T-076, T-077, T-078, T-079, T-080, T-081, T-082 to T-089, T-090, T-091, T-092, T-100, T-101, T-102, T-103, T-104 | every manual run |
+| 111 No external game traffic | MUST | D2, D3 | T-021, T-023, T-024, T-025, T-026, T-033, T-039, T-041, T-045, T-046, T-052, T-056, T-057, T-058, T-060, T-040, T-061, T-062, T-064, T-066, T-069, T-073, T-075, T-076, T-077, T-078, T-079, T-080, T-081, T-082 to T-089, T-090, T-091, T-092, T-100, T-101, T-102, T-103, T-104, T-106 to T-109 | every manual run |
 | 112 Clean repository | MUST | D17 | T-001, T-003, T-011, T-031, T-046, T-096, T-098 | |
 | 113 Untrusted data | MUST | Design section 1 note | | AGENTS.md (Phase 4) |
-| 114 No real money | MUST | D3, D6 | T-089 | M5 |
+| 114 No real money | MUST | D3, D6 | T-089, T-109 | M5 |
 | 120 Protocol log | MUST | D13 | T-006, T-007, T-021, T-050, T-051 | |
 | 121 Readable logs | SHOULD | D13 | T-006, T-048, T-051 | |
 | 122 Session summary | SHOULD | D12, D13 | T-025 | M6 |
@@ -780,6 +830,6 @@ tasks of section 6 so far.
 | 140 One-command setup | MUST | D17 | T-002, T-003, T-004 | init.ps1 (Phase 4) |
 | 141 Start and stop | MUST | D17 | T-008, T-024, T-037 | |
 | 142 Separate emulator build | MUST | D2, D17 | T-010, T-011, T-012, T-013, T-061, T-062 | |
-| 143 Tests without the game | SHOULD | D16 | T-002, T-003, T-047, T-048, T-049, T-054, T-055, T-057, T-058, T-064 to T-066, T-069, T-073, T-075, T-077, T-078, T-080, T-082, T-084, T-087, T-090, T-091, T-093 to T-100, T-101, T-102, T-104 | |
-| 150 Evidence-based protocol record | MUST | D14 | T-020, T-034, T-042, T-043, T-045, T-052 to T-056, T-058, T-061 to T-063, T-067 to T-069, T-071, T-072, T-074, T-076, T-079, T-081, T-083, T-084, T-088, T-089, T-092, T-101, T-103, T-104 | protocol.md (Phase 4) |
+| 143 Tests without the game | SHOULD | D16 | T-002, T-003, T-047, T-048, T-049, T-054, T-055, T-057, T-058, T-064 to T-066, T-069, T-073, T-075, T-077, T-078, T-080, T-082, T-084, T-087, T-090, T-091, T-093 to T-100, T-101, T-102, T-104, T-105, T-106 | |
+| 150 Evidence-based protocol record | MUST | D14 | T-020, T-034, T-042, T-043, T-045, T-052 to T-056, T-058, T-061 to T-063, T-067 to T-069, T-071, T-072, T-074, T-076, T-079, T-081, T-083, T-084, T-088, T-089, T-092, T-101, T-103, T-104, T-106 to T-109 | protocol.md (Phase 4) |
 | 151 Session-independent memory | MUST | Phase 4 harness | T-001, T-004 | AGENTS.md, progress.md |

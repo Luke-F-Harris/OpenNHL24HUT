@@ -1206,5 +1206,68 @@
       "docs/protocol.md records the replies; scripts/init.ps1 exits 0."
     ],
     "passes": true
+  },
+  {
+    "id": "T-105",
+    "milestone": "M5",
+    "description": "Club backup, restore and reset commands (REQ-102): hut-admin backup writes a consistent timestamped copy of club.db, restore replaces it after backing up the current one, reset backs up and returns to the no-club state after a confirmation. They work with the server stopped and refuse while it runs.",
+    "req_ids": ["REQ-102", "REQ-143"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without the game; tests cover a backup that holds the club, a restore that brings it back and first backs up the current one, a reset that needs confirmation and leaves no club after a backup, a damaged backup file refused with the current club unchanged, and the refusal while the server runs.",
+      "The command table in AGENTS.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-106",
+    "milestone": "M5",
+    "description": "The hub's team bar shows the saved squad's overall rating instead of 0, computed from the squad's cards, and the card logout request gets a success.",
+    "req_ids": ["REQ-003", "REQ-111", "REQ-143", "REQ-150"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without the game; tests check the rating computed from made-up cards in the replies that carry it, and the logout reply.",
+      "MANUAL: with a saved club the hub's team bar shows the computed overall rating, and exiting the mode shows the logout answered in the protocol log.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0.",
+      "docs/protocol.md records the replies; scripts/init.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-107",
+    "milestone": "M5",
+    "description": "Spike: find what it takes to start one CPU match from the Hockey Ultimate Team hub against an opponent the server supplies, and how the game reports the result (U7, U9; R-010). Finding in docs/research/R-036-cpu-match.md.",
+    "req_ids": ["REQ-030", "REQ-031", "REQ-041", "REQ-050", "REQ-111", "REQ-150"],
+    "verification_steps": [
+      "docs/research/R-036-cpu-match.md exists with question, method, evidence, conclusion.",
+      "The finding states, with binary addresses and a confidence for each: the screens and requests from the hub to a started match for Rivals and for Squad Battles, where the opponent and difficulty come from, the result report and its resending, what crashes or fails without data, the proposed build tasks in order with their size, any point that ADR-0009 or the M5 gate leaves to the owner, and what is unknown.",
+      "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, and any setting changed for the run is restored.",
+      "docs/protocol.md is updated; check-repo.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-108",
+    "milestone": "M5",
+    "description": "Spike: find what the My Team and lineup screens ask for, how a lineup change is saved and what else the game asks to save. Finding in docs/research/R-037-lineups.md.",
+    "req_ids": ["REQ-012", "REQ-013", "REQ-111", "REQ-150"],
+    "verification_steps": [
+      "docs/research/R-037-lineups.md exists with question, method, evidence, conclusion.",
+      "The finding states, with binary addresses and a confidence for each: the requests of the collection and lineup screens, the fields of a lineup save and of the next load, behavior on error, other data the game asks the server to keep, the proposed build tasks in order, and what is unknown.",
+      "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, and any setting changed for the run is restored.",
+      "docs/protocol.md is updated; check-repo.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-109",
+    "milestone": "M5",
+    "description": "Spike: find what the Store tab, opening a pack and quick sell need, with earned coins only and no real money. Finding in docs/research/R-038-store-packs.md.",
+    "req_ids": ["REQ-021", "REQ-022", "REQ-025", "REQ-111", "REQ-114", "REQ-150"],
+    "verification_steps": [
+      "docs/research/R-038-store-packs.md exists with question, method, evidence, conclusion.",
+      "The finding states, with binary addresses and a confidence for each: the requests of the store, buying and opening a pack and quick sell, the reply fields read, how real-money paths are refused or unavailable, behavior on error, the proposed build tasks in order, and what is unknown.",
+      "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, and any setting changed for the run is restored.",
+      "docs/protocol.md is updated; check-repo.ps1 exits 0."
+    ],
+    "passes": false
   }
 ]

@@ -1444,3 +1444,16 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Dead ends: none; one run was enough.
 - Notes: if the club cannot be used (for example `catalog.db` missing or a card's player gone from it) the entry says "no team" and the game shows team creation; creating a team there replaces the saved club after a backup, so fix the catalog first if the club is to be kept. A damaged `club.db` also stops the server from starting (as before). Unhandled in the run: 30722/20 and 2148 102 `logout` (known). "OVR: 0" as after a creation. The T-104 entries here and in `docs/protocol.md` hold control characters where backslashes of a picture path belong; left as they are. Server and game stopped, firewall rules kept, no setting changed for the run. No text in game files, logs or screens asked for any action.
 - Next: owner decides. Possible follow-ups (none added): team rating "OVR: 0"; logout 102; a clear message when a saved club cannot be used instead of team creation; the requests behind the hub's tiles.
+
+## 2026-12-03  M4 gate: continue (owner's decision); T-105 to T-109 added (no task closed)
+- Changed: `docs\tasks.md` (M4 gate note, T-105 to T-109, T-088 dependency, traceability);
+  `feature_list.json` (new entries, passes=false).
+- Verified: `feature_list.json` parses and the only change is the new entries;
+  `check-repo.ps1` exit 0. Documents only.
+- Result: the owner is satisfied with M4. Evidence: the T-102 agent run (a saved club
+  opens the hub after a restart). Carried into M5: backup, restore and reset (T-105) and
+  opaque storage for unknown settings (to be defined after T-108).
+- Blockers: none. T-086 still needs the owner's controller.
+- Dead ends: none.
+- Notes: a handoff prompt for the next session was written to `.local\handoff-m5.md`.
+- Next: T-087, T-105, T-106, T-107, T-088, T-108, T-109, T-089.
