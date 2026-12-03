@@ -1336,6 +1336,30 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `0x4030120`, `0x40bcce0`, `0x40ef2f0`, `0x40f23b0`, `0x4339470`.
 - Last updated: 2026-12-02 (T-101)
 
+### CardHouse and CompetitiveSeasons: the rest of the hub loading (T-103)
+- Status: requests and their order confirmed (the T-101 runs and the screen scripts); field
+  lists confirmed from the binary's descriptions; what replies with content do is not run.
+- Error popups: the first group of the code is the FNV-1a 64-bit hash of the failed screen
+  service's name (confirmed): `B4184AE1468418E4` is the auction house user state (777),
+  `8EF1B63C256C554A` the competitive seasons mode info (2155 13).
+- Needed after the tabs start (R-035 sections 3 and 4): 2148 777 `ahGetUserStateInfo`,
+  4000, 4001, 4103; 2155 13 `getSeasonSummaryList`, which must succeed; 2155 2
+  `getSeasonConfig`, which only feeds the optional HUT Champions tile: refused, the script
+  shows a "coming soon" tile (likely) and 2155 4 is not asked (confirmed, log). Empty
+  successes to 777, 4000, 4001, 4103 were accepted (runs).
+- 777 reply `AhGetUserStateInfoResponse`: `TIER`, `GETR`, `BPOK`, `BTOK`, `DISA`, `CTXT`,
+  `BMSG`, `TMSG`, `XMSG`, `KMSG`, `DMSG`. `DISA` true makes the game pass "tier blocked,
+  kill switch on" to the screen (confirmed, `0x4036eb0`; not run).
+- 2155 13 reply: `LIVS`, `UPCS`, `RFIS` counts, `LVSL`, `UPSL`, `RFSL` lists (fields
+  confirmed). 2155 4 reply `SSSS` with `SSST` -1 to 5: an empty success crashes the game
+  (read of `0x20` at `0x4339710`), because "State" is set only for 0 to 5 (`0x33aabe0`).
+- The Store and Exchange tabs (never reached in a run) use no further request that was
+  found: highlights are 702 and 705, the pack and inbox counts are held values (likely).
+- Unknown: the hub's first screen with these replies; the meaning of the fields of 4000,
+  4001, 4103 and the season messages; whether season timers at 0 cause repeated requests.
+- Evidence: R-035; sessions `20261202-231925Z-a72d98`, `20261202-232514Z-0745e2`.
+- Last updated: 2026-12-02 (T-103)
+
 ### CardHouse: userGenTransfer (109)
 - Status: confirmed for the request and what follows a refusal (run); the success reply
   is unknown.

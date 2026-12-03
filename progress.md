@@ -1404,3 +1404,25 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
   then T-102 if the hub appears. If the study shows much more work than the two tasks
   hold, the agent stops after it and shows the size first.
 - Next: T-103, T-104, T-102, each by its own agent.
+
+## 2026-12-02 - T-103: The rest of the hub loading (spike; agent session, no game run)
+- Changed: new `docs/research/R-035-hub-loading.md`; `docs/protocol.md` (T-103 entry);
+  `feature_list.json` (T-103 passes). No code and no setting changed.
+- Verified: (1, 2) R-035 holds question, method, evidence, conclusion, the requests from 777
+  with fields, failures, addresses, confidence, the proposed T-104 content with its size, and
+  what is unknown. (3) No game run was made, so no run to check and no setting to restore;
+  the evidence is the T-101 runs (log sessions `20261202-231925Z-a72d98`,
+  `20261202-232514Z-0745e2`, `20261202-231001Z-37a8de`) with static reading;
+  `net-report.ps1` (strict, on the last run) and `snapshot-game.ps1 -Compare` exit 0 anyway.
+  (4) `docs/protocol.md` updated; `check-repo.ps1` exit 0. `scripts\init.ps1` exit 0 at the
+  start.
+- Result: passes=true
+- Blockers: none. The hub with these replies has never been run.
+- Dead ends: none.
+- Notes: still needed: 2148 777, 4000, 4001, 4103 and 2155 13 as successes, and 2155 2 as an
+  error (the game's HUT Champions tile has its own fallback; an empty success there leads to
+  2155 4 and the known crash). Settings work per component, so no run could show this.
+  T-104 estimate: 6 replies, 300 to 400 lines with tests and documents: one build task. The
+  Store and Exchange tabs were never reached in a run. No text in game files or logs asked
+  for any action.
+- Next: T-104.
