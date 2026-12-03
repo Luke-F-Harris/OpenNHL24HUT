@@ -122,7 +122,7 @@ public sealed class SquadAndTeamTests : IDisposable
         var body = world.Created().Send(SquadLoad).Body();
 
         Assert.Equal(
-            ["ACTV", "LN", "LOGO", "NAME", "PLRS", "SQID", "TMAB", "UID"],
+            ["ACTV", "LN", "LOGO", "NAME", "PLRS", "RTNG", "SQID", "TMAB", "UID"],
             body.Fields.Select(f => f.Tag).Order(StringComparer.Ordinal));
     }
 

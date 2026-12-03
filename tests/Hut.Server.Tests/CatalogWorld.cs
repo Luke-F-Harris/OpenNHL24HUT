@@ -81,7 +81,8 @@ internal sealed class CatalogWorld : IDisposable
         {
             var config = HutConfig.Parse(settings, Path.GetTempPath());
             dispatcher = new Dispatcher(
-                config.Blaze, CardHouseHandlers.Create(config.Blaze, config.StarterClub, catalogPath, store, clock));
+                config.Blaze,
+                CardHouseHandlers.Create(config.Blaze, config.StarterClub, catalogPath, store, clock, config.Strength));
         }
 
         public Dispatched Send(ushort command, TdfStruct? body = null)

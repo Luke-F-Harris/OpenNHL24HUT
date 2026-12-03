@@ -25,16 +25,18 @@ public static class SquadReplies
     private const int Goalies = 8;
     private const int Overtime3 = 9;
 
-    /// <summary>The 707 reply: active, the cards, the lines, name, abbreviation, logo.</summary>
+    /// <summary>The 707 reply: active, the cards, the lines, name, abbreviation, logo, rating.</summary>
     /// <param name="cards">The club's cards in card order.</param>
     /// <param name="lineup">The lineup's cards in slot order; the lines are built from them.</param>
+    /// <param name="overall">The team's overall rating, 0 to 99.</param>
     public static TdfStruct Squad(
         IReadOnlyList<OwnedCard> cards,
         IReadOnlyList<OwnedCard> lineup,
         int grade,
         long userId,
         string name,
-        string abbreviation) => new(
+        string abbreviation,
+        int overall) => new(
     [
         new TdfField("ACTV", new TdfInteger(1)),
         new TdfField("LN", Lines(lineup)),
@@ -42,6 +44,9 @@ public static class SquadReplies
         new TdfField("LOGO", new TdfInteger(LogoTeam(cards))),
         new TdfField("NAME", new TdfText(name)),
         new TdfField("PLRS", PlayerCards.All(cards, grade)),
+        // The binary calls it starRating; the game keeps one byte of it and shows it as the team
+        // bar's overall rating, from which it also makes the stars (T-106, docs/protocol.md).
+        new TdfField("RTNG", new TdfInteger(overall)),
         new TdfField("SQID", new TdfInteger(SquadId)),
         new TdfField("TMAB", new TdfText(abbreviation)),
         new TdfField("UID", new TdfInteger(userId)),

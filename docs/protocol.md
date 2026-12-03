@@ -1406,9 +1406,9 @@ talks to its servers, and how our local server answers. Required by REQ-150.
     circle again closes it. Exit: 2148 102 `logout` (`UID` 0, `DU` 0; unhandled, error 1),
     then the main menu, no error.
 - No crash, no new dump, no `Critical` line, no handler failure. Not pressed: any tile.
-- Unknown: why the top bar's team rating reads 0; the empty bars of the Objectives box; what
-  the requests behind the tiles are; whether logout needs a success; a hub reached by the entry
-  login of a saved club (never run).
+- Unknown: why the top bar's team rating reads 0 (answered by the T-106 entry below); the
+  empty bars of the Objectives box; what the requests behind the tiles are; whether logout
+  needs a success; a hub reached by the entry login of a saved club (never run).
 - Evidence: the session above; R-035; `HubLoadingTests`, `HubConfigTests`.
 - Last updated: 2026-12-02 (T-104)
 
@@ -1462,6 +1462,41 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Evidence: R-034 sections 5 and 6; R-027; the session above; `EntryLoginTests`,
   `HubConfigTests`.
 - Last updated: 2026-12-02 (T-102)
+
+### CardHouse: the squad's rating (707 `RTNG`) and logout (102) (T-106)
+- Status: the field is confirmed from the code; the run below says what was seen.
+- Direction: server to game (707 reply, 102 reply); game to server (102 request)
+- Transport: Blaze (component 2148, 707 `SquadLoad`, 102 `logout`)
+- Which field the hub's "OVR" reads (confirmed, code): the top bar prints the screen value
+  `TeamOverallRating` (script `avatar.lua`; nothing there gives "0"). The team bar service
+  (`nhl:ut:user-team:bar:info:get`, `0x4c35d30`) copies it from the value `OverallRating` of the
+  job `nhl-job:ut:user-team:info:get`, whose builder (`0x406b940`) reads one byte of the held squad
+  (store `+0x774`). The squad copy of the 707 reply (`0x410a9c0`, at `0x410aa36`) fills that byte
+  from the low byte of `RTNG` (`starRating`, a 32 bit number in the binary's description of
+  `SquadLoadResponse`). The same builder makes the stars from the byte (`Rating`): below 63 none,
+  63 to 89 half a star times ((value - 60) / 3, rounded down), 90 and above five (confirmed, code).
+  The next three bytes come from `ROFF`, `RDEF` and `RGK` and are shown as offense, defense and
+  goalie ratings (confirmed, code; we do not send them). The 301 and 104 replies play no part.
+- Our answer, since T-106: 707 also holds `RTNG`: the team's strength of design 3.7, the weighted
+  mean of the lineup cards' overall ratings (`strength.weights` in `config\hut.jsonc`, the design's
+  defaults), rounded to a whole number. It is computed from the catalog on each request, so a club
+  saved earlier gets it too. That EA rated a team this way is unknown.
+- 102 `logout`: request `UID`, `DU` (`discardUnassigned`); no `LogoutResponse` description was
+  found in the binary. Our answer, since T-106: an empty success, with or without a club; nothing
+  is saved or discarded.
+- Run (agent run with the game test, default settings, the club saved by an earlier run, protocol
+  log session `20261203-162634Z-681da8`, connection 6, emulator log `20261203-162636-892Z.log`,
+  pictures `.local\agent-test\20261203-162634Z\`): entry login, then 707 (message 43) answered with
+  `RTNG` 76; the hub's top bar read "OVR: 76" on its first picture (`112908-hub.png`) and on the
+  My team tab (`112940-myteam.png`), where it read "OVR: 0" in the T-102 run. 76 is also what a
+  separate calculation over `club.db` and `catalog.db` gives (75.8 weighted). Exit from the mode:
+  102 `logout` (message 78, `DU` 0, `UID` 0) answered with the empty success, then the main menu
+  (`113009-menu-again.png`), no popup. The club file was not changed.
+- Unknown: how EA computed the rating; what `ROFF`, `RDEF` and `RGK` should hold; what `DU` 1 asks
+  to be discarded; whether another screen reads another rating.
+- Evidence: R-029 section 5; R-034 section 6; binary `0x406b940`, `0x410a9c0`, `0x410d6a0`,
+  `0x4c35d30`; `TeamStrengthTests`, `TeamRatingAndLogoutTests`.
+- Last updated: 2026-12-03 (T-106)
 
 ### CardHouse: userGenTransfer (109)
 - Status: confirmed for the request and what follows a refusal (run); the success reply

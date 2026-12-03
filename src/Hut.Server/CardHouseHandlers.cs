@@ -1,6 +1,7 @@
 using Hut.Blaze;
 using Hut.Core.Config;
 using Hut.Core.Starter;
+using Hut.Core.Strength;
 using Hut.Data;
 
 namespace Hut.Server;
@@ -22,11 +23,14 @@ namespace Hut.Server;
 /// The requests of the hub start (R-034, T-101) are answered with nothing due and nothing
 /// listed, from the settings; they do not need a saved club. So are those of the rest of the hub
 /// loading (R-035, T-104): the auction house user state and the Squad Battles and Rivals states.
+/// The squad reply carries the lineup's overall rating (design 3.7), and the logout that leaving the
+/// mode sends gets an empty success (T-106).
 /// </summary>
 public static class CardHouseHandlers
 {
     public const ushort Component = 2148;
     public const ushort Login = 101;
+    public const ushort Logout = 102;
     public const ushort GetStockInfo = 819;
     public const ushort GetCardEnhancementInfo = 5002;
     public const ushort CreatePack = 401;
@@ -59,13 +63,18 @@ public static class CardHouseHandlers
     /// refused.
     /// </param>
     /// <param name="clock">The time the successful entry login sends; the PC's if null.</param>
+    /// <param name="strength">
+    /// The weights of the team's overall rating (config section strength.weights); the shipped ones if null.
+    /// </param>
     public static Dictionary<(ushort Component, ushort Command), BlazeHandler> Create(
         BlazeConfig config,
         StarterSquadConfig? starterRules = null,
         string? catalogPath = null,
         ClubStore? store = null,
-        TimeProvider? clock = null)
+        TimeProvider? clock = null,
+        StrengthWeights? strength = null)
     {
+        var weights = strength ?? StrengthWeights.Default;
         var starter = starterRules ?? StarterSquadConfig.Default;
         var time = clock ?? TimeProvider.System;
         return new Dictionary<(ushort Component, ushort Command), BlazeHandler>
@@ -97,6 +106,8 @@ public static class CardHouseHandlers
 
                 return new BlazeReply(Note: "the team creation login: an empty success, nothing saved (R-028)");
             },
+            // Leaving the mode. The binary describes no reply message for it; nothing is saved.
+            [(Component, Logout)] = _ => new BlazeReply(Note: "the logout: an empty success (T-106)"),
             [(Component, GetStockInfo)] = request => Has(request.Body, "INTY", PlayerTypes)
                 ? new BlazeReply(PlayerTypeStock(), Note: "the player type list with its entry 0, empty (R-029)")
                 : new BlazeReply(),
@@ -120,8 +131,10 @@ public static class CardHouseHandlers
                         config.CardHouseCardGrade,
                         UserId(request.Body),
                         saved.Club.Name,
-                        saved.Club.Abbreviation),
-                    Note: "the squad from the saved club (R-029)"),
+                        saved.Club.Abbreviation,
+                        TeamStrength.Overall(
+                            saved.Lineup.Select(c => (c.Player.Position, c.Player.Overall)), weights)),
+                    Note: "the squad from the saved club (R-029) with the lineup's overall rating (T-106)"),
             [(Component, DeckInfo)] = request => store?.Load() is not { } club
                 ? new BlazeReply(Declined: true)
                 : new BlazeReply(

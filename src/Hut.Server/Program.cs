@@ -56,7 +56,8 @@ try
     var handlers = UtilHandlers.Create(config.Blaze, TimeProvider.System, clientConfig)
         .Concat(LoginHandlers.Create(config.Blaze))
         .Concat(OptInHandlers.Create())
-        .Concat(CardHouseHandlers.Create(config.Blaze, config.StarterClub, catalogPath, clubStore, TimeProvider.System))
+        .Concat(CardHouseHandlers.Create(
+            config.Blaze, config.StarterClub, catalogPath, clubStore, TimeProvider.System, config.Strength))
         .Concat(ObjectivesHandlers.Create())
         .Concat(CompetitiveSeasonsHandlers.Create(config.Blaze))
         .ToDictionary();

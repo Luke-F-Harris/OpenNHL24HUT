@@ -292,6 +292,22 @@
       "defense":  { "skill_reflex": 1 }
     }
   },
+  // The team's strength (design 3.7, REQ-040): the weighted mean of the overall ratings of the
+  // lineup's cards. Rounded to a whole number it is the team's overall rating, the "OVR" of the
+  // hub's top bar (T-106: sent with the squad, request 707, each time the game asks for it; nothing
+  // is saved). The weights are the design's defaults, placeholders to adjust; whether EA's game
+  // rated a team this way is unknown. All 1 gives the plain average. The nth player of a position in
+  // the lineup plays in line, pair or goalie place n.
+  "strength": {
+    "weights": {
+      // Each player of forward lines 1 to 4.
+      "forward_lines": [1.5, 1.2, 1.0, 0.8],
+      // Each player of defense pairs 1 to 3.
+      "defense_pairs": [1.5, 1.1, 0.9],
+      // The starting goalie, then the backup. All weights: 0 or more, below 1000, not all 0.
+      "goalies": [3.0, 0.3]
+    }
+  },
   "extract": {
     // Design 3.9, R-009: unpacking the game's archives (hut-extract) needs an Oodle library
     // the owner already has: oo2core_9_win64.dll, which R-009 found in the Steam install of

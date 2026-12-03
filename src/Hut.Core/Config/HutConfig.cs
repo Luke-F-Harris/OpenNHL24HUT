@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using Hut.Core.Starter;
+using Hut.Core.Strength;
 
 namespace Hut.Core.Config;
 
@@ -160,6 +161,7 @@ public sealed record HutConfig(
     SportsSignInConfig SportsSignIn,
     BlazeConfig Blaze,
     StarterSquadConfig StarterClub,
+    StrengthWeights Strength,
     string OodleLibrary = "")
 {
     private static readonly JsonDocumentOptions JsonOptions = new()
@@ -233,6 +235,7 @@ public sealed record HutConfig(
                 ParseSportsSignIn(Section(root, "sports_sign_in")),
                 ParseBlaze(Section(root, "blaze")),
                 ParseStarterClub(Section(root, "starter_club")),
+                ParseStrength(Section(root, "strength")),
                 ParseOodleLibrary(Section(root, "extract"), baseDirectory));
         }
         catch (JsonException e)
@@ -445,6 +448,37 @@ public sealed record HutConfig(
         }
 
         return new RatingFormula(ratings);
+    }
+
+    // Design 3.7, REQ-040: the weight of each line, pair and goalie in the team's strength. The
+    // lengths are those of the lineup.
+    private static StrengthWeights ParseStrength(JsonElement? section)
+    {
+        const string Label = "strength.weights";
+        var weights = section is { } s ? Section(s, "weights", Label) : null;
+        var fallback = StrengthWeights.Default;
+        IReadOnlyList<double> Read(string key, IReadOnlyList<double> value)
+        {
+            if (weights is not { } w || !w.TryGetProperty(key, out var list))
+            {
+                return value;
+            }
+
+            var read = Require(list, JsonValueKind.Array, $"{Label}.{key}").EnumerateArray()
+                .Select(item => Require(item, JsonValueKind.Number, $"each entry of {Label}.{key}").GetDouble())
+                .ToList();
+            return read.Count == value.Count && read.All(n => n is >= 0 and < 1000)
+                ? read
+                : throw new ConfigException($"{Label}.{key} must hold {value.Count} numbers from 0 to below 1000.");
+        }
+
+        var result = new StrengthWeights(
+            Read("forward_lines", fallback.ForwardLines),
+            Read("defense_pairs", fallback.DefensePairs),
+            Read("goalies", fallback.Goalies));
+        return result.ForwardLines.Concat(result.DefensePairs).Concat(result.Goalies).Any(n => n > 0)
+            ? result
+            : throw new ConfigException($"{Label}: at least one weight must be above 0.");
     }
 
     // The card's grade field is one byte (R-029).
