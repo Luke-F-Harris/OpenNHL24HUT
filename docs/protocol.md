@@ -575,7 +575,7 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 | the Blaze library (lookup `0x76e9aa0` and its number and time forms) | the library's own value | confirmed for six names, likely for the rest |
 | game code through the helper `ICommUtil` (`0x5193aa0`); most names | empty text: 0, off or empty to the caller | the empty text confirmed; per name as in R-020 |
 | two direct callers (`0x504e390`, `0x5139fb0`) | "not found": cross-play counts as no; a list name is not copied | confirmed (code) |
-| the data service `nhl-data:online-config:info:get` (`0x3596990`) | an error to the asking job; for the main menu's tile names a crash | error confirmed (code), crash confirmed (R-018); other jobs unknown |
+| the data service `nhl-data:online-config:info:get` (`0x3596990`) | an error to the asking job; for the main menu's tile names a crash; for `ONBOARDING_SETTINGS_ENABLED_HUT` see below | error confirmed (code), crash confirmed (R-018); onboarding job likely (R-032); other jobs unknown |
 
 - Names found: the main menu's and home page's tile names, the account SDK's three and,
   since T-084, `APPEAR_OFFLINE_POLL_INTERVAL` (sent); not sent:
@@ -593,10 +593,22 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   request numbers ended at 10. Earlier runs without the name: 2859 requests in about
   97 seconds from the first one to the end of the log, 5123 in about 173 seconds. A
   positive value was not tried.
-- Evidence: R-020; R-017; R-018; T-084, protocol log session
+- `ONBOARDING_SETTINGS_ENABLED_HUT` (not sent; R-032, static reading, no run): read by
+  the job `nhl-job:online-user:settings:onboarding:state:get` for `GameType` `HUT`
+  (`0x3c8f720`, `0x3c8f89d`); only the text `1` means enabled (confirmed, code). Asked in a
+  HUT match, also against the CPU: at gameplay setup on GameEnter when the game mode is
+  `ULTIMATE_TEAM` or `HUT_RUSH` (`0x251c097`, `0x259dbd0`; likely), by the pause menu,
+  end-of-game and post-game screens (scripts; likely), and by the setup screen's match
+  settings on the player's own side only (confirmed, scripts). Nothing before the game
+  group asks. Missing: the job fails (likely); the gameplay setup's follow-up (general
+  default settings, `0x25a0160`) is then likely skipped, the pause and post-game screens
+  likely show an error, the setup screen's settings ignore it. With `1` the follow-up uses
+  setting context 96 instead of 58 and the visual helpers button is offered; with another
+  text the button is removed. What those contexts change, and EA's value, are unknown.
+- Evidence: R-020; R-017; R-018; R-032; T-084, protocol log session
   `20261201-035904Z-c39bd6`, emulator log `20261201-035906-825Z.log`; compared with
   `20261201-030544-330Z.log` and `20261201-012235-939Z.log`.
-- Last updated: 2026-11-30 (T-084)
+- Last updated: 2026-12-03 (T-088)
 
 ### Util: fetchClientConfig
 - Status: confirmed (the request, as received); the reply is unknown.
