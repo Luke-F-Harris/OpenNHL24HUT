@@ -267,13 +267,14 @@ public sealed class SavedClubTests : IDisposable
     }
 
     [Fact]
-    public void The_entry_login_still_answers_no_team_after_a_club_was_saved()
+    public void The_entry_login_finds_the_team_after_a_club_was_saved()
     {
         var session = world.Created();
 
         var next = session.Send(CardHouseHandlers.Login, CatalogWorld.Login(0, "", ""));
 
-        Assert.Equal(FrameKind.ErrorReply, Assert.IsType<Frame>(next.Reply).Kind);
+        // T-102; the fields are checked in EntryLoginTests.
+        Assert.Equal("Keepers", Text(next.Body(), "NAME"));
     }
 
     [Fact]

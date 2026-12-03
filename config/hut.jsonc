@@ -58,7 +58,9 @@
 
     // What the game asks when Hockey Ultimate Team is entered (R-027).
     "card_house": {
-      // R-027: the error number the card login (CardHouse login) is answered with.
+      // R-027: the error number the card login (CardHouse login) is answered with when
+      // there is no team: none is saved, the saved one cannot be used, or
+      // "open_saved_club" below is false.
       // 67684 is CARDHOUSE_ERR_NO_PLAYER_INFO, "this player has no team yet", which
       // leads the game to team creation. Not 0: a success without the club's data
       // crashes the game (R-027 section 5).
@@ -68,9 +70,22 @@
       // sent, the 20 cards chosen from catalog.db by the starter_club rules (T-099, T-100), the
       // lineup and the starting coins as the first ledger row. If catalog.db is missing or holds too
       // few players, the login fails and nothing is saved. A club that is already saved is replaced after a copy of
-      // club.db to <local_root>\data\backups\club-<date>-<time>Z.db, because the entry
-      // login still answers "no team" until the hub tasks exist.
+      // club.db to <local_root>\data\backups\club-<date>-<time>Z.db.
       "login_error_code": 67684,
+
+      // R-034 section 5 (T-102): what the entry into Hockey Ultimate Team (login with
+      // createPlayer 0) answers when club.db holds a club. true: a success, so the game opens
+      // the hub with that club. The club is used only if all of it can be: club.db readable,
+      // every card's player in catalog.db and every lineup slot filled by such a card;
+      // otherwise the answer is "login_error_code", and the reason is in the protocol log.
+      // THE WAY BACK: if a saved club ever keeps you out of Hockey Ultimate Team, set this to
+      // false and restart the server (a placeholder setting of our own). The entry then always
+      // says "no team" and the game shows team creation again; creating a team replaces the
+      // saved club, after a backup.
+      "open_saved_club": true,
+      // R-034 section 5: the number of consecutive days the successful entry sends (it picks the
+      // current day of the daily rewards), 0 to 65535. A placeholder: nothing counts days yet.
+      "entry_consecutive_days": 1,
 
       // The grade every player card of the starter pack is sent with (CardData grade, 0 to
       // 255). A placeholder, adjusted later (owner, 2026-12-01, design 3.5): which values

@@ -238,10 +238,19 @@ public sealed class ClubStore
     private SqliteConnection Connect()
     {
         var connection = Open(path);
-        using var pragmas = Command(
-            connection, "PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
-        pragmas.ExecuteNonQuery();
-        return connection;
+        try
+        {
+            using var pragmas = Command(
+                connection, "PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
+            pragmas.ExecuteNonQuery();
+            return connection;
+        }
+        catch
+        {
+            // A damaged file fails here; the file must not stay held.
+            connection.Dispose();
+            throw;
+        }
     }
 
     private string Now() => clock.GetUtcNow().ToString("o", CultureInfo.InvariantCulture);

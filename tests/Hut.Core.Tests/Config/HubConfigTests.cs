@@ -127,6 +127,60 @@ public sealed class HubConfigTests
         Assert.Equal(1, hub.SeasonConfigErrorCode);
     }
 
+    [Fact]
+    public void The_entry_settings_default_to_opening_the_saved_club_on_day_1()
+    {
+        var entry = HutConfig.Parse("{}", Path.GetTempPath()).Blaze.Entry;
+
+        Assert.True(entry.OpenSavedClub);
+        Assert.Equal(1, entry.ConsecutiveDays);
+    }
+
+    [Fact]
+    public void The_entry_settings_are_read()
+    {
+        var entry = HutConfig.Parse(
+            """{ "blaze": { "card_house": { "open_saved_club": false, "entry_consecutive_days": 65535 } } }""",
+            Path.GetTempPath()).Blaze.Entry;
+
+        Assert.False(entry.OpenSavedClub);
+        Assert.Equal(65535, entry.ConsecutiveDays);
+    }
+
+    [Theory]
+    [InlineData("\"open_saved_club\": 1")]
+    [InlineData("\"open_saved_club\": \"false\"")]
+    [InlineData("\"entry_consecutive_days\": -1")]
+    [InlineData("\"entry_consecutive_days\": 65536")]
+    public void An_entry_value_that_does_not_fit_is_refused(string setting) =>
+        Assert.Throws<ConfigException>(() => HutConfig.Parse(
+            $$"""{ "blaze": { "card_house": { {{setting}} } } }""", Path.GetTempPath()));
+
+    [Fact]
+    public void The_project_file_holds_the_entry_placeholders_with_a_comment_citing_R034()
+    {
+        var folder = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(folder, "Hut.sln")))
+        {
+            folder = Path.GetDirectoryName(folder)!;
+        }
+
+        var path = Path.Combine(folder, "config", "hut.jsonc");
+        var lines = File.ReadAllLines(path).Select(l => l.Trim()).ToList();
+        foreach (var key in new[] { "open_saved_club", "entry_consecutive_days" })
+        {
+            var at = lines.FindIndex(l => l.StartsWith($"\"{key}\"", StringComparison.Ordinal));
+            Assert.True(at > 0, $"{key} is not in the file.");
+            var comment = lines.Take(at).Reverse().TakeWhile(l => l.StartsWith("//", StringComparison.Ordinal)).ToList();
+            Assert.Contains(comment, l => l.Contains("R-034", StringComparison.Ordinal));
+            Assert.Contains(comment, l => l.Contains("laceholder", StringComparison.Ordinal));
+        }
+
+        var entry = HutConfig.Load(path).Blaze.Entry;
+        Assert.True(entry.OpenSavedClub);
+        Assert.Equal(1, entry.ConsecutiveDays);
+    }
+
     private static void AssertShipped(HubConfig hub)
     {
         Assert.Equal(160, hub.ConfigNumbers.Count);

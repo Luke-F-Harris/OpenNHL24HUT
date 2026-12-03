@@ -62,9 +62,9 @@ public sealed class SquadAndTeamTests : IDisposable
     }
 
     [Fact]
-    public void The_entry_login_still_gets_the_configured_error_after_a_team_was_created()
+    public void With_the_saved_club_switched_off_the_entry_gets_the_configured_error_after_a_creation()
     {
-        var session = world.Created();
+        var session = world.Created("""{ "blaze": { "card_house": { "open_saved_club": false } } }""");
 
         var next = session.Send(CardHouseHandlers.Login, CatalogWorld.Login(0, "", ""));
 

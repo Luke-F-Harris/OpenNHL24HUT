@@ -105,6 +105,17 @@ public sealed record HubConfig(
     }
 }
 
+/// <summary>What the entry login answers when a club is saved (R-034 section 5, T-102).</summary>
+/// <param name="OpenSavedClub">
+/// True: a saved, usable club makes the entry login a success, so the game opens the hub; false:
+/// the entry always answers "no team".
+/// </param>
+/// <param name="ConsecutiveDays">The consecutive days of the success, 0 to 65535 (a placeholder).</param>
+public sealed record EntryConfig(bool OpenSavedClub, int ConsecutiveDays)
+{
+    public static EntryConfig Default { get; } = new(true, 1);
+}
+
 /// <summary>How the Blaze listener behaves. An error code of 0 means no error.</summary>
 /// <param name="MaxPacketBytes">The largest packet accepted, header included.</param>
 /// <param name="HandlerErrorCode">Sent when a handler fails; never 0.</param>
@@ -116,6 +127,7 @@ public sealed record HubConfig(
 /// <param name="CardHouseCardGrade">The grade every player card is sent with, 0 to 255.</param>
 /// <param name="CardHouseStartingCoins">The coins a new team starts with, 0 or more (a placeholder).</param>
 /// <param name="Hub">The values of the replies of the hub start.</param>
+/// <param name="Entry">What the entry login answers when a club is saved.</param>
 public sealed record BlazeConfig(
     int MaxPacketBytes,
     int HandlerErrorCode,
@@ -126,7 +138,8 @@ public sealed record BlazeConfig(
     int CardHouseLoginErrorCode,
     int CardHouseCardGrade,
     int CardHouseStartingCoins,
-    HubConfig Hub)
+    HubConfig Hub,
+    EntryConfig Entry)
 {
     public int DefaultReplyError(ushort component) =>
         ComponentReplyErrorCodes.TryGetValue(component, out var code) ? code : DefaultReplyErrorCode;
@@ -345,7 +358,8 @@ public sealed record HutConfig(
         var defaultError = Number(blaze, "default_reply_error_code", 1, "blaze.default_reply_error_code");
         return new BlazeConfig(
             max, handlerError, defaultError, codes, ParsePreAuth(blaze), ParseLogin(blaze),
-            ParseCardHouseLogin(blaze), ParseCardGrade(blaze), ParseStartingCoins(blaze), ParseHub(blaze));
+            ParseCardHouseLogin(blaze), ParseCardGrade(blaze), ParseStartingCoins(blaze), ParseHub(blaze),
+            ParseEntry(blaze));
     }
 
     // R-027: CARDHOUSE_ERR_NO_PLAYER_INFO. A success (0) with no club data crashes the game.
@@ -449,6 +463,22 @@ public sealed record HutConfig(
         var section = blaze is { } b ? Section(b, "card_house", "blaze.card_house") : null;
         var coins = Number(section, "starting_coins", 10000, Label);
         return coins >= 0 ? coins : throw new ConfigException($"{Label} must not be negative.");
+    }
+
+    // R-034 section 5: the entry of a saved club. The consecutive days are a 16 bit number.
+    private static EntryConfig ParseEntry(JsonElement? blaze)
+    {
+        const string Open = "blaze.card_house.open_saved_club";
+        const string Days = "blaze.card_house.entry_consecutive_days";
+        var section = blaze is { } b ? Section(b, "card_house", "blaze.card_house") : null;
+        var fallback = EntryConfig.Default;
+        var open = section is { } s && s.TryGetProperty("open_saved_club", out _)
+            ? Flag(section, "open_saved_club", Open)
+            : fallback.OpenSavedClub;
+        var days = Number(section, "entry_consecutive_days", fallback.ConsecutiveDays, Days);
+        return days is >= 0 and <= ushort.MaxValue
+            ? new EntryConfig(open, days)
+            : throw new ConfigException($"{Days} must be from 0 to {ushort.MaxValue}.");
     }
 
     // R-034: the values of the replies of the hub start.

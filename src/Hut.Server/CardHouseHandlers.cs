@@ -7,8 +7,10 @@ namespace Hut.Server;
 
 /// <summary>
 /// Answers what the game asks when Hockey Ultimate Team is entered (R-027). The card
-/// login's result alone picks the next screen; the server answers it as a player who has
-/// no team yet, and the login that creates a team with success (R-028). The two requests
+/// login's result alone picks the next screen: with a saved club that can be used, the entry
+/// login succeeds with the fields of R-034 section 5, so the game opens the hub (T-102); else,
+/// or when the settings say so, the server answers it as a player who has no team yet. The login
+/// that creates a team is answered with success (R-028). The two requests
 /// sent beside the entry login accept an empty reply, except the player type stock list,
 /// which a player card needs (R-029). The login that creates a team reads catalog.db
 /// (read only), chooses the starter squad with the starter squad rules (T-099), and saves
@@ -20,7 +22,6 @@ namespace Hut.Server;
 /// The requests of the hub start (R-034, T-101) are answered with nothing due and nothing
 /// listed, from the settings; they do not need a saved club. So are those of the rest of the hub
 /// loading (R-035, T-104): the auction house user state and the Squad Battles and Rivals states.
-/// The entry login still answers "no team".
 /// </summary>
 public static class CardHouseHandlers
 {
@@ -57,18 +58,28 @@ public static class CardHouseHandlers
     /// The club database; without one no club is saved and the pack, squad and team requests are
     /// refused.
     /// </param>
+    /// <param name="clock">The time the successful entry login sends; the PC's if null.</param>
     public static Dictionary<(ushort Component, ushort Command), BlazeHandler> Create(
-        BlazeConfig config, StarterSquadConfig? starterRules = null, string? catalogPath = null, ClubStore? store = null)
+        BlazeConfig config,
+        StarterSquadConfig? starterRules = null,
+        string? catalogPath = null,
+        ClubStore? store = null,
+        TimeProvider? clock = null)
     {
         var starter = starterRules ?? StarterSquadConfig.Default;
+        var time = clock ?? TimeProvider.System;
         return new Dictionary<(ushort Component, ushort Command), BlazeHandler>
         {
             [(Component, Login)] = request =>
             {
+                if (Has(request.Body, "CP", 0))
+                {
+                    return Entry(config, store, catalogPath, starter, time);
+                }
+
                 if (!Has(request.Body, "CP", 1))
                 {
-                    return new BlazeReply(
-                        ErrorCode: config.CardHouseLoginErrorCode, Note: "the card login's configured answer (R-027)");
+                    return NoTeam(config, "not a login this server knows");
                 }
 
                 // A failure throws: a missing or too small catalog, or a failed save. The dispatcher
@@ -154,6 +165,60 @@ public static class CardHouseHandlers
                 Note: "no Rivals state: an empty success (R-035)"),
         };
     }
+
+    // R-034 section 5: success, ERMC absent, makes the game open the hub, which then needs the
+    // squad (section 6). So the entry succeeds only for a club the squad reply can be built from in
+    // full; anything else, a failure to read it included, keeps the "no team" answer (T-102).
+    private static BlazeReply Entry(
+        BlazeConfig config, ClubStore? store, string? catalogPath, StarterSquadConfig starter, TimeProvider clock)
+    {
+        if (!config.Entry.OpenSavedClub)
+        {
+            return NoTeam(config, "the saved club is switched off (open_saved_club)");
+        }
+
+        SavedSquad? saved;
+        try
+        {
+            if (store?.Load() is not { } club)
+            {
+                return NoTeam(config, "no club is saved");
+            }
+
+            saved = Saved(store, catalogPath, starter);
+            if (saved is null
+                || saved.Cards.Count != club.Cards.Count
+                || saved.Lineup.Count != club.Lineup.Count
+                || saved.Lineup.Count == 0)
+            {
+                return NoTeam(
+                    config,
+                    $"the saved club cannot be used: the catalog gives {saved?.Cards.Count ?? 0} of {club.Cards.Count} "
+                    + $"cards, the lineup holds {saved?.Lineup.Count ?? 0} of {club.Lineup.Count} slots");
+            }
+        }
+        catch (Exception e)
+        {
+            // Whatever is wrong with the files, a success would lead into the hub without a squad.
+            return NoTeam(config, $"the saved club cannot be used: {e.Message}");
+        }
+
+        return new BlazeReply(
+            new TdfStruct(
+            [
+                new TdfField("ABBR", new TdfText(saved.Club.Abbreviation)),
+                new TdfField("COND", new TdfInteger(config.Entry.ConsecutiveDays)),
+                new TdfField("NAME", new TdfText(saved.Club.Name)),
+                // The PC's time, in seconds since 1970 (UTC): the unit is inferred.
+                new TdfField("TNOW", new TdfInteger(clock.GetUtcNow().ToUnixTimeSeconds())),
+                new TdfField("UID", new TdfInteger(config.Login.BlazeId)),
+            ]),
+            Note: "the entry login: success for the saved club (R-034, T-102)");
+    }
+
+    private static BlazeReply NoTeam(BlazeConfig config, string why) => new(
+        ErrorCode: config.CardHouseLoginErrorCode,
+        Note: $"the card login's configured \"no team\" answer (R-027): {why}");
 
     // The cards are the squad's players in the rules' order (by position, the pack's cards first),
     // numbered by their place from 1 (0 means no card); the lineup takes them by position, then

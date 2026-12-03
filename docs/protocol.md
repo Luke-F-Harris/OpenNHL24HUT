@@ -1412,6 +1412,57 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Evidence: the session above; R-035; `HubLoadingTests`, `HubConfigTests`.
 - Last updated: 2026-12-02 (T-104)
 
+### CardHouse: the entry login of a saved club (T-102)
+- Status: confirmed (one run, two entries) that this success opens the hub with the saved
+  club, without team creation. The unit of `TNOW` is inferred; what EA sends is unknown.
+- Direction: server to game
+- Transport: Blaze (component 2148, 101 `login` with `CP` 0)
+- Layout (request, as seen): `CP` 0, `UID` our user number, `FTID` 29, `NAME`, `TMAB`, `PERS`
+  empty, `AGT`, `CLNT`, `JPN`, `LANG`, `PLFM`, `PUR`, `TMCT` 0.
+- Our answer, since T-102: if `club.db` holds a club that can be used and
+  `blaze.card_house.open_saved_club` is true (the default), a success with five fields: `ABBR`
+  and `NAME` the saved club's, `COND` `entry_consecutive_days` (placeholder 1), `TNOW` the PC's
+  time in seconds since 1970 (`serverTime`, a 32 bit number; the unit is inferred, no effect of it
+  was seen), `UID` the configured user (`blaze.login.blaze_id`). `ERMC` and every other field of
+  `LoginResponse` (field types read from the binary, `0xba90ed0`) are absent. "Can be used":
+  `club.db` can be read, `catalog.db` gives a card for every saved card, and every lineup slot
+  holds one of them (at least one slot). Otherwise, with no club, with the setting false, or for
+  any other `CP`, the answer is the error `login_error_code` (67684) as before, and the protocol
+  log's note says why (counts and file messages, no names). The team creation login (`CP` 1) is
+  unchanged. This replaces "the entry `login` still answers 67684" in the entries above.
+- Run (default settings, a club saved by an earlier run, game and server started fresh, agent
+  run, protocol log session `20261203-004341Z-69f446`, connection 6, server log
+  `20261203-004341-529Z.log`, emulator log `20261203-004344-294Z.log`, pictures
+  `.local\agent-test\20261203-004342Z\`):
+  - Entry 1 (messages 31 to 65, 00:45:28 to 00:45:31 UTC): 819 (0), 101 (`CP` 0, answered as
+    above), 819 (3, 4, 5, 7), 5002, 301, 817, 817, 705, 702, 819 (4, 5, 7), 106, 918, **707**,
+    104, 1021, 777, 4000, 4001, 4103, `Objectives` 4 twice, 4000, 4001, 2155 13, 2155 2
+    (refused on purpose), 4103, 702, 705, 702, 777.
+  - The game asks for the squad itself on this path: 707 `SquadLoad` (`SQID` 0, `TYPE` 0, `UID`
+    ours; once), after 918 and before 104, answered from the saved club (`ACTV` 1, 23 lines,
+    `LOGO`, 20 cards). The team bar did not crash (R-034 section 6). Confirmed.
+  - Screens: the hub's first screen within 8 s of the press (`194537-entry1-8s.png`), no team
+    creation, no popup: the saved team's name on "View team", the abbreviation and 10,000 coins
+    in the top bar, "OVR: 0" as after a creation. Untouched for almost three minutes
+    (`194558-entry1-30s.png` to `194803-entry1-150.png`), no request but pings.
+  - Walk with R1 through Single player, Online, Exchange, Store (each as in the T-104 entry;
+    702 and 705 on the last three) to My team (`194902-tab-myteam.png`): edit lineup shows the
+    saved club's first forward line (the three players agree with `hut-admin club`), the
+    abbreviation and name. During the walk one 30722 command 20 (unhandled, known). L1 back,
+    circle, "Exit": 2148 102 `logout` (`UID` 0, `DU` 0; unhandled, error 1), then the main menu
+    (`195005-menu-again.png`).
+  - Entry 2, same game run (messages 99 to 133, 00:50:11 to 00:50:13): the same requests in
+    the same order, 101 answered with success again and 707 asked again; the hub showed
+    (`195021-entry2-10s.png`, `195123-entry2-70s.png`).
+  - No crash, no new dump, no `Critical` line, no handler failure. `hut-admin club` printed the
+    same text before and after the run, and no club backup was made.
+- Unknown: whether any screen uses `TNOW` or `COND` (no daily reward is due); the other fields
+  of `LoginResponse`; what the game does with a squad of fewer than 20 cards (not offered: such a
+  club counts as unusable); a third entry or an entry after a match.
+- Evidence: R-034 sections 5 and 6; R-027; the session above; `EntryLoginTests`,
+  `HubConfigTests`.
+- Last updated: 2026-12-02 (T-102)
+
 ### CardHouse: userGenTransfer (109)
 - Status: confirmed for the request and what follows a refusal (run); the success reply
   is unknown.

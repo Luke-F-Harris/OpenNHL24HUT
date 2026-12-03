@@ -45,8 +45,9 @@ internal sealed class CatalogWorld : IDisposable
         MadeUpCatalog.Write(CatalogPath, pool, teams);
 
     /// <summary>One connection's worth of requests against one set of handlers (a server start).</summary>
-    public Session Start(string settings = "{}", ClubStore? store = null, bool withCatalog = true) =>
-        new(settings, withCatalog ? CatalogPath : null, store ?? Store);
+    public Session Start(
+        string settings = "{}", ClubStore? store = null, bool withCatalog = true, TimeProvider? clock = null) =>
+        new(settings, withCatalog ? CatalogPath : null, store ?? Store, clock);
 
     /// <summary>A session that has already created the team "Keepers" [KEP].</summary>
     public Session Created(string settings = "{}")
@@ -76,11 +77,11 @@ internal sealed class CatalogWorld : IDisposable
     {
         private readonly Dispatcher dispatcher;
 
-        public Session(string settings, string? catalogPath, ClubStore? store)
+        public Session(string settings, string? catalogPath, ClubStore? store, TimeProvider? clock = null)
         {
             var config = HutConfig.Parse(settings, Path.GetTempPath());
             dispatcher = new Dispatcher(
-                config.Blaze, CardHouseHandlers.Create(config.Blaze, config.StarterClub, catalogPath, store));
+                config.Blaze, CardHouseHandlers.Create(config.Blaze, config.StarterClub, catalogPath, store, clock));
         }
 
         public Dispatched Send(ushort command, TdfStruct? body = null)
