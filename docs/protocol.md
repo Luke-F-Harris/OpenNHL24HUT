@@ -1554,6 +1554,49 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `20261203-170257Z-4d1ecc`, `20261203-171238Z-a951f3`, `20261203-172027Z-fe4a4d`.
 - Last updated: 2026-12-03 (T-107)
 
+### CardHouse: My Team, the collection and lineups (T-108)
+- Status: confirmed (five runs with a throwaway server, never committed) for the requests, what
+  our made-up replies led to, and a save and load round trip of the lines. What EA sends is
+  unknown.
+- Direction: both
+- Transport: Blaze (2148 `CardHouse`, 9 `Util`, 2089 `ContentReporter`)
+- Tiles of the My Team tab, today refused at their first request ("Failed to retrieve data", main
+  menu): Edit lineup (707, 1022, 301), My Collection (799), Manage lineups (707, 709), Ability
+  limits (5004), My Team (707, 2089/2). Strategies (707) crashes the game. Settings is the game's
+  own menu and stores nothing on the server (one setting tried).
+- 708 `SquadSave`, saving an edited lineup: `UID`, `SQID`, `TYPE` 0, `LNS` (75 card numbers: the
+  line types 0 to 9 of 707 in order, 0 for an empty slot), `STGY` (182 integers), `MNGR`, `AUCT`,
+  `AUGH`, `AUTM`, `ABTY` (not sent while empty), `NAME` empty, `NEWS`, `COPY`, `MACT` 0. Make
+  active: no `LNS` or `STGY`, `SQID` of the lineup, `MACT` 1. New lineup as a copy: `SQID` 0,
+  `NAME`, `NEWS`, `COPY`, `MACT` 1, no `LNS`.
+- 708 reply: read as a `SquadLoadResponse`; copied into the held squad when `ACTV` is 1 (code
+  `0x410c240`; run: `RTNG` 55 in it changed the hub's rating). An empty success also counts as
+  saved. Any error: "Failed to retrieve data", main menu (`0x40fa6f0`).
+- Next load: 707, asked each time Edit lineup opens. The copy (`0x410a9c0`) takes `LN`, `STGY`,
+  `AUCT`, `AUGH`, `AUTM` among others.
+- Swap, substitute and remove are local; each is followed by 1022 with the new 75 numbers. 1022
+  reply accepted: `UID`, `SQID`, `AACD` 1, `APLM` 0, `CUAP` 0, `HATA` 0.
+- 802 `collectionSearch` (`CAT` 1 players, 20 jersey numbers; `POS`, `STRT`, `NUMR` 12): reply
+  `SRES` cards and `TOTC`; paging works. The game itself refuses a substitute who is already in
+  the lineup.
+- 709 reply: `ACTV`, `SQDS` of `ATV`, `RTNG`, `SQID`, `SQNM`. 710 (`SQID`, `NAME`, `UID`) and 712
+  (`SQID`, `UID`): empty successes accepted, then 709. `Util` 9/20 `filterForProfanity` (`CTDT`,
+  `TLST` of `DIRT` 2, `ISCR`, `UTXT`) comes before a rename and a new lineup; accepted reply:
+  `CTDT` 0, `TLST` with `DIRT` 0.
+- 799 (collection info): an empty success opens an empty My Collection. 5004 (`UID`): an empty
+  success shows "No superstars". 700 `getAHPrice` (`CARD` list, `UID`) on selecting a card:
+  refused only. 4106 `changeTeamName` (`NAME`, `ABBR`, `USER`): code only.
+- Crashes: a success to 2089/2 `getUGCRestrictions` (`MODE` 1), empty or with an empty `RSTR`
+  (`0x4687bdd`); the Strategies screen after 707, without `STYL` on the cards (`0x45151fc`) and
+  with it (`0x4516b2a`, a missing rating).
+- To keep as given because the meaning is unknown: `STGY`, `ABTY` and the audio numbers of each
+  lineup.
+- Unknown: the replies of 799, 700 and 2089/2 with content; discard changes, auto fill, coach and
+  card items in a run; what `STGY` holds; how 2006 tutorial numbers are read back.
+- Evidence: R-037; sessions `20261203-180312Z-afaa0a`, `20261203-181525Z-deb294`,
+  `20261203-183847Z-c5d525`, `20261203-184639Z-6ac80d`, `20261203-185034Z-b882f7`.
+- Last updated: 2026-12-03 (T-108)
+
 ### CardHouse: userGenTransfer (109)
 - Status: confirmed for the request and what follows a refusal (run); the success reply
   is unknown.
