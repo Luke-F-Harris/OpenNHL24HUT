@@ -1498,6 +1498,50 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `0x4c35d30`; `TeamStrengthTests`, `TeamRatingAndLogoutTests`.
 - Last updated: 2026-12-03 (T-106)
 
+### CardHouse, GameSetup and GameManager: from the hub to the game setup (T-107)
+- Status: confirmed (five runs with a throwaway server, never committed) for the requests and
+  their order, and for what our made-up replies led to. What EA sends is unknown. No match was
+  started.
+- Direction: both
+- Transport: Blaze (2148 `CardHouse`, 2072 `GameSetup`, 4 `GameManager`, 30722 `UserSessions`)
+- Tiles: Squad Battles and Rivals cannot be selected while 4000, 4001 and 4103 are empty. With a
+  season in 4000, opponents (`MYBT`) in 4001 and `SCID` above 0 in 4103 both open (4103 rule
+  confirmed in code, `0x4bb4430`). `SEND` and `NSST` are seconds since 1970 (run).
+- Squad Battles, in order: 4005 (`SEAS`, `UID`; reply `SEAS` and `LIST` of `TIER`, `TNAM`, `BPS`,
+  `ASST`); 2006 `setTutorialViewed` (`NUM` 270); view lines: 707 (`UID` = opponent `OPPO`,
+  `SQID` = `POOL`, `TYPE` 1); the player picks difficulty and period length; 707 opponent, 707
+  own, 1022 `specialAbilityCalculation` (`HDCH`, `LNS` 75 card numbers, `SQID`, `UID`), 301;
+  "edit lineup", Options: 908 `trnmntEligibility` (`GMOD` 72, `RID` -1, `SID` -1, `TID` 0, `UID`);
+  9/1 `NHL_ROSTER`; 707 own with `SSON` 1; 2072/10 (`GSGT` 64); 30722/13 `lookupUsers`; 4/10
+  `createGameTemplate`.
+- Rivals, in order: 4103 (`CWBR` 1 and 0), 4102 (`CSCH` 1, `SCID` 0), 4100 (`SCID` 0), 2006
+  (`NUM` 284); Play now: 4103, 707 own, 1022, 301; Options: 908 (`GMOD` 73), 9/1, 707 own,
+  2072/10 (`GSGT` 67), 30722/13, 4/10. No opponent is asked for.
+- Replies that were accepted (fields in R-036 sections 1 to 3): 2006 an empty success.
+  1022: `UID`, `SQID`, `AACD` 1, `APLM` 0, `CUAP` 0, `HATA` 0. 908: `ELBL` 1, `CAPT` 0, `MESG`, `TID`.
+  2072/10: an `OnlineGameSetupConfig` offering only play against the CPU.
+- 4/10: the request holds a "generic" TDF value (wire type 12) our decoder cannot read. It names
+  our template and group name prefix, and game attributes (`NHL_GAMETYPE`
+  `OnlineGameSetup_<mode>` and others). A success with `GID` and `JGS` 0 was accepted: no error,
+  no further request in about 100 s (likely waiting for `GameManager` notifications such as
+  `NotifyGameSetup`). Refused: popup, main menu.
+- Crashes: an empty success to 4005 (`0x4bde924`); 707 asked with `SSON` 1 and answered with
+  cards without `STAT` (five season numbers, `0x404ffc4`).
+- Refused without crash: 2006, 1022, 908, 2072/10, 4/10: "Failed to retrieve data", main menu.
+  4100, 4102: no popup, a spinner stays.
+- Correction: the first group of a popup code is the FNV-1 hash (multiply, then exclusive or) of
+  the screen service's name, not FNV-1a as the T-103 entry says.
+- Result messages (code only, not seen): `playGame` at the start has `STAT` 1 (`0x404d3b0`). The
+  one place that builds `matchRegisterFinish` writes `STAT` 3 `NOTFINISHED_IGNORE` (`0x404ead4`);
+  the finish handler decides by game mode (mask at `0x40d6f44`) and config number 133 of the 106
+  table whether that call is made (reading likely). How a normal CPU result is reported, and
+  whether it is resent, is unknown.
+- Unknown: everything after 4/10; which reply fields are required; the layout of the generic
+  value; the response type of 4/10.
+- Evidence: R-036; R-008; R-010; sessions `20261203-164303Z-dac38f`, `20261203-165332Z-1ddd15`,
+  `20261203-170257Z-4d1ecc`, `20261203-171238Z-a951f3`, `20261203-172027Z-fe4a4d`.
+- Last updated: 2026-12-03 (T-107)
+
 ### CardHouse: userGenTransfer (109)
 - Status: confirmed for the request and what follows a refusal (run); the success reply
   is unknown.
