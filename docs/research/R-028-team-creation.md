@@ -170,7 +170,8 @@ From the title screen, one step and one picture at a time:
 
 The keyboard keeps a field's earlier text when opened again; `square` is its delete key
 (label on screen, not tried). The game test needs no change to type: only its pictures
-miss the keyboard.
+miss the keyboard. (Since T-087, `game.ps1 -Action Screenshot -Overlays` takes the
+picture with the keyboard.)
 
 ## Conclusion
 | Question | Answer | Confidence |

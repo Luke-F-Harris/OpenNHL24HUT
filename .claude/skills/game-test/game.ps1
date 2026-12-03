@@ -9,6 +9,8 @@
                       scripts\start.ps1 and starts scripts\run-game.ps1 -Network -Identity
                       in a hidden window. Waits for the game window.
   -Action Screenshot  asks the emulator for a picture of the game and prints its path.
+                      With -Overlays the picture also holds what the emulator draws over
+                      the game, such as its on-screen keyboard.
   -Action Press       presses controller buttons, one after the other.
   -Action Status      says whether the test's game is running.
   -Action Close       closes the game window, waits for run-game.ps1's checks, stops the
@@ -26,6 +28,9 @@ param(
     [string]$Buttons,
     # Screenshot: a short name for the picture.
     [string]$Name = 'screen',
+    # Screenshot: include what the emulator draws over the game (the on-screen keyboard),
+    # with its own hotkey for that, left Alt + F12.
+    [switch]$Overlays,
     # Press: how long each button is held, and the pause after it (milliseconds).
     [int]$HoldMs = 150,
     [int]$PauseMs = 800
@@ -93,7 +98,7 @@ function Get-TestWindow {
 
 # Virtual key codes for the key names used in the emulator's bindings.
 function Get-KeyCode([string]$Key) {
-    $named = @{ enter = 0x0D; backspace = 0x08; space = 0x20; left = 0x25; up = 0x26; right = 0x27; down = 0x28; f12 = 0x7B }
+    $named = @{ enter = 0x0D; backspace = 0x08; space = 0x20; lalt = 0x12; left = 0x25; up = 0x26; right = 0x27; down = 0x28; f12 = 0x7B }
     if ($named.ContainsKey($Key)) { return $named[$Key] }
     if ($Key -match '^[a-z0-9]$') { return [int][char]$Key.ToUpperInvariant() }
     throw "no key code for '$Key'"
@@ -110,18 +115,31 @@ function Get-Bindings {
     return $map
 }
 
-function Send-Key([IntPtr]$Window, [string]$Key, [int]$Hold) {
+function Send-KeyDown([IntPtr]$Window, [string]$Key) {
     $code = Get-KeyCode $Key
-    $scan = [HutWindow]::MapVirtualKey($code, 0)
-    $down = [long]1 -bor ([long]$scan -shl 16)
-    # The arrow keys are "extended" keys; without this bit they read as the number pad.
-    if ($code -ge 0x25 -and $code -le 0x28) { $down = $down -bor ([long]1 -shl 24) }
-    $up = $down -bor 0xC0000000L
-    if (-not [HutWindow]::PostMessage($Window, 0x100, [IntPtr]$code, [IntPtr]$down)) { throw 'the key could not be sent' }
-    Start-Sleep -Milliseconds $Hold
+    if (-not [HutWindow]::PostMessage($Window, 0x100, [IntPtr]$code, [IntPtr](Get-KeyData $code))) { throw 'the key could not be sent' }
+}
+
+function Send-KeyUp([IntPtr]$Window, [string]$Key) {
+    $code = Get-KeyCode $Key
     # lParam of a key release has the top bit set; keep it a 32-bit value.
+    $up = (Get-KeyData $code) -bor 0xC0000000L
     $signed = [BitConverter]::ToInt32([BitConverter]::GetBytes([long]$up), 0)
     [void][HutWindow]::PostMessage($Window, 0x101, [IntPtr]$code, [IntPtr]$signed)
+}
+
+# lParam of a key press: repeat count 1 and the key's scan code.
+function Get-KeyData([int]$Code) {
+    $data = [long]1 -bor ([long][HutWindow]::MapVirtualKey($Code, 0) -shl 16)
+    # The arrow keys are "extended" keys; without this bit they read as the number pad.
+    if ($Code -ge 0x25 -and $Code -le 0x28) { $data = $data -bor ([long]1 -shl 24) }
+    return $data
+}
+
+function Send-Key([IntPtr]$Window, [string]$Key, [int]$Hold) {
+    Send-KeyDown $Window $Key
+    Start-Sleep -Milliseconds $Hold
+    Send-KeyUp $Window $Key
 }
 
 function Invoke-Launch {
@@ -170,11 +188,26 @@ function Invoke-Screenshot {
     $window = Get-TestWindow
     $shots = Join-Path $emulator 'user\screenshots'
     $began = Get-Date
-    Send-Key $window 'f12' 100
+    # The emulator names its two kinds of picture "..._game_..." and "..._hud_..." (with
+    # overlays). F12 asks for the first, left Alt + F12 for the second.
+    $filter = '*.png'
+    if ($Overlays) {
+        $filter = '*_hud_*.png'
+        Send-KeyDown $window 'lalt'
+        try {
+            Start-Sleep -Milliseconds 100
+            Send-Key $window 'f12' 100
+        } finally {
+            # Alt must not stay held: the next buttons would be read together with it.
+            Send-KeyUp $window 'lalt'
+        }
+    } else {
+        Send-Key $window 'f12' 100
+    }
     $deadline = $began.AddSeconds(15)
     do {
         Start-Sleep -Milliseconds 700
-        $new = Get-ChildItem -LiteralPath $shots -Filter '*.png' -ErrorAction SilentlyContinue |
+        $new = Get-ChildItem -LiteralPath $shots -Filter $filter -ErrorAction SilentlyContinue |
             Where-Object { $_.LastWriteTime -ge $began -and $_.Length -gt 0 } |
             Sort-Object LastWriteTime | Select-Object -Last 1
     } while (-not $new -and (Get-Date) -lt $deadline)

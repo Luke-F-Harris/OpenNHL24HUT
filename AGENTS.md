@@ -110,7 +110,7 @@ Run from REPO. Commands marked (T-xxx) exist only after that task is done.
 | Launch signed in with the local identity (as above) | `powershell -File scripts\run-game.ps1 -Network -Identity` (T-029) |
 | Network report | `powershell -File scripts\net-report.ps1` (T-025) |
 | Agent game test: one-time setup (owner accepts one prompt) | skill `game-test-setup` |
-| Agent game test: launch, press buttons, screenshots, close | skill `game-test`; `powershell -File .claude\skills\game-test\game.ps1 -Action Launch` / `Press` / `Screenshot` / `Status` / `Close` |
+| Agent game test: launch, press buttons, screenshots, close | skill `game-test`; `powershell -File .claude\skills\game-test\game.ps1 -Action Launch` / `Press` / `Screenshot` / `Status` / `Close` (`Screenshot -Overlays`: the picture also shows the on-screen keyboard) (T-087) |
 
 When a task adds or changes a command, update this table in the same commit.
 

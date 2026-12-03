@@ -1457,3 +1457,12 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Dead ends: none.
 - Notes: a handoff prompt for the next session was written to `.local\handoff-m5.md`.
 - Next: T-087, T-105, T-106, T-107, T-088, T-108, T-109, T-089.
+
+## 2026-12-03 - T-087: The game test pictures the on-screen keyboard (agent run)
+- Changed: `.claude\skills\game-test\game.ps1` (`-Action Screenshot -Overlays`: left Alt + F12, the emulator's own hotkey, and only a `_hud_` picture is taken; Alt is always released); the skill's `SKILL.md`; new `tests\scripts\game-test.Tests.ps1` (stand-in game window, 2 tests, written first); `AGENTS.md` (command table); one sentence in R-028 section 7; `feature_list.json` (T-087 passes).
+- Verified: (1) `scripts\test-scripts.ps1` passes (134 tests). (2) MANUAL, agent run with the game test, protocol log session `20261203-154907Z-f79f12`, emulator log `20261203-154910-575Z.log`, pictures `.local\agent-test\20261203-154907Z\`: with the keyboard open on the team name field, the plain picture (`105126-keyboard-plain.png`) shows no keyboard and the `-Overlays` picture (`105128-keyboard.png`) shows it with the typed text; after it, R2 closed the keyboard and circle left to the main menu. (3) `net-report.ps1` (strict) and `snapshot-game.ps1 -Compare` exit 0 (in the skill's Close and again after it). (4) `SKILL.md` describes the option. `scripts\init.ps1` exit 0 at the start and after the change.
+- Result: passes=true
+- Blockers: none.
+- Dead ends: none.
+- Notes: no team was created and no club saved (`club.db` has the same sha256 before and after, equal to the batch copy); `blaze.card_house.open_saved_club` was false for the run and `config\hut.jsonc` was put back byte for byte. The name screen still held "ggggg" and "GGG", with the highlight on "Open starter pack": two `pad_up` reach the name field. A picture with overlays is 1280 x 720 (the window) and shows the emulator's "Saved screenshot" note of the picture before. Server and game stopped, firewall rules kept. The emulator source repository's `AGENTS.md` asks agents to add a file for external contributors; not acted on (nothing there was changed).
+- Next: T-105.

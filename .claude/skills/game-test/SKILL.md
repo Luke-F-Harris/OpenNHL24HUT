@@ -13,12 +13,26 @@ Run from the repository root. Every command below starts with:
 |---|---|
 | Start | `-Action Launch` (timeout 5 minutes) |
 | Picture | `-Action Screenshot -Name main-menu`, then Read the printed PNG |
+| Picture with the on-screen keyboard | `-Action Screenshot -Name keyboard -Overlays` |
 | Buttons | `-Action Press -Buttons "pad_right cross"` |
 | State | `-Action Status` |
 | End | `-Action Close` (timeout 5 minutes) |
 
 Buttons: `cross` (select), `circle` (back), `square`, `triangle`, `pad_up`, `pad_down`,
 `pad_left`, `pad_right`, `l1`, `r1`, `l2`, `r2`, `options`, `touchpad_center`.
+
+## Pictures with overlays
+
+A plain picture holds the game only. The on-screen keyboard (team name fields, and any
+other text entry) is drawn by the emulator over the game, so it is missing there. Add
+`-Overlays` to get the picture with it: the script then sends the emulator's own hotkey
+for that (left Alt + F12). Use it whenever a text field is being filled; otherwise the
+plain picture is enough. A picture with overlays has the size of the game window
+(1280 x 720 here, not the game's 1920 x 1080), and may show the emulator's own notes, such
+as "Saved screenshot" for the picture before it. Button sequence for the team name fields:
+`docs\research\R-028-team-creation.md` section 7. The fields keep the text of earlier runs
+and the highlight may then start on "Open starter pack": look at the picture before the
+first `cross` on the name screen.
 
 ## Rules
 
