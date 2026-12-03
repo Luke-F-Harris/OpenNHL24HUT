@@ -1,6 +1,7 @@
 # ADR-0009: Local Rivals runs from the game's Rivals screen
 
-Status: Accepted by the owner 2026-11-29. Replaces ADR-0005. Traces to: REQ-030, 031,
+Status: Accepted by the owner 2026-11-29. Replaces ADR-0005. Amended by ADR-0011
+(2026-12-03): the first CPU match is proven in Squad Battles. Traces to: REQ-030, 031,
 041, 050, 054. Unknowns: U3, U9, U11.
 
 ## Context

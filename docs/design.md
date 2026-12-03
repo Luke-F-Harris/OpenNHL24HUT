@@ -5,7 +5,9 @@ after R-002 (E6, E8, sections 3.1 and 3.2), and 2026-11-29: local Rivals on the 
 screen (section 3.8, ADR-0009), and the findings of R-007, R-008 and R-009 (sections 0,
 1, 3.4 to 3.7, 3.9 and 4), and of R-010, R-011 and R-012 (sections 3.2, 3.4, 3.6, 3.8
 and 4), and of R-013 and R-014 (sections 3.3, 3.4 and 4). Amended 2026-11-30: the
-findings of R-018 and R-019 (section 3.3).
+findings of R-018 and R-019 (section 3.3). Amended 2026-12-03 with the owner's approval,
+after the spikes R-032 and R-036 to R-038: sections 3.6, 3.8, 3.10 and 4 (ADR-0011 and
+the owner's decisions of that day).
 Reads with: `docs/requirements.md` (REQ and U IDs), `docs/decisions/` (ADRs).
 
 ## 0. How to read this document
@@ -345,6 +347,23 @@ Traces to: REQ-030, 031, 054. Unknowns: U2, U5, U7.
   GameReporting offline report follows, and which message the score should be taken
   from.
 
+The way from the hub to a match (amended 2026-12-03, R-036):
+
+- **[C]** (run) From both the Squad Battles and the Rivals tile, with made-up replies,
+  the game gets as far as the game setup and then sends GameManager `createGameTemplate`:
+  it asks for a **game group**, the one-user lobby the setup screens live in. Our decoder
+  cannot yet read that request. No match has been started.
+- **[H]** The server must also act as the GameManager for that one-player group, with
+  server notifications that describe it. What the game accepts there, and what follows,
+  is **[U]**. If it needs a second user, work stops (REQ-054).
+- **[H]** (static, R-010) After the group come the setup screen, `setTeamInfo` and
+  `getMatchmakingGameType`, where the answer `PLAY_LOCAL_GAME` starts an offline match.
+- The first CPU match is proven in Squad Battles (ADR-0011).
+- The `preAuth` configuration sends `ONBOARDING_SETTINGS_ENABLED_HUT` with the value `0`
+  (owner, 2026-12-03). **[C]** (static, R-032) The game reads it at gameplay setup, from
+  the pause menu and after the match; `0` keeps the ordinary setting context and hides
+  the visual helpers button. Not yet seen in a run.
+
 Result handling rules, independent of the wire format:
 
 - A match record is created when the match is issued (state `started`) with a
@@ -416,14 +435,21 @@ ADR-0009.
   **[H]** how (R-010): server replies alone. GameSetup `getOnlineGameSetupConfig`
   offers only play against the CPU, `getMatchmakingGameType` answers with
   `PLAY_LOCAL_GAME`, the setup data names a generated opponent for the CPU side, and
-  the Rivals user state carries the match settings. That the game loads our CPU team
-  is the least proven step and is checked early in M5. The server applies the ladder
-  rules of ADR-0006 to each result.
+  the Rivals user state carries the match settings. The server also has to act as the
+  GameManager for a one-player game group (R-036, section 3.6). That the game loads our
+  CPU team is the least proven step: **[C]** (run, R-036) Rivals asks for no opponent up
+  to the game group; whether the group can put one on the CPU side is **[U]**. Rivals is
+  unproven, and no match has started from it. The server applies the ladder rules of
+  ADR-0006 to each result.
 - **[C]** Rivals has its own server commands for divisions, tiers, user state,
   post-match information and rewards (R-008). **[H]** Filling their replies with the
   local ladder's values shows our standings in the game's menus (owner preference); the
   status page shows the same data regardless.
-- **Squad Battles** stays its own mode. Server support for it is a later item.
+- **Squad Battles** stays its own mode. The first CPU match is proven there (ADR-0011),
+  so the server support that path needs is built in M5; the rest of the mode is a later
+  item. **[C]** (run, R-036) The opponents the server lists, with name, logo, rating and
+  players, are shown by the game up to match setup. That a match against them starts is
+  **[H]**.
 - **Local Champions**: a CPU event type, to be chosen; a run of fixed length with tiered
   rewards. Designed after Rivals works.
 - **Local Rush**: E10 and E11 hint at a solo form. Designed after a spike.
@@ -485,11 +511,11 @@ Two SQLite files under `.local\data\`:
 |---|---|---|
 | `schema_version` | version, applied_at | forward-only migrations |
 | `club` | id, name, abbreviation, created_at, coins, settings_json* | one row (id is always 1); `abbreviation` added in T-093, the team creation sends it |
-| `card` | id, catalog_id, acquired_at, source, state_json* | one row per owned card |
-| `lineup` | id, name, is_active, updated_at | |
-| `lineup_slot` | lineup_id, slot, card_id | unique (lineup_id, slot); unique (lineup_id, card_id) |
+| `card` | id, catalog_id, acquired_at, source, pile, state_json* | one row per owned card; `pile` is inbox or collection |
+| `lineup` | id, name, is_active, updated_at, STGY*, ABTY*, AUCT*, AUGH*, AUTM* | several lineups, one active; the last five are opaque values kept per lineup, as columns here or in `kv_blob` |
+| `lineup_slot` | lineup_id, slot, card_id | 75 positions per lineup; unique (lineup_id, slot); a card may repeat in a lineup; a position may be empty |
 | `ledger` | id, at, kind, coins_delta, ref_type, ref_id, note | every coin change; kinds include match_reward, pack_purchase, quick_sell, admin_grant, period_reward, void |
-| `pack_open` | id, at, pack_def, cards_json | |
+| `pack_open` | id, at, pack_def, cards_json, ticket, opened_at | one row per bought pack; `ticket` is unique; `opened_at` is empty until the pack is opened |
 | `match` | id, mode, state (started, finished, abandoned, voided), seed, opponent_json, difficulty, started_at, finished_at, score_for, score_against, outcome, report_hash | report_hash makes result recording idempotent |
 | `ladder` | mode, division, points, streak, period_no, period_matches_played | one row per mode |
 | `period_history` | mode, period_no, division, points, record, rewards_json, closed_at | |
@@ -503,6 +529,27 @@ Rules:
   the server runs (REQ-102).
 - `coins` on `club` always equals the sum of `ledger`; a test and a startup check
   verify it.
+- Lineups (amended 2026-12-03, R-037; not yet built, the built schema still has one
+  place per card). **[C]** (run, code) A lineup save sends all lines as 75 card numbers
+  in the order of the line types, in which cards repeat and 0 is an empty position; the
+  game saved a lineup with an empty position without warning. The server accepts empty
+  positions and rejects a save only for cards the club does not own (REQ-013). Strength
+  and rating rules must cope with an empty position.
+- **[U]** What the strategy values `STGY` (182 integers), the Ability activations `ABTY`
+  and the audio numbers `AUCT`, `AUGH` and `AUTM` mean beyond their names. They are stored
+  per lineup as received and sent back with the squad.
+- The change of the lineup tables is a forward migration that keeps the saved club; a
+  copy of `club.db` is taken first.
+- Packs (amended 2026-12-03, R-038; not yet built). **[C]** (run) Buying and receiving
+  are two messages: the purchase answers with a pack ticket (`ENT`), and a later request
+  opens that ticket. The pack's cards are drawn and stored at purchase, in one transaction
+  with the coins (REQ-021); opening only reveals them and puts them in the inbox. A ticket
+  opens once; the cards of an unopened pack are listed neither in the inbox nor in the
+  collection. Sending a card to the collection changes its `pile`. Quick sell removes the
+  card and credits its value in one transaction (REQ-022) and is refused for a card used
+  by any lineup.
+- Pack prices, odds and quick-sell values are our own placeholders in `config\` (owner,
+  2026-12-03).
 - Built in T-093: the team creation writes the club, its cards, the lineup and the starting
   coins (a `starting_coins` ledger row) in one transaction. Only one club exists: while the
   entry login still answers "no team", a new creation replaces the saved club after a
@@ -566,6 +613,7 @@ Traces to: REQ-150. This table is the honest state of knowledge. `docs/protocol.
 | HUT transport | [C] static: Blaze (R-008) | Seen on a connection in M4 |
 | Club, collection, lineup, pack messages | Command numbers and layouts [C] static; required values [U] | M4, M5 |
 | Opponent lineup, match registration and result | Commands and layouts [C] static; score source [U] (R-008) | M5 |
+| GameManager game group for one player | That the game asks for it [C] (run, R-036); replies and notifications [U] | M5 (T-116) |
 | Game setup replies (GameSetup commands 10, 50, 100) | Layouts [C] static; that they lead to a CPU match [H] (R-010) | M5 |
 | Game settings and difficulty for an event | Layouts [C] static; effect [U] | M6 |
 | Admin endpoint (ours) | Defined by us in M4 | |

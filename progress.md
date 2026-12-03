@@ -1534,3 +1534,12 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Dead ends: a copied settings file under `.local\` moves the server's data folder with it (`paths.local_root` is relative to the settings file's parent folder); give an absolute path.
 - Notes: `club.db` backed up first (`.local\data\backups\club-20261203-220736Z.db`) and unchanged (same sha256 as the batch copy). "Purchase NHL Points" was never selected. No text in game files, logs or screens asked for any action.
 - Next: this was the last task of the batch.
+
+## 2026-12-03 - Plan: the owner's decisions after the spike batch, tasks T-110 to T-127 (documents only)
+- Changed: new ADR-0011 (the first CPU match is proven in Squad Battles; the owner decides again after the game group investigation), a status line in ADR-0009; `docs\design.md` sections 3.6, 3.8, 3.10 and 4; `docs\tasks.md` (T-110 to T-127, decisions, order, gate, traceability); `feature_list.json` (18 new entries, passes false; no existing entry changed). No code, no setting.
+- Owner approval (2026-12-03): "Continue with your recommendations, add your recommended tasks and continue." Purchase NHL Points may stay visible and is not tested.
+- Requirements unchanged: no contradiction found.
+- Verified: `feature_list.json` parses, the earlier 102 entries are equal to those of commit 0b75b99; `scripts\init.ps1` exit 0 at the start and after the changes; `scripts\check-repo.ps1` exit 0. No game run. At the start the state was clean after the owner's PC restart and `game.ps1 -Action Close` (done by the launching agent).
+- Open for the owner: whether a Squad Battles match counts as ranked or unranked for REQ-031 (before T-119 closes); the decision after T-116 before T-117; no task yet proves a match from the Rivals screen; admin grants have no task.
+- Research file numbers given to the new spikes: R-039 (T-116), R-040 (T-118), R-041 (T-124).
+- Next: T-110.

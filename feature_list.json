@@ -1269,5 +1269,239 @@
       "docs/protocol.md is updated; check-repo.ps1 exits 0."
     ],
     "passes": true
+  },
+  {
+    "id": "T-110",
+    "milestone": "M5",
+    "description": "Fix the archive index reader: src/Hut.Extract/Archive/TocFile.cs checks the bundle count an index file claims against the size of the file before it reserves memory, so that a damaged or hostile index file is refused with the reader's format error instead of running out of memory.",
+    "req_ids": ["REQ-014", "REQ-103", "REQ-143"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without the game; Huge_bundle_count_is_refused passes, and a test shows that a claimed count larger than the file can hold is refused with the archive format error without memory being reserved for that count, while a well-formed made-up index file is still read.",
+      "check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-111",
+    "milestone": "M5",
+    "description": "Match: the TDF decoder reads the generic value (wire type 12), so that GameManager 4/10 createGameTemplate can be read and logged in full. The layout comes from the 1.60 binary and the logged request; nothing about it is guessed.",
+    "req_ids": ["REQ-003", "REQ-121", "REQ-143", "REQ-150"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without the game; tests decode made-up generic values, including one nested inside other values with further fields after it, and show that cut-off or malformed ones are refused without a crash.",
+      "On this PC, hut-admin unhandled with --log naming a protocol log of T-107 that holds GameManager 4/10 (for example session 20261203-170257Z-4d1ecc) and --show 4.10 prints the request body decoded to its end, without a decode error, including the generic value and the fields after it. The captured request is not committed.",
+      "docs/protocol.md records the layout, marked confirmed, inferred or unknown with its evidence; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-112",
+    "milestone": "M5",
+    "description": "Match: content for the screens of both mode tiles as R-036 sections 1 to 3 show: 4000, 4001, 4103, 4005 (never an empty list), 2006, and 4100 and 4102 answered or refused, with every chosen value a placeholder in config, so that the Squad Battles and Rivals tiles of the hub open.",
+    "req_ids": ["REQ-003", "REQ-030", "REQ-050", "REQ-111", "REQ-143", "REQ-150"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without the game; tests check each new reply for the fields R-036 reports as sent in the working runs, that 4005 always carries at least one entry whatever the settings and the saved club are, and that the dates sent lie in the future of the server's clock.",
+      "MANUAL: with a saved club both tiles can be selected; Squad Battles opens, past any first-visit tutorial pages, to its opponent selection with opponents listed; the Rivals screen opens and shows the configured match settings; backing out of both returns to the hub; no error popup and no crash. Pictures and the requests with their answers are recorded.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-113",
+    "milestone": "M5",
+    "description": "Match: opponent squads. The opponents listed in 4001 are teams our server generates from the catalog, 707 with TYPE 1 returns the squad of a listed opponent, and every card of a squad reply carries the season numbers (STAT) whose absence crashes the game (R-036). The strength matching rules of Milestone 6 are not included.",
+    "req_ids": ["REQ-030", "REQ-041", "REQ-042", "REQ-111", "REQ-143", "REQ-150"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without the game; tests with a made-up catalog check that each listed opponent has a full lineup with legal positions and no player twice, that the same seed and inputs give the same team, that the rating shown in the list is computed from that team, that 707 returns the team of the opponent asked for and an error for an unknown one, and that every card of every squad reply carries STAT.",
+      "MANUAL: in Squad Battles the listed opponents show name, logo and overall rating; viewing the lines of at least two of them shows two different teams, each matching what the server generated and neither a copy of the club's own lineup; no crash. Pictures are kept under .local and no real player name is committed.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-114",
+    "milestone": "M5",
+    "description": "Match: the replies needed before match setup, as R-036 sections 2 and 3 and R-037 show: 1022 specialAbilityCalculation, 908 trnmntEligibility and GameSetup 2072/10 getOnlineGameSetupConfig offering only play against the CPU, with chosen values in config.",
+    "req_ids": ["REQ-030", "REQ-054", "REQ-111", "REQ-143", "REQ-150"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without the game; tests check each reply for the fields R-036 reports as accepted, and that the game setup configuration offers only play against the CPU for one user.",
+      "MANUAL: from the hub, in Squad Battles (opponent, difficulty, period length, then the pre-match lineup screen) and in Rivals (Play now, then the pre-match lineup screen), advancing to the game setup gets 1022, 908 and 2072/10 answered and the game goes on to send GameManager 4/10, which the protocol log shows decoded. What the game then shows is recorded; it does not crash.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-115",
+    "milestone": "M5",
+    "description": "Match: the preAuth reply's configuration holds ONBOARDING_SETTINGS_ENABLED_HUT with the value 0 (owner decision 2026-12-03, R-032).",
+    "req_ids": ["REQ-003", "REQ-030", "REQ-111", "REQ-143", "REQ-150"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without the game; a test checks that the preAuth reply built from the default settings and from config/hut.jsonc holds ONBOARDING_SETTINGS_ENABLED_HUT with the value 0, and the setting's comment cites R-032 and the owner's decision.",
+      "MANUAL: the game still signs in and a saved club opens the hub; the protocol log shows the pair in the preAuth reply.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-116",
+    "milestone": "M5",
+    "description": "Spike: the game group. Find what the server must answer and send from GameManager createGameTemplate through the game setup screens (setTeamInfo, the matchmaking game type request) to a started offline CPU match from Squad Battles, and whether the CPU side takes the opponent our server supplies (R-036, R-010). Finding in docs/research/R-039-game-group.md.",
+    "req_ids": ["REQ-030", "REQ-041", "REQ-050", "REQ-054", "REQ-111", "REQ-150"],
+    "verification_steps": [
+      "docs/research/R-039-game-group.md exists with question, method, evidence, conclusion.",
+      "The finding states, with binary addresses and a confidence for each: the requests, replies and server notifications from createGameTemplate onward as far as established; whether the setup screen was reached and whether an offline match started (yes, no or not determined, with the evidence); which team and players each side had, and whether the CPU side took our opponent; whether anything needs a second user (REQ-054: if so, work stops) or a change to the emulator or the game; what crashes or fails without data; what it means for the Rivals path; the proposed build work for T-117 with its size and any proposed split; the questions left to the owner (ADR-0011); and what is unknown.",
+      "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs/protocol.md is updated; check-repo.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-117",
+    "milestone": "M5",
+    "description": "Match: build the game group and the offline start as R-039 shows, after the owner's decision on that finding (ADR-0011), so that a CPU match with the saved lineup starts from Squad Battles in the game.",
+    "req_ids": ["REQ-030", "REQ-041", "REQ-054", "REQ-111", "REQ-143", "REQ-150"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without the game; tests check every message and field that R-039 reports as required between createGameTemplate and the start of the match, that chosen values come from config, and that matchmaking or a request for another player gets a defined failure.",
+      "MANUAL: from the hub, choosing a Squad Battles opponent, a difficulty and a period length and going through the game setup starts a match against the CPU in which gameplay runs. Pictures show the saved lineup on the player's side and, on the CPU side, the chosen server opponent, or, only where R-039 shows that this cannot be done and the owner has accepted that, the opponent R-039 names.",
+      "MANUAL: in that match play goes on for at least two minutes of real time, the pause menu opens and closes without an error popup, and no crash occurs. The protocol log shows one user only, and the network report shows nothing leaving the PC.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-118",
+    "milestone": "M5",
+    "description": "Spike: a played match. With the shortest periods, find which messages report a CPU match, their state and result values, where score and outcome come from, what is resent after a failure, and what happens on quitting and on a crash; the owner may be needed to play. Finding in docs/research/R-040-played-match.md.",
+    "req_ids": ["REQ-020", "REQ-030", "REQ-031", "REQ-111", "REQ-150"],
+    "verification_steps": [
+      "docs/research/R-040-played-match.md exists with question, method, evidence, conclusion.",
+      "The finding states, with a confidence for each and the log sessions or binary addresses it rests on: every request sent at the start, during and at the end of a match played to its end; where the score and the outcome can be taken from (or that this was not determined); what is sent when the match is quit and what after the game or server stops mid-match; what is resent after a refused or unanswered report; the effect of any setting of ours on which matches are reported (R-036, config number 133); what the post-game screens need; the proposed design of T-119; the questions left to the owner; and what is unknown.",
+      "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs/protocol.md is updated; check-repo.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-119",
+    "milestone": "M5",
+    "description": "Match: record the result of a CPU match exactly once, credit the match reward from a reward table in config in the same transaction, and apply the abandoned-match rules of REQ-031, using the messages R-040 shows. This closes the M5 gate: a CPU match result is saved.",
+    "req_ids": ["REQ-011", "REQ-020", "REQ-031", "REQ-111", "REQ-143", "REQ-150"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without the game; tests check that a finished match is stored with mode, opponent, score, outcome and time and credits the configured reward with a ledger entry in one transaction, that the same report sent twice changes nothing, that a failure part way changes nothing, that a ranked match left without a result becomes an abandoned loss with no reward at the next match or session, that an unranked match left without a report records no result, that the kind each mode counts as is a setting that cites the owner's decision, that coins equal the sum of the ledger, and that migrating a saved club to the new schema keeps its data.",
+      "MANUAL: a Squad Battles match played to its end (the owner plays if needed) is stored exactly once with the score and outcome the game's end screen shows; the coins rise by the configured reward once; the post-game screens lead back to the hub without error popup or crash; after a restart of the game and the server the result and the coins are still there, shown by hut-admin on the console.",
+      "MANUAL: a match that is quit, or cut off by closing the game, ends up as REQ-031 requires for its kind after the next session begins, and the earlier stored result and coins are unchanged.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs/protocol.md is updated; the command table in AGENTS.md is updated if a command's output or use changes; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-120",
+    "milestone": "M5",
+    "description": "Lineups: storage as design 3.10 says: 75 positions per lineup in which a card may repeat and a position may be empty, the per-lineup values STGY, ABTY, AUCT, AUGH and AUTM kept as received, several lineups with one active, and a migration that keeps the saved club. The squad and rating replies and hut-admin club read the new storage.",
+    "req_ids": ["REQ-011", "REQ-013", "REQ-102", "REQ-143"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without the game; tests check that migrating a made-up club of the previous schema keeps its name, abbreviation, coins, ledger, cards and the players in their line positions, with a copy of the database taken first; that a migration that fails leaves the database as it was; that a backup made before the migration can still be restored and read; that a lineup of 75 positions with repeated cards and empty positions, and its five per-lineup values, are read back unchanged; that a position naming a card the club does not own cannot be stored; that exactly one lineup is active; and that the squad replies and the team rating handle empty positions.",
+      "With the server stopped, on a copy of this PC's saved club, hut-admin club shows the same name, coins, cards and lineup players before and after the migration; the original file is backed up and the result printed on the console is not committed.",
+      "MANUAL: after the migration of the saved club the hub opens with the same team rating as before and Edit lineup shows the same players in the same places.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "The command table in AGENTS.md is updated if a command's output or use changes; docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-121",
+    "milestone": "M5",
+    "description": "Lineups: edit and save in the game as R-037 shows: 1022, the 708 save checked and stored in one transaction and answered with the saved squad, empty positions accepted, cards the club does not own rejected with the previous lineup kept, and the substitute search over the club's own cards.",
+    "req_ids": ["REQ-011", "REQ-013", "REQ-111", "REQ-143", "REQ-150"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without the game; tests check that a save is stored in one transaction and read back by the next squad load with its per-lineup values, that empty positions are accepted, that a save naming a card the club does not own, or with the wrong number of positions, or for an unknown lineup, gets an error and changes nothing, and that the substitute search returns only the club's cards, filtered and paged as asked.",
+      "MANUAL: in Edit lineup swapping two players and saving, and removing a player and saving, are both kept after a restart of the game and the server; the substitute search lists the club's cards; no error popup and no crash.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-122",
+    "milestone": "M5",
+    "description": "Lineups: My Collection and card search as R-037 shows: 799, the 802 search over the club's cards with its filters and paging, other categories empty, and selecting a card (700).",
+    "req_ids": ["REQ-012", "REQ-111", "REQ-143", "REQ-150"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without the game; tests check that the search returns every card of the club across its pages with the fields of the squad reply's cards, applies the position filter and paging, returns an empty result for categories the club has nothing in, and never returns a card the club does not own.",
+      "MANUAL: My Collection opens; its search lists the club's players with the count the club holds, paging works, an empty category shows the game's empty message, and selecting a card opens its menu; no error popup and no crash.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-123",
+    "milestone": "M5",
+    "description": "Lineups: manage lineups and Ability limits as R-037 shows: 709, 708 for a new lineup and for making one active, 710, 712, the name check Util 9/20, and 5004.",
+    "req_ids": ["REQ-011", "REQ-013", "REQ-111", "REQ-143", "REQ-150"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without the game; tests check listing, creating (copied from the active lineup), renaming, making active and deleting lineups, each stored in one transaction, and that deleting the active lineup or naming an unknown lineup gets an error and changes nothing.",
+      "MANUAL: in Manage lineups a new lineup is created, renamed, made active and another deleted; after a restart of the game and the server the list, the names and the active lineup are as left, and Edit lineup shows the active one; Ability limits opens without an error popup or crash.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-124",
+    "milestone": "M5",
+    "description": "Spike: Strategies and the My Team tile, which crashed the game in tests (R-037): the card data the strategies screen needs, what the strategy values hold, and what the My Team tile's requests accept. Finding in docs/research/R-041-strategies-my-team.md.",
+    "req_ids": ["REQ-012", "REQ-013", "REQ-111", "REQ-150"],
+    "verification_steps": [
+      "docs/research/R-041-strategies-my-team.md exists with question, method, evidence, conclusion.",
+      "The finding states, with binary addresses and a confidence for each: why each of the two screens crashed; the data and replies needed to open them, and whether each was opened in a run (yes, no or not determined, with the evidence); what of the strategy values and of 2089/2 is understood; the saves and requests that follow; the proposed build tasks in order with their size; and what is unknown.",
+      "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs/protocol.md is updated; check-repo.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-125",
+    "milestone": "M5",
+    "description": "Packs: pack definitions in config with our own placeholder prices, odds and quick-sell values, card drawing from the catalog, storage and migration (a ticket number and opened time on pack records, inbox or collection on each card), and wallet and pack services in which the cards are drawn and stored at purchase in one transaction with the coins and opening only reveals them.",
+    "req_ids": ["REQ-011", "REQ-021", "REQ-022", "REQ-114", "REQ-143"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without the game; tests, including property tests, check that a purchase takes the price, writes the ledger entry and draws and stores the cards in one transaction; that too few coins or an unknown pack changes nothing; that a failure part way changes nothing; that opening returns exactly the cards stored at purchase, draws nothing, works once per ticket and refuses unknown tickets; that cards of an unopened pack are in neither inbox nor collection listing; that quick sell removes the card and credits its configured value in one transaction and refuses an unknown card, a card of an unopened pack and a card used by any lineup; that coins always equal the sum of the ledger; and that migrating a saved club keeps its data, with its cards in the collection.",
+      "Pack definitions, prices, odds and quick-sell values are in config with comments that mark them as placeholders and cite the owner's decision of 2026-12-03; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-126",
+    "milestone": "M5",
+    "description": "Packs: the store, buying, opening and unopened packs in the game as R-038 shows: 808, the consumables request, 412 paid with coins only, 401, 413 and the unopened and inbox counts of 301, with nothing offered for real money. \"Purchase NHL Points\" may stay visible and is never selected.",
+    "req_ids": ["REQ-011", "REQ-021", "REQ-111", "REQ-114", "REQ-143", "REQ-150"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without the game; tests check the store replies for the fields R-038 reports as needed, that no pack carries a money or points price and no points pack is listed, that a purchase in any other currency or with a store product number is refused and changes nothing, that too few coins gives the error R-038 section 6 shows and changes nothing, that opening an opened or unknown ticket is refused, and that the unopened and inbox counts follow the club.",
+      "MANUAL: the store opens with the configured packs and coin prices only; buying one lowers the coins by its price and shows as many cards as the pack holds, the same ones the club stored at purchase; buying with too few coins shows the game's insufficient-coins popup and changes nothing; \"Purchase NHL Points\" is not selected.",
+      "MANUAL: a pack bought but not opened (for example made by a run in which a settings file under .local makes opening fail) is still listed under Unopened packs after a restart of the game and the server, and opens there once with the cards stored at purchase.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-127",
+    "milestone": "M5",
+    "description": "Packs: the item inbox, sending a card to the collection, quick sell and the refusal of auction actions, as R-038 shows: 414, 700, 307, 403 and the quick-sell value on every card sent. \"Purchase NHL Points\" is never selected.",
+    "req_ids": ["REQ-012", "REQ-022", "REQ-025", "REQ-111", "REQ-114", "REQ-143", "REQ-150"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without the game; tests check that the inbox lists only revealed cards not yet sent to the collection, that sending to the collection moves the card, that quick sell is applied in one transaction and answers with the new coin total, that a card used by any lineup gets the error R-038 section 6 shows and an unknown card an error, with nothing changed, that a move anywhere but the collection is refused and changes nothing, and that every card in the squad, search, opening and inbox replies carries its configured quick-sell value.",
+      "MANUAL: after opening a pack one card is sent to the collection and appears in My Collection, and one is quick-sold for the value shown, after which the coins have risen by that value and the card is gone; the item inbox lists the cards not yet dealt with; after a restart of the game and the server all of this is unchanged.",
+      "MANUAL: \"Auction item\" shows the game's disabled message and returns; \"Send to trade pile\" changes nothing in the club and does not crash the game; a card of the active lineup is not offered for quick sell; \"Purchase NHL Points\" is not selected.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
   }
 ]
