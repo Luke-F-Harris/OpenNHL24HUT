@@ -1640,6 +1640,25 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Evidence: R-038; sessions `20261203-212007Z-fa407a`, `20261203-213921Z-af4904`.
 - Last updated: 2026-12-03 (T-109)
 
+### Online settings GROUP_NAME, PROJECT_ID_HUT and CARD_PACKS (T-089)
+- Status: confirmed (code) for the reader and the requests; likely for the moment (sign-in);
+  unknown for EA's values. Coin packs do not need them (confirmed, runs of T-109).
+- Direction: server to game (`preAuth` configuration, section `BlazeSDK`)
+- Reader: `NucleusInterface::ParseNucleusEntitlementInfo` `0x8b15c10`, once per start of the
+  game, called by the commerce manager as an observer of `PlatformConnectionMonitor`
+  (likely the Blaze sign-in). Not run on receipt of `preAuth` (confirmed, run).
+- Form: `GROUP_NAME` text, `PROJECT_ID_HUT` text, `CARD_PACKS` `tag|productId` pairs
+  separated by `,`. Missing: empty texts, empty list.
+- Use: only `Authentication` (1) 39 `grantEntitlement2` (`0x8b14330`; `PRID`, `PJID`, `GNAM`,
+  `TAG`, `PERS`, `ISSE` 1, `STAT` 1, `TYPE` 6) and 35 `decrementUseCount` (`0x8b14a40`; `PRID`,
+  `PJID`, `GNAM`, `ETAG`, `DEUC`). The grant comes from the console store library for a console
+  store product (likely). Neither request was seen in any run.
+- Not related: 808 `GPID` is the constant 0 (`0x41056d4`).
+- Our answer: the names are not sent; 35 and 39 stay unanswered (REQ-114).
+- Unknown: the object after a sign-in in a run; the caller of 35; replies to 35 and 39.
+- Evidence: R-033; sessions `20261203-220811Z-384b81`, `20261203-221652Z-090dfe`.
+- Last updated: 2026-12-03 (T-089)
+
 ### CardHouse: userGenTransfer (109)
 - Status: confirmed for the request and what follows a refusal (run); the success reply
   is unknown.
