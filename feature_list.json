@@ -1268,6 +1268,6 @@
       "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, and any setting changed for the run is restored.",
       "docs/protocol.md is updated; check-repo.ps1 exits 0."
     ],
-    "passes": false
+    "passes": true
   }
 ]

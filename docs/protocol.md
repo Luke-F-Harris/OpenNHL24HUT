@@ -1597,6 +1597,49 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `20261203-183847Z-c5d525`, `20261203-184639Z-6ac80d`, `20261203-185034Z-b882f7`.
 - Last updated: 2026-12-03 (T-108)
 
+### CardHouse and FirstPartyCommerce: the store, packs and quick sell (T-109)
+- Status: confirmed (two runs with a throwaway server, never committed) for the requests and
+  what our made-up replies led to. What EA sends is unknown. No real-money path was followed.
+- Direction: both
+- Transport: Blaze (2148 `CardHouse`, 2067 `FirstPartyCommerce`)
+- Today: the Store tile ends in "Failed to retrieve data" at 808.
+- Open the store: 301, 808 `storeGetPackTypes` (`GPID` 0, `LANG` 0, `ST` 0, `UID`), then
+  **2067/17 `GetConsumables`** (no fields). Replies accepted: 808 `CRED`, `PREC` 0, `PTPS`,
+  `SVTM`, `TOTL`; 2067/17 `CONS` empty list and `GATE` 0.
+- `PTPS` entries (`StorePackTypeData`): `FOLD` chooses the list (1 essentials, 2 special,
+  3 unopened, 4 NHL points; `0x90a1f40`), `ID`, `NAME`, `DSCR`, `ARTS`, `CCST` coin price,
+  `NMTL` item count, `STRT`/`END` 0 and `GQTY`/`USQU`/`USQR` -1 for no limit. With `DIME` 0 and
+  `PREC` 0 only the coin button shows.
+- Buy: 412 `purchasePack` (`PID`, `CURC` 1 coin, `AMOU` 0, `DID` 0, `SSSC` empty, `TRID` 0,
+  `UID`). Reply `CRED`, `ENT`, `NUPK`, `PID`, `PKQT` -1, `PREC` 0, `SRVT`. The game does not
+  check the price against the coins.
+- Open: 401 `createPack` at once, with `ENT`, `PTYP` = pack id, `CLNT` 0, `DCID` 0, `FVTM` -1.
+  Reply `CDAT`, `CRED`, `ENT`, `NUM`, `NUPK`, `PKQT`, `SRVT`; three cards shown. `DUPL`
+  (`CACT`, `CID`, `DBID`, `DCID`) marks a duplicate.
+- Unopened packs: 413 (`PAGE`, `LANG`, `UID`); reply `CPGE`, `PAGE`, `TOTL`, `UNOP` (pack entries
+  with `ENT`, `FOLD` 3). `NUPK` in the 301 reply is the count after entering again; `NMUA` there
+  is the inbox count (likely).
+- Item inbox: 414 `getCards` (`DECK` 6, `EXFR` 0, `PAGE`, `UID`); reply `CDAT`, `CPGE`, `PAGE`,
+  `TOTL`.
+- Selecting a card: 700 `getAHPrice`; an empty success opens the card's menu. Send to
+  collection: 307 `moveCards` (`LIST` of `CID`, `CSTT` 1, `DPOS` 1, `DTYP` 7, `FID` 0, `MKA` 0,
+  `SRTP` 0; `FFTP`, `FID`, `UID`), empty success accepted.
+- Quick sell: 403 `discardCard` (`CID` list, `CRED` 0, `UID`). Reply `CID` removed, `CRED` new
+  coin total, `NMUA` (`0x41008d0`). The value shown is the card's `PRIC` (`discardPrice`).
+- Errors: 412 with 329828 (`CardHouse` 5) "Insufficient coin balance"; 412 with 1 "Transaction
+  incomplete"; both stay in the store. 403 with 198756 (`CardHouse` 3) "Cannot quick sell an
+  active team item". 403, 401, 808, 2067/17 or 700 with 1: "Failed to retrieve data", main menu;
+  a bought pack whose 401 failed stays openable through 413.
+- Real money: the money button needs a console store product for the pack's `DIME`
+  (`0x40672d5`); the points button needs `PREC`; the checkout path needs `CardPackDimeId`
+  (`0x40e1dcc`); the points list takes `FOLD` 4 only. 1102, 2067/6 and 2067/16 were not asked.
+  "Purchase NHL Points" was not selected (what it does with an empty list: script only).
+- Our answer: none yet (build tasks proposed in R-038).
+- Unknown: the content of 700 and what EA sends anywhere; the points screen in a run; choice
+  packs (402, 404) in a run; trade pile; `GATE`; the sender of 2067/17.
+- Evidence: R-038; sessions `20261203-212007Z-fa407a`, `20261203-213921Z-af4904`.
+- Last updated: 2026-12-03 (T-109)
+
 ### CardHouse: userGenTransfer (109)
 - Status: confirmed for the request and what follows a refusal (run); the success reply
   is unknown.
