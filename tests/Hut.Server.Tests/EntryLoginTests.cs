@@ -66,7 +66,7 @@ public sealed class EntryLoginTests : IDisposable
         var after = Assert.IsType<SavedClub>(world.Store.Load());
         Assert.Equal((before.Name, before.Coins, before.CreatedAt), (after.Name, after.Coins, after.CreatedAt));
         Assert.Equal(before.Cards, after.Cards);
-        Assert.Equal(before.Lineup, after.Lineup);
+        Assert.Equal(before.ActiveLineup.Positions, after.ActiveLineup.Positions);
         Assert.False(Directory.Exists(world.BackupFolder));
     }
 

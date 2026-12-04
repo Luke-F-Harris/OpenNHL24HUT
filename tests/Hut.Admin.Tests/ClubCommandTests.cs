@@ -55,11 +55,13 @@ public sealed class ClubCommandTests : IDisposable
         Assert.Contains("Coins: 4321", output);
         Assert.Contains("ledger sum 4321", output);
         Assert.Contains("Cards: 12", output);
-        Assert.Contains("Lineup: 3 slots", output);
+        Assert.Contains("Lineups: 1", output);
+        Assert.Contains("Lineup 1 \"Main\" (active): 3 of 75 positions filled, 3 different cards", output);
+        Assert.Contains("kept values: none", output);
         // One line per card and one per slot, the made-up names from the catalog.
         Assert.Contains("Madeup1001", output);
         Assert.Contains("Madeup1012", output);
-        var lineupAt = output.IndexOf("Lineup:", StringComparison.Ordinal);
+        var lineupAt = output.IndexOf("Lineups:", StringComparison.Ordinal);
         Assert.True(output.IndexOf("Madeup1002", lineupAt, StringComparison.Ordinal) > lineupAt);
     }
 
@@ -97,6 +99,27 @@ public sealed class ClubCommandTests : IDisposable
     }
 
     [Fact]
+    public void A_club_of_the_earlier_schema_is_shown_as_it_will_be_and_the_file_is_not_changed()
+    {
+        var players = MadeUpCatalog.Pool(2);
+        MadeUpCatalog.Write(CatalogReader.PathIn(root), players);
+        var path = ClubStore.PathIn(root);
+        ClubOfVersion1.Write(path, players.Select((p, at) => ((long)at + 1, p.GameId)).ToList(), 4321);
+        var before = ClubOfVersion1.Dump(path);
+
+        var (code, output, error) = Run();
+
+        Assert.Equal(0, code);
+        Assert.Empty(error);
+        Assert.Contains("earlier schema", output);
+        Assert.Contains("Coins: 4321", output);
+        Assert.Contains("Cards: 12", output);
+        Assert.Contains("Lineups: 1", output);
+        Assert.Contains("goalies 1:", output);
+        Assert.Equal(before, ClubOfVersion1.Dump(path));
+    }
+
+    [Fact]
     public void Other_options_are_refused()
     {
         var error = new StringWriter();
@@ -114,7 +137,7 @@ public sealed class ClubCommandTests : IDisposable
             abbreviation,
             coins,
             players.Select((p, at) => new NewCard(at + 1, p.GameId, at < 10 ? "starter_pack" : "starter_squad")).ToList(),
-            [1, 3, 2]));
+            TestLineup.Of(1, 3, 2)));
     }
 
     private (int Code, string Output, string Error) Run()

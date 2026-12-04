@@ -1,3 +1,4 @@
+using Hut.Tests.Shared;
 using Microsoft.Data.Sqlite;
 
 namespace Hut.Data.Tests;
@@ -38,7 +39,7 @@ public sealed class ClubMaintenanceTests : IDisposable
         Assert.Equal("Keepers", club.Name);
         Assert.Equal(4321, club.Coins);
         Assert.Equal(2, club.Cards.Count);
-        Assert.Equal([2L, 1L], club.Lineup.Select(s => s.CardId));
+        Assert.Equal(TestLineup.Of(2, 1), club.ActiveLineup.Positions);
         Assert.Equal("Keepers", Saved()!.Name);
     }
 
@@ -241,7 +242,7 @@ public sealed class ClubMaintenanceTests : IDisposable
         "ABC",
         coins,
         [new NewCard(1, 101, "starter_pack"), new NewCard(2, 102, "starter_squad")],
-        [2, 1]));
+        TestLineup.Of(2, 1)));
 
     private SavedClub? Saved() => ClubStore.Open(DbPath).Load();
 

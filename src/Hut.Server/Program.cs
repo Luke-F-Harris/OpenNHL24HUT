@@ -50,8 +50,12 @@ try
     var clubPath = ClubStore.PathIn(config.LocalRoot);
     // Held until the server ends, so that hut-admin backup, restore and reset refuse meanwhile (T-105).
     clubLock = ClubLock.ForServer(clubPath);
-    var clubStore = ClubStore.Open(clubPath);
+    var clubStore = ClubStore.Open(clubPath, catalogPath: catalogPath);
     clubStore.Verify();
+    if (clubStore.MigrationBackupPath is { } earlier)
+    {
+        Console.WriteLine($"Club database moved to schema {clubStore.SchemaVersion}; the copy from before: {earlier}");
+    }
     // A request without a handler gets the configured default reply.
     var handlers = UtilHandlers.Create(config.Blaze, TimeProvider.System, clientConfig)
         .Concat(LoginHandlers.Create(config.Blaze))

@@ -78,14 +78,16 @@ public sealed class TeamRatingAndLogoutTests : IDisposable
         Assert.Null(world.Store.Load());
     }
 
-    // The saved lineup's cards in slot order, with the catalog's position and overall.
+    // The saved club's cards by position, then number: the order in which each position's players
+    // fill the lines of a new club, with the catalog's position and overall.
     private List<(int Position, int Overall)> Lineup()
     {
         var club = Assert.IsType<SavedClub>(world.Store.Load());
         var cards = club.Cards.ToDictionary(c => c.Id, c => c.CatalogId);
         var players = world.Pool.ToDictionary(p => p.GameId);
-        return club.Lineup
-            .Select(slot => players[(int)cards[slot.CardId]])
+        return cards.OrderBy(c => c.Key)
+            .Select(c => players[(int)c.Value])
+            .OrderBy(p => p.Position)
             .Select(p => (p.Position, p.Overall!.Value))
             .ToList();
     }

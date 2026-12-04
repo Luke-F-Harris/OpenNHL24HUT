@@ -1771,6 +1771,28 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `20261203-183847Z-c5d525`, `20261203-184639Z-6ac80d`, `20261203-185034Z-b882f7`.
 - Last updated: 2026-12-03 (T-108)
 
+### CardHouse: the squad from the stored lineups (707) (T-120)
+- Status: our own behaviour. The reply for the migrated starter club is confirmed in a run to be
+  the same as the earlier server's; lines with empty positions and the kept values have not been
+  sent by this server to the game (R-037 saw empty positions with a throwaway server).
+- Direction: server to game
+- Transport: Blaze (component 2148, 707 `SquadLoad`)
+- `LN`: always every line of the line types 0 to 9 (23 lines), each from its places among the 75
+  positions of a saved lineup (the order of a 708 `LNS`), an empty position as 0.
+- `SQID`, `ACTV`: the lineup's number and whether it is active. A request of `TYPE` 0 with `SQID`
+  0 gets the active lineup, with another number that lineup; an unknown number is refused. Other
+  types than 0 and 1 get the active lineup (unchanged).
+- `STGY`, `ABTY`, `AUCT`, `AUGH`, `AUTM`: sent only when kept with the lineup, as they were kept.
+  Nothing keeps them until a save is handled (T-121). Meaning unknown.
+- `RTNG`: as T-106, now over the places of the forward lines, defense pairs and goalies; empty
+  places do not count (our own rule).
+- `PLRS`: every card of the club, as before.
+- Run (agent run, protocol log session `20261204-204711Z-1f616a`): the saved club, migrated at
+  the server's start; the two 707 replies (hub, Edit lineup) decode to the same text as those of
+  the earlier server in session `20261204-203256Z-6508e7`.
+- Evidence: R-037 sections 3, 4 and 6; `LineupSquadTests`.
+- Last updated: 2026-12-04 (T-120)
+
 ### CardHouse and FirstPartyCommerce: the store, packs and quick sell (T-109)
 - Status: confirmed (two runs with a throwaway server, never committed) for the requests and
   what our made-up replies led to. What EA sends is unknown. No real-money path was followed.

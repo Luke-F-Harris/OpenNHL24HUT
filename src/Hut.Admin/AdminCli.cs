@@ -23,9 +23,10 @@ public static class AdminCli
         roster-crc prints the roster checksum of the game running in our own emulator. It
         only reads that process's memory and changes nothing.
 
-        club prints the saved club: name, abbreviation, coins, cards and lineup (the players'
+        club prints the saved club: name, abbreviation, coins, cards and lineups (the players'
         names come from catalog.db and appear on the console only). It reads
-        club.db and catalog.db in the data folder of the local data folder and changes nothing.
+        club.db and catalog.db in the data folder of the local data folder and changes nothing;
+        a club.db of an earlier schema is shown as the server will move it at its next start.
 
         backup writes a checked, dated copy of club.db to data\backups. restore puts such a
         file back as club.db, after copying the current one there; a damaged file is refused
@@ -76,7 +77,7 @@ public static class AdminCli
                 var local = Config().LocalRoot;
                 var catalogFile = CatalogReader.PathIn(local);
                 return ClubCommand.Run(
-                    ClubStore.OpenExisting(ClubStore.PathIn(local)),
+                    ClubStore.Preview(ClubStore.PathIn(local), catalogFile),
                     File.Exists(catalogFile) ? CatalogReader.Open(catalogFile) : null,
                     output,
                     error);

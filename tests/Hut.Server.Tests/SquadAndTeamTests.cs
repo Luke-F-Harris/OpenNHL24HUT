@@ -176,18 +176,18 @@ public sealed class SquadAndTeamTests : IDisposable
     [Fact]
     public void A_catalog_that_lost_every_goalie_still_gives_valid_numbers()
     {
-        // The club exists; its goalies are no longer in the catalog: no goalie line is sent, and
-        // nothing is 0 or out of range.
+        // The club exists; its goalies are no longer in the catalog: their positions are empty (0,
+        // T-120), and nothing is out of range.
         var session = world.Created();
         world.Rewrite(world.Pool.Where(p => p.Position != 5));
 
         var lines = Lines(session.Send(SquadLoad).Body());
 
-        Assert.DoesNotContain(lines, l => Number(l, "LT") == 8);
+        Assert.Equal([0L, 0], Numbers(lines.Single(l => Number(l, "LT") == 8), "CDS"));
         Assert.All(lines, line =>
         {
             Assert.True(Number(line, "LI") >= 1);
-            Assert.All(Numbers(line, "CDS"), id => Assert.InRange(id, 1, 18));
+            Assert.All(Numbers(line, "CDS"), id => Assert.InRange(id, 0, 18));
         });
     }
 

@@ -1,3 +1,5 @@
+using Hut.Core.Lineups;
+
 namespace Hut.Core.Strength;
 
 /// <summary>
@@ -27,6 +29,11 @@ public static class TeamStrength
     private const int FirstDefense = 3;
     private const int Goalie = 5;
 
+    // The line types whose places count (R-029 section 5).
+    private const int ForwardType = 0;
+    private const int DefenseType = 1;
+    private const int GoalieType = 8;
+
     /// <summary>
     /// The weighted mean; 0 when nothing in the lineup counts. The lineup is in slot order: the
     /// nth player of a position plays in line, pair or goalie place n, and players beyond the
@@ -55,6 +62,42 @@ public static class TeamStrength
 
     /// <summary>The strength as a whole number, halves rounded up: the team's overall rating.</summary>
     public static int Overall(IEnumerable<(int Position, int Overall)> lineup, StrengthWeights weights) =>
-        // The mean of equal values can fall a hair below a half in binary arithmetic.
-        (int)Math.Round(Math.Round(Of(lineup, weights), 6), MidpointRounding.AwayFromZero);
+        Whole(Of(lineup, weights));
+
+    /// <summary>
+    /// The weighted mean over a lineup's 75 positions (design 3.10): the places of the forward
+    /// lines, the defense pairs and the goalies count, with the weight of the place, whoever stands
+    /// there. An empty position (null) does not count; 0 when nothing counts.
+    /// </summary>
+    public static double OfLineup(IReadOnlyList<int?> positions, StrengthWeights weights)
+    {
+        var sum = 0.0;
+        var total = 0.0;
+
+        void Count(int type, IReadOnlyList<double> weightOf, int perWeight)
+        {
+            var shape = LineupShape.LineTypes[type];
+            var places = Math.Min(shape.Lines * shape.Cards, weightOf.Count * perWeight);
+            for (var i = 0; i < places; i++)
+            {
+                if (positions[shape.Start + i] is { } overall)
+                {
+                    sum += weightOf[i / perWeight] * overall;
+                    total += weightOf[i / perWeight];
+                }
+            }
+        }
+
+        Count(ForwardType, weights.ForwardLines, 3);
+        Count(DefenseType, weights.DefensePairs, 2);
+        Count(GoalieType, weights.Goalies, 1);
+        return total > 0 ? sum / total : 0;
+    }
+
+    /// <summary><see cref="OfLineup"/> as a whole number, halves rounded up.</summary>
+    public static int OverallOfLineup(IReadOnlyList<int?> positions, StrengthWeights weights) =>
+        Whole(OfLineup(positions, weights));
+
+    // The mean of equal values can fall a hair below a half in binary arithmetic.
+    private static int Whole(double mean) => (int)Math.Round(Math.Round(mean, 6), MidpointRounding.AwayFromZero);
 }

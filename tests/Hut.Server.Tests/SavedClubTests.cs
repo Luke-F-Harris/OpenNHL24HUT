@@ -40,8 +40,9 @@ public sealed class SavedClubTests : IDisposable
             world.Expected.Cards.Select(c => c.InPack ? "starter_pack" : "starter_squad"),
             club.Cards.Select(c => c.Source));
         Assert.Equal(10, club.Cards.Count(c => c.Source == "starter_pack"));
-        Assert.Equal(20, club.Lineup.Count);
-        Assert.Equal(club.Cards.Select(c => c.Id).Order(), club.Lineup.Select(s => s.CardId).Order());
+        var positions = Assert.Single(club.Lineups).Positions;
+        Assert.Equal(75, positions.Count);
+        Assert.Equal(club.Cards.Select(c => c.Id), positions.Where(card => card != 0).Distinct().Order());
     }
 
     [Fact]
@@ -220,7 +221,8 @@ public sealed class SavedClubTests : IDisposable
         var squad = session.Send(SquadLoad).Body();
 
         Assert.Equal(19, Items(squad, "PLRS").Count);
-        Assert.All(Items(squad, "LN"), line => Assert.All(Numbers(line, "CDS"), id => Assert.InRange(id, 1, 19)));
+        // The lost card's positions are empty (0, T-120).
+        Assert.All(Items(squad, "LN"), line => Assert.All(Numbers(line, "CDS"), id => Assert.InRange(id, 0, 19)));
     }
 
     [Fact]

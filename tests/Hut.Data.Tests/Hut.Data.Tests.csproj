@@ -16,6 +16,8 @@
 
   <ItemGroup>
     <Compile Include="../Shared/MadeUpCatalog.cs" Link="MadeUpCatalog.cs" />
+    <Compile Include="../Shared/ClubOfVersion1.cs" Link="ClubOfVersion1.cs" />
+    <Compile Include="../Shared/TestLineup.cs" Link="TestLineup.cs" />
   </ItemGroup>
 
   <ItemGroup>

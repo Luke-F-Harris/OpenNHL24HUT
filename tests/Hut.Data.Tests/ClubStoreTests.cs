@@ -1,3 +1,4 @@
+using Hut.Tests.Shared;
 using Microsoft.Data.Sqlite;
 
 namespace Hut.Data.Tests;
@@ -105,7 +106,7 @@ public sealed class ClubStoreTests : IDisposable
         Assert.Equal([101, 102, 103, 104], club.Cards.Select(c => c.CatalogId));
         Assert.Equal(
             ["starter_pack", "starter_pack", "starter_squad", "starter_squad"], club.Cards.Select(c => c.Source));
-        Assert.Equal([(1, 3L), (2, 1L), (3, 2L), (4, 4L)], club.Lineup.Select(s => (s.Slot, s.CardId)));
+        Assert.Equal(TestLineup.Of(3, 1, 2, 4), club.ActiveLineup.Positions);
     }
 
     [Fact]
@@ -158,7 +159,7 @@ public sealed class ClubStoreTests : IDisposable
         var broken = Sample("Keepers", "KEP", 5000) with
         {
             Cards = [new NewCard(1, 101, "starter_pack"), new NewCard(1, 102, "starter_pack")],
-            Lineup = [1],
+            Lineup = TestLineup.Of(1),
         };
 
         Assert.Throws<ClubStoreException>(() => store.CreateClub(broken));
@@ -174,7 +175,7 @@ public sealed class ClubStoreTests : IDisposable
     public void A_lineup_that_names_a_card_the_club_does_not_have_fails_the_creation()
     {
         var store = ClubStore.Open(DbPath);
-        var broken = Sample("Keepers", "KEP", 5000) with { Lineup = [1, 99] };
+        var broken = Sample("Keepers", "KEP", 5000) with { Lineup = TestLineup.Of(1, 99) };
 
         Assert.Throws<ClubStoreException>(() => store.CreateClub(broken));
 
@@ -196,7 +197,7 @@ public sealed class ClubStoreTests : IDisposable
     {
         var store = ClubStore.Open(DbPath);
         store.CreateClub(Sample("Keepers", "KEP", 5000));
-        var broken = Sample("Others", "OTH", 1) with { Lineup = [1, 99] };
+        var broken = Sample("Others", "OTH", 1) with { Lineup = TestLineup.Of(1, 99) };
 
         Assert.Throws<ClubStoreException>(() => store.CreateClub(broken));
 
@@ -220,7 +221,7 @@ public sealed class ClubStoreTests : IDisposable
         var clock = new FixedClock(new DateTimeOffset(2026, 12, 1, 21, 5, 9, TimeSpan.Zero));
         var store = ClubStore.Open(DbPath, clock);
         store.CreateClub(Sample("Keepers", "KEP", 5000));
-        var other = Sample("Others", "OTH", 700) with { Cards = [new NewCard(1, 201, "starter_pack")], Lineup = [1] };
+        var other = Sample("Others", "OTH", 700) with { Cards = [new NewCard(1, 201, "starter_pack")], Lineup = TestLineup.Of(1) };
 
         var result = store.CreateClub(other);
 
@@ -273,7 +274,7 @@ public sealed class ClubStoreTests : IDisposable
             new NewCard(3, 103, "starter_squad"),
             new NewCard(4, 104, "starter_squad"),
         ],
-        [3, 1, 2, 4]);
+        TestLineup.Of(3, 1, 2, 4));
 
     private List<T> Query<T>(string sql)
     {

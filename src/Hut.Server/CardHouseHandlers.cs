@@ -1,5 +1,6 @@
 using Hut.Blaze;
 using Hut.Core.Config;
+using Hut.Core.Lineups;
 using Hut.Core.Opponents;
 using Hut.Core.Starter;
 using Hut.Core.Strength;
@@ -29,7 +30,9 @@ namespace Hut.Server;
 /// The squad reply carries the lineup's overall rating (design 3.7), and the logout that leaving the
 /// mode sends gets an empty success (T-106). The listed Squad Battles opponents are teams generated
 /// from catalog.db, and a squad request of type 1 gets the one asked for (T-113); neither needs a
-/// saved club. Before a match's setup the ability calculation of the lineup says that nothing changed,
+/// saved club. The own squad is a saved lineup (T-120): the active one, or the one whose number a
+/// request of type 0 names; its 75 positions are the lines, 0 where empty, and the values kept with
+/// it go back with it. Before a match's setup the ability calculation of the lineup says that nothing changed,
 /// and the eligibility check of the modes the settings name lets the match go on (T-114).
 /// </summary>
 public static class CardHouseHandlers
@@ -62,6 +65,9 @@ public static class CardHouseHandlers
 
     private const string PackSource = "starter_pack";
     private const string SquadSource = "starter_squad";
+
+    // SquadType REGULAR (R-037 section 3): the club's own squad, by its lineup number.
+    private const int RegularSquadType = 0;
 
     // SquadType SQUAD_BATTLES (R-008 section 3): the squad of a listed opponent.
     private const int OpponentSquadType = 1;
@@ -144,19 +150,7 @@ public static class CardHouseHandlers
                     Note: "the starter pack from the saved club, nothing is saved (R-029)"),
             [(Component, SquadLoad)] = request => Has(request.Body, "TYPE", OpponentSquadType)
                 ? OpponentSquad(request.Body, config, starter, catalogPath, weights)
-                : Saved(store, catalogPath, starter) is not { } saved
-                ? new BlazeReply(Declined: true)
-                : new BlazeReply(
-                    SquadReplies.Squad(
-                        saved.Cards,
-                        saved.Lineup,
-                        config.CardHouseCardGrade,
-                        UserId(request.Body),
-                        saved.Club.Name,
-                        saved.Club.Abbreviation,
-                        TeamStrength.Overall(
-                            saved.Lineup.Select(c => (c.Player.Position, c.Player.Overall)), weights)),
-                    Note: "the squad from the saved club (R-029) with the lineup's overall rating (T-106)"),
+                : OwnSquad(request.Body, config, store, catalogPath, starter, weights),
             [(Component, DeckInfo)] = request => store?.Load() is not { } club
                 ? new BlazeReply(Declined: true)
                 : new BlazeReply(
@@ -252,15 +246,12 @@ public static class CardHouseHandlers
             }
 
             saved = Saved(store, catalogPath, starter);
-            if (saved is null
-                || saved.Cards.Count != club.Cards.Count
-                || saved.Lineup.Count != club.Lineup.Count
-                || saved.Lineup.Count == 0)
+            // Empty lineup positions are the owner's choice (T-120); a card without a player is not.
+            if (saved is null || saved.Cards.Count != club.Cards.Count)
             {
                 return NoTeam(
                     config,
-                    $"the saved club cannot be used: the catalog gives {saved?.Cards.Count ?? 0} of {club.Cards.Count} "
-                    + $"cards, the lineup holds {saved?.Lineup.Count ?? 0} of {club.Lineup.Count} slots");
+                    $"the saved club cannot be used: the catalog gives {saved?.Cards.Count ?? 0} of {club.Cards.Count} cards");
             }
         }
         catch (Exception e)
@@ -280,6 +271,48 @@ public static class CardHouseHandlers
                 new TdfField("UID", new TdfInteger(config.Login.BlazeId)),
             ]),
             Note: "the entry login: success for the saved club (R-034, T-102)");
+    }
+
+    // The club's own squad from one of its lineups. A number no lineup has is refused.
+    private static BlazeReply OwnSquad(
+        TdfStruct body,
+        BlazeConfig config,
+        ClubStore? store,
+        string? catalogPath,
+        StarterSquadConfig starter,
+        StrengthWeights weights)
+    {
+        if (Saved(store, catalogPath, starter) is not { } saved)
+        {
+            return new BlazeReply(Declined: true);
+        }
+
+        var wanted = Integer(body, "SQID");
+        var lineup = wanted == 0 || Integer(body, "TYPE") != RegularSquadType
+            ? saved.Club.ActiveLineup
+            : saved.Club.Lineups.FirstOrDefault(l => l.Id == wanted);
+        if (lineup is null)
+        {
+            return new BlazeReply(Declined: true, Note: "the club has no lineup of this number (T-120)");
+        }
+
+        // A card the catalog gives no player for leaves its positions empty.
+        var overall = saved.Cards.ToDictionary(c => c.Id, c => c.Player.Overall);
+        var positions = lineup.Positions.Select(card => overall.ContainsKey(card) ? card : 0).ToList();
+        return new BlazeReply(
+            SquadReplies.Squad(
+                saved.Cards,
+                positions,
+                config.CardHouseCardGrade,
+                UserId(body),
+                saved.Club.Name,
+                saved.Club.Abbreviation,
+                TeamStrength.OverallOfLineup(
+                    positions.Select(card => card == 0 ? (int?)null : overall[card]).ToList(), weights),
+                squadId: lineup.Id,
+                active: lineup.IsActive,
+                kept: LineupFields.Kept(lineup.Values)),
+            Note: "the squad from the saved club (R-029): a saved lineup (T-120) with its overall rating (T-106)");
     }
 
     // The same catalog and settings give the same teams, so the list (4001) and a squad asked for
@@ -322,7 +355,7 @@ public static class CardHouseHandlers
         return new BlazeReply(
             SquadReplies.Squad(
                 cards,
-                cards,
+                LineupShape.Fill(cards.Select(c => (c.Id, c.Player.Position)).ToList()),
                 config.CardHouseCardGrade,
                 team.UserId,
                 team.Club.Name,
@@ -344,8 +377,8 @@ public static class CardHouseHandlers
         Note: $"the card login's configured \"no team\" answer (R-027): {why}");
 
     // The cards are the squad's players in the rules' order (by position, the pack's cards first),
-    // numbered by their place from 1 (0 means no card); the lineup takes them by position, then
-    // number. The lines of the squad reply are derived from the lineup (design 3.10 holds slots only).
+    // numbered by their place from 1 (0 means no card); the lineup's positions are filled with
+    // each position's players in that order.
     private static NewClub NewClub(StarterSquad squad, string name, string abbreviation, long coins)
     {
         var cards = squad.Cards
@@ -358,7 +391,7 @@ public static class CardHouseHandlers
             abbreviation,
             coins,
             cards.Select(c => c.Card).ToList(),
-            cards.OrderBy(c => c.Position).ThenBy(c => c.Card.Id).Select(c => c.Card.Id).ToList());
+            LineupShape.Fill(cards.Select(c => (c.Card.Id, c.Position)).ToList()));
     }
 
     // The saved club's cards with their players from the catalog and the rules; a card whose
@@ -386,14 +419,11 @@ public static class CardHouseHandlers
             return null;
         }
 
-        var byId = cards.ToDictionary(c => c.Id);
-        var lineup = club.Lineup.Where(s => byId.ContainsKey(s.CardId)).Select(s => byId[s.CardId]).ToList();
         var packed = club.Cards.Where(c => c.Source == PackSource).Select(c => c.Id).ToHashSet();
-        return new SavedSquad(club, cards, lineup, packed);
+        return new SavedSquad(club, cards, packed);
     }
 
-    private sealed record SavedSquad(
-        SavedClub Club, IReadOnlyList<OwnedCard> Cards, IReadOnlyList<OwnedCard> Lineup, IReadOnlySet<long> Packed);
+    private sealed record SavedSquad(SavedClub Club, IReadOnlyList<OwnedCard> Cards, IReadOnlySet<long> Packed);
 
     private static string Text(TdfStruct body, string tag) =>
         body.Fields.FirstOrDefault(f => f.Tag == tag)?.Value is TdfText text ? text.Value : "";

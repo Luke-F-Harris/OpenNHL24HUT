@@ -540,6 +540,15 @@ Rules:
   per lineup as received and sent back with the squad.
 - The change of the lineup tables is a forward migration that keeps the saved club; a
   copy of `club.db` is taken first.
+- Built in T-120 (schema 2): the five values are columns of `lineup` (`stgy`, `abty`,
+  `auct`, `augh`, `autm`), each the Blaze encoding of the field as received; `lineup_slot`
+  has the slots 1 to 75, an empty one with no card; the database allows one active lineup.
+  Only the server migrates, at its start, after a copy to
+  `backups\club-<date>-<time>Z-before-v2.db`. The old list of cards is put into lines by
+  the players' positions, so the migration needs `catalog.db`; without it, or without one
+  of the players, it fails and the file stays as it was. The strength of a lineup counts
+  the places of the forward lines, defense pairs and goalies; an empty place does not
+  count.
 - Packs (amended 2026-12-03, R-038; not yet built). **[C]** (run) Buying and receiving
   are two messages: the purchase answers with a pack ticket (`ENT`), and a later request
   opens that ticket. The pack's cards are drawn and stored at purchase, in one transaction
@@ -554,7 +563,8 @@ Rules:
   coins (a `starting_coins` ledger row) in one transaction. Only one club exists: while the
   entry login still answers "no team", a new creation replaces the saved club after a
   backup copy to `.local\data\backups\club-<date>-<time>Z.db`. The lines of the squad reply
-  are derived from the lineup's slots and the players' positions, not stored.
+  are derived from the lineup's slots and the players' positions, not stored (until T-120:
+  now they are the stored positions).
 
 ### 3.11 Admin tool and status page (D12)
 

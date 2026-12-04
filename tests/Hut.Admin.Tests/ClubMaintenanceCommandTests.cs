@@ -178,7 +178,7 @@ public sealed class ClubMaintenanceCommandTests : IDisposable
             "KEP",
             10,
             players.Select((p, at) => new NewCard(at + 1, p.GameId, "starter_pack")).ToList(),
-            [1, 2]));
+            TestLineup.Of(1, 2)));
     }
 
     private string[] BackupFiles()

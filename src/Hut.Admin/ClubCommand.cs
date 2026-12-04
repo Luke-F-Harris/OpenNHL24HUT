@@ -1,3 +1,4 @@
+using Hut.Core.Lineups;
 using Hut.Data;
 
 namespace Hut.Admin;
@@ -10,9 +11,9 @@ public static class ClubCommand
 {
     private static readonly string[] Positions = ["C", "LW", "RW", "LD", "RD", "G"];
 
-    public static int Run(ClubStore? store, CatalogReader? catalog, TextWriter output, TextWriter error)
+    public static int Run(ClubPreview? preview, CatalogReader? catalog, TextWriter output, TextWriter error)
     {
-        var club = store?.Load();
+        var club = preview?.Club;
         if (club is null)
         {
             output.WriteLine("No club is saved.");
@@ -25,6 +26,12 @@ public static class ClubCommand
                 ? $"catalog {card.CatalogId}  {p.LastName}, {p.FirstName}  {Positions[p.Position]}  overall {p.Overall?.ToString() ?? "?"}"
                 : $"catalog {card.CatalogId}";
 
+        if (preview!.NeedsMigration)
+        {
+            output.WriteLine(
+                "club.db is of an earlier schema: shown as the server will move it at its next start; the file is unchanged.");
+        }
+
         output.WriteLine($"Club: {club.Name} [{club.Abbreviation}]");
         output.WriteLine($"Created: {club.CreatedAt:u}");
         output.WriteLine($"Coins: {club.Coins} (ledger sum {club.LedgerSum})");
@@ -35,10 +42,31 @@ public static class ClubCommand
         }
 
         var byId = club.Cards.ToDictionary(c => c.Id);
-        output.WriteLine($"Lineup: {club.Lineup.Count} slots");
-        foreach (var slot in club.Lineup)
+        output.WriteLine($"Lineups: {club.Lineups.Count}");
+        foreach (var lineup in club.Lineups)
         {
-            output.WriteLine($"  slot {slot.Slot}  card {slot.CardId}  {Describe(byId[slot.CardId])}");
+            var filled = lineup.Positions.Where(card => card != 0).ToList();
+            output.WriteLine(
+                $"Lineup {lineup.Id} \"{lineup.Name}\"{(lineup.IsActive ? " (active)" : "")}: {filled.Count} of "
+                + $"{LineupShape.Positions} positions filled, {filled.Distinct().Count()} different cards");
+            var values = lineup.Values;
+            var kept = new (string Tag, byte[]? Value)[]
+            {
+                ("STGY", values.Strategies), ("ABTY", values.Abilities), ("AUCT", values.AudioCity),
+                ("AUGH", values.GoalHorn), ("AUTM", values.AudioTeam),
+            }.Where(v => v.Value is not null).Select(v => v.Tag).ToList();
+            output.WriteLine($"  kept values: {(kept.Count == 0 ? "none" : string.Join(", ", kept))}");
+            foreach (var type in LineupShape.LineTypes)
+            {
+                for (var line = 0; line < type.Lines; line++)
+                {
+                    output.WriteLine($"  {type.Name} {line + 1}:");
+                    foreach (var card in lineup.Positions.Skip(type.Start + (line * type.Cards)).Take(type.Cards))
+                    {
+                        output.WriteLine(card == 0 ? "    empty" : $"    card {card}  {Describe(byId[card])}");
+                    }
+                }
+            }
         }
 
         if (club.Coins == club.LedgerSum)

@@ -36,7 +36,8 @@ public sealed class ClubMaintenance : IDisposable
 
     /// <summary>The saved club, or null when there is no database or it holds none.</summary>
     /// <exception cref="ClubStoreException">The database cannot be read.</exception>
-    public SavedClub? Current() => Reading(() => ClubStore.OpenExisting(path, clock)?.Load());
+    /// <remarks>Nothing here changes a database's schema: that is the server's, at its start (T-120).</remarks>
+    public SavedClub? Current() => Reading(() => Exists ? ClubStore.ReadAsIs(path) : null);
 
     /// <summary>Writes a dated copy of the database (SQLite's backup API) and checks it.</summary>
     /// <returns>The copy's path.</returns>
@@ -48,7 +49,7 @@ public sealed class ClubMaintenance : IDisposable
             throw new ClubStoreException($"There is no club database to back up ({path}).");
         }
 
-        var copy = Reading(() => ClubStore.Open(path, clock).Backup());
+        var copy = ClubStore.Copy(path, clock);
         try
         {
             Check(copy);
@@ -166,7 +167,6 @@ public sealed class ClubMaintenance : IDisposable
                 throw new ClubStoreException("SQLite's integrity check failed.");
             }
 
-            // Before ClubStore.Open, which would make an empty file into an empty club database.
             if (Scalar(connection, "SELECT MAX(version) FROM schema_version") is not (long and >= 1))
             {
                 throw new ClubStoreException("It is not a club database.");
@@ -178,9 +178,11 @@ public sealed class ClubMaintenance : IDisposable
             }
         }
 
-        var store = ClubStore.Open(file);
-        store.Verify();
-        return store.Load();
+        var club = ClubStore.ReadAsIs(file);
+        return club is null || club.Coins == club.LedgerSum
+            ? club
+            : throw new ClubStoreException(
+                $"The club's balance ({club.Coins}) differs from the ledger's sum ({club.LedgerSum}).");
     });
 
     private static object? Scalar(SqliteConnection connection, string sql)
@@ -223,7 +225,7 @@ public sealed class ClubMaintenance : IDisposable
     {
         try
         {
-            return Reading(() => ClubStore.Open(path, clock).Backup());
+            return ClubStore.Copy(path, clock);
         }
         catch (ClubStoreException)
         {
