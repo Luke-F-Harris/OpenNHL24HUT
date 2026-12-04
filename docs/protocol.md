@@ -1715,7 +1715,8 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Attribute text form (code `0x5077d90`, `0x50783c0`): a message's values in tag order,
   comma-separated, no names; text quoted; inner messages `{...}`; inner lists `[...]]`; a long
   value in pieces (corrected by T-129: pieces of 257 characters, `name`, then `name_0`,
-  `name_1`...; this entry first said `name_1`... above 256). Confirmed (run) for `version` and
+  `name_1`...; this entry first said `name_1`... above 256; corrected by T-130: a list is `[...]`,
+  not `[...]]`). Confirmed (run) for `version` and
   `teaminfo_<side>`
   (`TeamInfo`); the rest of the form from code only.
 - Attributes read: game `version`, `teaminfo_0`, `teaminfo_1`, `gamestateinfo` and others; player
@@ -1786,6 +1787,8 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `controllersinfo` (`SIDE`), `userinfo` (`FVTI`); 100 `teaminfo_<SIDE>`; 110 `gamestateinfo`
   (`GVDS` = `VLDS`); 370 `startinglinesinfo_<SIDE>`; 380 `challengeinfo`. The last two names and
   forms are guesses (R-039). Our values: `blaze.match_setup` in `config\hut.jsonc`.
+- Correction (T-130): the list form built here, `[...]]`, is wrong (one bracket); the game could
+  not read `controllersinfo`. The server still writes it until T-131.
 - Text form: as in the T-116 entry. A text with a quote, `<` or a character outside printable
   ASCII is refused: its form is unknown. Pieces of 257 characters: confirmed (code, R-039
   section 3 correction), tests only.
@@ -1810,6 +1813,44 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Evidence: session `20261204-214447Z-710ed6`; R-039; `GameGroupTests` (`GameSetupTests.cs`),
   `AttributeTextTests`, `OpponentSquadTests`.
 - Last updated: 2026-12-04 (T-129)
+
+### GameSetup, GameManager, CardHouse: from Ready to a started offline CPU match (T-130)
+- Status: confirmed (three runs with a throwaway server, never committed): Squad Battles matches
+  started and gameplay ran. What EA sends is unknown; every value is our own. Which fields are
+  required was not narrowed down.
+- Direction: both
+- Transport: Blaze (2072 `GameSetup`, 4 `GameManager`, 30722 `UserSessions`, 2148 `CardHouse`,
+  2188 `HutGameModes`, 9 `Util`)
+- Attribute text form, correction: a list is `[...]`, one closing bracket (code `0x5077d90`,
+  `0x50789b0`; run). With `[...]]` the game cannot read `controllersinfo`.
+- 2072/10 values (setup object `+0x60` holds the reply): `ORDR` `isReadyRequired` 0 (1: only
+  ready controllers count for a kind of game, `0x50a6ab0`); `OTMR` `minRequiredUsers` 0 (else a
+  side leader must be a required user, `0x5094af0`; `ORDR` and `OTMR` changed together in the
+  run); `OOGS` `isOfflineGameSetup` 1 (else the offline start does nothing, `0x50b32b0`).
+- After Ready, each answered with the version reply unless said: 230 `setReadyFlag` (`GSTI`,
+  `IRDY`, `TMSD`; `gamestateinfo` `HRFL`/`ARFL`), for both sides; 40
+  `getMatchmakingPreviewSettings` -> `MMJS` 0, `MMPC` 0, `MMSI` 1, `MMSL` empty; 120
+  `setGameSettingsInfo` (game attribute `gamesettingsinfo` = `"<GSTK>",[],<STAF>`; the game
+  waits for the attribute); 350 `updateGameType`; 50 `getMatchmakingGameType` -> `MMRL` [17],
+  `MPGT` 1, `ATRL`, `MPTH`, `MPTL`, `SCNR`, `TEAM`, `XPLY`; 240 `setSoloGameSettings` (`HSTM`);
+  440 `setGameState` `GSTA` 8 (`GMST` 8); 150 `setPresenceState` `PRST` 4 (player
+  `presencestate` 4, `GMST` 9, which starts the match).
+- 2072/50 `ATRL`: empty keeps the difficulty and period the player chose; `NHL_SkillLevel` and
+  `NHL_PeriodLength` override them (run: 2188/8 `DIFF`, `PDLN`).
+- 2148/4114 `getRivalsInfoForUser` (`USER`), also asked in Squad Battles while configuring:
+  reply `DVID`, `LOSS`, `OTLS`, `USER`, `WINS`. Refused: popup, middle code 1150.
+- 30722/13 while configuring: a reply whose user carries `AIDS`/`EXID` (PSN account) fails the
+  load (popup 9999; likely the PSN profile web request that follows, which our emulator answers
+  "not signed in"). An empty `ULST`, or `USER` {`ID`, `ISPP`, `NAME`}, passes.
+- In the match: 9/28 `setClientState` and 2188/8 `matchRegisterStart` (`CLNT`, `DIFF`, `EVID`,
+  `GMID`, `GMOD` 72, `LTYP`, `PDLN`, `PTS`, `SID`, `TID`, `UID`, `USHM`) got the default error;
+  play went on. At quit: 2188/9 `matchRegisterFinish` (`GMTM`, `ID` 0, `PLRS` 20 card entries,
+  `STAT` 3, `UID`), 9/28, 4/22 `REAS` 8, 4/177, 4/66, then the mode reloads; no popup.
+  `playGame` (305) was not sent.
+- Unknown: a match's normal end and result; Rivals; the meaning of most values.
+- Evidence: R-042; sessions `20261204-220606Z-630bd8`, `20261204-222617Z-61f79d`,
+  `20261204-225520Z-a1ad6b`.
+- Last updated: 2026-12-04 (T-130)
 
 ### CardHouse: My Team, the collection and lineups (T-108)
 - Status: confirmed (five runs with a throwaway server, never committed) for the requests, what

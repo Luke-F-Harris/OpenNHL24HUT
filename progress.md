@@ -1643,3 +1643,14 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Result: passes=true.
 - For T-130: not written by the server: the 13 settings of 2072/80 into `controllersinfo` `CTST`, any strategy attribute. `controllersinfo` is sent as one `{...}` after 70 (side 3) and 90 (the request's side).
 - Next: T-130.
+
+## 2026-12-04 - T-130: Spike, the setup screen and the offline start (agent runs)
+- Changed: new `docs\research\R-042-setup-screen-and-start.md`; `docs\protocol.md` (T-130 entry, corrections in the T-116 and T-129 entries); `docs\research\R-039-game-group.md` (dated correction); `feature_list.json` (T-130 passes). No product code, no tracked setting changed.
+- Result in short: an offline CPU match started from Squad Battles and gameplay ran (three matches, the last two with no hand steps). Cause of the empty screen: the server writes a list in a group attribute as `[...]]`; the game wants `[...]`. Then needed: 2072/10 `ORDR` 0, `OTMR` 0, `OOGS` 1; replies to 2072/230, 40, 120 (with the attribute `gamesettingsinfo`), 350, 50 (`PLAY_LOCAL_GAME`), 240, 440, 150 (then game state 9); 2148/4114; and a 30722/13 reply without PSN account data while the match is configured. No second user (REQ-054), no emulator or game change, no crash.
+- Seen in the match: skaters of the saved lineup and of the chosen opponent, one full 3-minute period and the intermission, pause menu without a popup, quit back to Squad Battles. At quit the game sends 2188/9 `matchRegisterFinish` (for T-118). Not right yet: both teams in the same jersey, skater numbers 0.
+- Verified: (1) and (2) R-042 written with the points the step lists. (3) three agent runs, protocol log sessions `20261204-220606Z-630bd8`, `20261204-222617Z-61f79d`, `20261204-225520Z-a1ad6b`, pictures `.local\agent-test\20261204-220610Z\`, `20261204-222621Z\`, `20261204-225523Z\`; `net-report.ps1` (strict) exit 0 for the three emulator logs, `snapshot-game.ps1 -Compare` exit 0; the club was backed up first (`.local\data\backups\club-20261204-220559Z.db`) and restored from the batch copy after the runs (sha256 32409f03..., schema 1 again); the runs used a settings copy under `.local\research\t130`; the running game's memory was read, never written. (4) `docs\protocol.md` updated; `check-repo.ps1` exit 0; `scripts\init.ps1` exit 0 at the start and after the change.
+- `.local\data\group-number.txt` went up with the runs, on purpose.
+- Result: passes=true.
+- For the owner: T-131 proposed in R-042 'Consequences' (about 350 to 500 lines, one task). A few minutes of play with a real controller would settle whether controls and CPU behave normally: in one period most skaters stood still while our side held the puck and nothing was pressed.
+- Throwaway server and tools: `.local\research\t130\` (repo, spike.jsonc, solo.jsonc, boot.sh, sb.sh, ready.sh, memr.py).
+- Next: T-131.

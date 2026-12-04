@@ -131,6 +131,10 @@ and so on. The index starts at **0** (register cleared before the first formatti
 `0x5088da5`, `0x5099b5d`, `0x50a497e`, `0x50ab2ce`. The readers also skip a leading `<...>`
 of a piece (meaning unknown). Not run: no value our server sends is that long.
 
+**Correction (T-130, 2026-12-04), confirmed (code and run).** A list inside a message is
+written `[...]`, not `[...]]`. The second bracket made the game drop the whole controller list,
+which is why the screen of section 6 was empty (R-042 section 1).
+
 | Part of the form | Confidence |
 |---|---|
 | outer message without brackets, comma-separated numbers | confirmed (run: `version`, `teaminfo_<side>`) |
