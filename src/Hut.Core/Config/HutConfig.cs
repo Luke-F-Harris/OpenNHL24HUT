@@ -131,6 +131,7 @@ public sealed record EntryConfig(bool OpenSavedClub, int ConsecutiveDays)
 /// <param name="Entry">What the entry login answers when a club is saved.</param>
 /// <param name="SquadBattles">The values of the Squad Battles replies.</param>
 /// <param name="Rivals">The values of the Rivals replies.</param>
+/// <param name="MatchSetup">The values of the replies before match setup.</param>
 public sealed record BlazeConfig(
     int MaxPacketBytes,
     int HandlerErrorCode,
@@ -144,7 +145,8 @@ public sealed record BlazeConfig(
     HubConfig Hub,
     EntryConfig Entry,
     SquadBattlesConfig SquadBattles,
-    RivalsConfig Rivals)
+    RivalsConfig Rivals,
+    MatchSetupConfig MatchSetup)
 {
     public int DefaultReplyError(ushort component) =>
         ComponentReplyErrorCodes.TryGetValue(component, out var code) ? code : DefaultReplyErrorCode;
@@ -367,7 +369,8 @@ public sealed partial record HutConfig(
         return new BlazeConfig(
             max, handlerError, defaultError, codes, ParsePreAuth(blaze), login,
             ParseCardHouseLogin(blaze), ParseCardGrade(blaze), ParseStartingCoins(blaze), ParseHub(blaze),
-            ParseEntry(blaze), ParseSquadBattles(blaze, login.BlazeId), ParseRivals(blaze));
+            ParseEntry(blaze), ParseSquadBattles(blaze, login.BlazeId), ParseRivals(blaze),
+            ParseMatchSetup(blaze));
     }
 
     // R-027: CARDHOUSE_ERR_NO_PLAYER_INFO. A success (0) with no club data crashes the game.

@@ -1,0 +1,97 @@
+using Hut.Blaze;
+using Hut.Core.Config;
+
+namespace Hut.Server;
+
+/// <summary>
+/// The replies the game needs between choosing a match and creating the game group (T-114, R-036
+/// sections 2 and 3, R-037 on 1022). The fields are those of the binary's reply descriptions that
+/// were sent when the game went on; which of them it needs was not narrowed down.
+/// </summary>
+public static class MatchSetupReplies
+{
+    // Blaze::GameSetup::GameType GAME_TYPE_PLAY_CPU (R-010).
+    private const long PlayAgainstCpu = 1;
+
+    // Blaze::GameSetup::Position 0 to 5: the six single positions.
+    private const int SinglePositions = 6;
+
+    // SpecialAbilityCalculationResponse::AutoActivateCode AUTO_ACTIVATE_NOTHING_CHANGED.
+    private const long NothingChanged = 1;
+
+    /// <summary>The 1022 reply: nothing about the lineup's abilities changed, none is to be activated.</summary>
+    public static TdfStruct Abilities(MatchSetupConfig setup, long user, long squad) => new(
+    [
+        Number("AACD", NothingChanged),
+        Number("APLM", setup.AbilityPointLimit),
+        Number("CUAP", 0),
+        Number("HATA", 0),
+        Number("SQID", squad),
+        Number("UID", user),
+    ]);
+
+    /// <summary>The 908 reply: the lineup may play, no captcha, no message.</summary>
+    public static TdfStruct Eligibility(long tournament) => new(
+    [
+        Number("CAPT", 0),
+        Number("ELBL", 1),
+        Text("MESG", ""),
+        Number("TID", tournament),
+    ]);
+
+    /// <summary>
+    /// The 2072/10 reply. The only kind of game offered is play against the CPU, with one client,
+    /// one controller and one user, and no setup matchmaking (REQ-054). None of that is a setting.
+    /// </summary>
+    public static TdfStruct SetupConfiguration(MatchSetupConfig setup) => new(
+    [
+        Number("GSOT", setup.OperationTimeout),
+        Message("OCFG", Number("OENA", 0)),
+        TeamEditing("OCTC"),
+        new TdfField("OGCM", new TdfMap(
+            TdfType.Integer,
+            TdfType.Message,
+            [(new TdfInteger(PlayAgainstCpu), new TdfStruct(
+            [
+                Number("GISS", 1),
+                Number("GMCL", 1),
+                Number("GMCO", 1),
+                Number("GPME", 0),
+                new TdfField("PGTK", new TdfList(TdfType.Text, [])),
+                Number("SGCL", 1),
+                Number("SGCO", 1),
+            ]))])),
+        Text("OGNP", setup.GroupName),
+        Number("OMCO", 1),
+        Number("OMCS", 1),
+        Number("OMLC", 1),
+        Number("OMRG", 1),
+        Number("OOGS", 0),
+        Positions("OPSE"),
+        Positions("OPSV"),
+        Number("ORDR", 1),
+        new TdfField("OSTM", new TdfMap(TdfType.Integer, TdfType.Message, [])),
+        Text("OTMD", ""),
+        Text("OTMP", setup.TemplateName),
+        Number("OTMR", 1),
+        Number("OUSS", 0),
+        TeamEditing("OUTC"),
+        Number("OUTD", 1),
+        // NO_SETUP_MATCHMAKING.
+        Number("SGMM", 0),
+    ]);
+
+    // OnlineTeamTypeConfig as run: lines and strategies may be edited, team information and
+    // starting lines not.
+    private static TdfField TeamEditing(string tag) => Message(
+        tag, Number("TEIN", 0), Number("TELI", 1), Number("TESL", 0), Number("TEST", 1));
+
+    private static TdfField Positions(string tag) => new(tag, new TdfList(
+        TdfType.Integer, Enumerable.Range(0, SinglePositions).Select(p => (TdfValue)new TdfInteger(p)).ToList()));
+
+    private static TdfField Message(string tag, params TdfField[] fields) => new(tag, new TdfStruct(fields));
+
+    private static TdfField Number(string tag, long value) => new(tag, new TdfInteger(value));
+
+    private static TdfField Text(string tag, string value) => new(tag, new TdfText(value));
+}

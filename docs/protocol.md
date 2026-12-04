@@ -1644,6 +1644,38 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Evidence: session `20261204-181029Z-291ad8` (messages 74 and 79); R-036; `OpponentSquadTests`.
 - Last updated: 2026-12-04 (T-113)
 
+### CardHouse and GameSetup: the replies before match setup, 1022, 908 and 2072/10 (T-114)
+- Status: confirmed (run, our server) that with these replies the game goes from the pre-match
+  lineup screen to `GameManager` 4/10, from Squad Battles and from Rivals. Which fields are required
+  is not narrowed down; what EA sends is unknown. No match was set up or started.
+- Direction: both
+- Transport: Blaze (2148 `CardHouse`, 2072 `GameSetup`)
+- 1022 `specialAbilityCalculation`: request `HDCH`, `LNS` (75 card numbers), `SQID`, `UID`. Reply:
+  `AACD` 1 (nothing changed), `APLM` (setting, 0), `CUAP` 0, `HATA` 0, `SQID` and `UID` as asked.
+  The server calculates no ability and saves nothing.
+- 908 `trnmntEligibility`: request `GMOD` (72 Squad Battles, 73 Rivals), `RID` -1, `SID` -1, `TID`
+  0, `UID`. Reply: `CAPT` 0, `ELBL` 1, `MESG` empty, `TID` as asked. Only the game modes of the
+  settings are answered; another gets the default reply.
+- 2072/10 `getOnlineGameSetupConfig`: request `GSGT` (64 Squad Battles, 67 Rivals). Reply
+  (`OnlineGameSetupConfig`, 21 of its 59 fields): `OGCM` with the one entry `PLAY_CPU` 1 (`GISS` 1,
+  `GMCL` 1, `GMCO` 1, `GPME` 0, `PGTK` empty, `SGCL` 1, `SGCO` 1); `OMCO`, `OMCS`, `OMLC`, `OMRG`,
+  `OTMR` 1; `SGMM` 0, `OOGS` 0, `OUSS` 0, `OUTD` 1, `ORDR` 1; `OPSE` and `OPSV` positions 0 to 5;
+  `OUTC` and `OCTC` (`TEIN` 0, `TELI` 1, `TESL` 0, `TEST` 1); `OCFG` (`OENA` 0); `OSTM` empty;
+  `OTMD` empty; `OGNP`, `OTMP` and `GSOT` from the settings ("HUTLOCAL", "HUTLOCAL", 30). Only the
+  setup modes of the settings are answered. REQ-054: nothing but play against the CPU is offered.
+- Order seen (run): Squad Battles after the period length: 707 opponent (`TYPE` 1), 707 own, 1022,
+  301; Options on "edit lineup": 908, 9/1 twice, 707 own with `SSON` 1, 2072/10, 30722/13 (not
+  answered, default refusal), 4/10. Rivals after Play now: 4103, 707 own, 1022, 301; Options: 908,
+  9/1 twice, 707 own with `SSON` 0, 2072/10, 30722/13, 4/10.
+- The own squad's 707 with `SSON` 1 and our cards with `STAT` did not crash the game (run).
+- 4/10 is still unanswered (default refusal): the protocol log shows both requests decoded to the
+  end (`NHL_GAMETYPE` `OnlineGameSetup_64` and `_67`, `TMPN` our template name). The game showed
+  "Failed to retrieve data" (service `nhl:ut:game-setup:enter`), then the main menu; no crash.
+- Unknown: the meaning of most values; what `ABTY` of a 1022 with abilities needs in the reply.
+- Evidence: session `20261204-183006Z-36ec67` (4/10: messages 96 and 168); R-036; R-037;
+  `MatchSetupTests`, `MatchSetupConfigTests`.
+- Last updated: 2026-12-04 (T-114)
+
 ### CardHouse: My Team, the collection and lineups (T-108)
 - Status: confirmed (five runs with a throwaway server, never committed) for the requests, what
   our made-up replies led to, and a save and load round trip of the lines. What EA sends is

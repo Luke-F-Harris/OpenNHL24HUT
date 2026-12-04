@@ -1,0 +1,57 @@
+using Hut.Core.Config;
+
+namespace Hut.Core.Tests.Config;
+
+/// <summary>The settings of the replies before match setup (T-114, R-036).</summary>
+public sealed class MatchSetupConfigTests
+{
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("""{ "blaze": { "match_setup": {} } }""")]
+    public void Left_out_the_shipped_values_are_used(string json) => AssertShipped(Parse(json));
+
+    [Theory]
+    [InlineData("\"game_modes\": []")]
+    [InlineData("\"game_modes\": 72")]
+    [InlineData("\"game_modes\": [ 256 ]")]
+    [InlineData("\"setup_modes\": []")]
+    [InlineData("\"setup_modes\": [ -1 ]")]
+    [InlineData("\"ability_point_limit\": -1")]
+    [InlineData("\"group_name\": \"\"")]
+    [InlineData("\"template_name\": \"\"")]
+    // The game's text fields hold 64 characters (the binary's description: 65 with the end byte).
+    [InlineData("\"group_name\": \"12345678901234567890123456789012345678901234567890123456789012345\"")]
+    [InlineData("\"operation_timeout\": 0")]
+    public void A_value_that_does_not_fit_is_refused(string setting) =>
+        Assert.Throws<ConfigException>(() => Parse($$"""{ "blaze": { "match_setup": { {{setting}} } } }"""));
+
+    [Fact]
+    public void The_project_file_holds_the_shipped_values_with_a_comment_citing_R036()
+    {
+        var folder = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(folder, "Hut.sln")))
+        {
+            folder = Path.GetDirectoryName(folder)!;
+        }
+
+        var path = Path.Combine(folder, "config", "hut.jsonc");
+        var lines = File.ReadAllLines(path).Select(l => l.Trim()).ToList();
+        var at = lines.FindIndex(l => l.StartsWith("\"match_setup\":", StringComparison.Ordinal));
+        Assert.True(at > 0, "match_setup is not in the file.");
+        var comment = lines.Take(at).Reverse().TakeWhile(l => l.StartsWith("//", StringComparison.Ordinal)).ToList();
+        Assert.Contains(comment, l => l.Contains("R-036", StringComparison.Ordinal));
+        Assert.Contains(comment, l => l.Contains("REQ-054", StringComparison.Ordinal));
+
+        AssertShipped(HutConfig.Load(path).Blaze);
+    }
+
+    private static void AssertShipped(BlazeConfig blaze)
+    {
+        var setup = blaze.MatchSetup;
+        Assert.Equal([72, 73], setup.GameModes);
+        Assert.Equal([64, 67], setup.SetupModes);
+        Assert.Equal((0, "HUTLOCAL", "HUTLOCAL", 30), (setup.AbilityPointLimit, setup.GroupName, setup.TemplateName, setup.OperationTimeout));
+    }
+
+    private static BlazeConfig Parse(string json) => HutConfig.Parse(json, Path.GetTempPath()).Blaze;
+}

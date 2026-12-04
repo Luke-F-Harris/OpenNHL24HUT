@@ -29,7 +29,8 @@ namespace Hut.Server;
 /// The squad reply carries the lineup's overall rating (design 3.7), and the logout that leaving the
 /// mode sends gets an empty success (T-106). The listed Squad Battles opponents are teams generated
 /// from catalog.db, and a squad request of type 1 gets the one asked for (T-113); neither needs a
-/// saved club.
+/// saved club. Before a match's setup the ability calculation of the lineup says that nothing changed,
+/// and the eligibility check of the modes the settings name lets the match go on (T-114).
 /// </summary>
 public static class CardHouseHandlers
 {
@@ -56,6 +57,8 @@ public static class CardHouseHandlers
     public const ushort GetRivalsTiers = 4102;
     public const ushort GetRivalsUserState = 4103;
     public const ushort SetTutorialViewed = 2006;
+    public const ushort TrnmntEligibility = 908;
+    public const ushort SpecialAbilityCalculation = 1022;
 
     private const string PackSource = "starter_pack";
     private const string SquadSource = "starter_squad";
@@ -215,6 +218,17 @@ public static class CardHouseHandlers
             // How the game reads a viewed tutorial back is unknown, so nothing is saved.
             [(Component, SetTutorialViewed)] = _ => new BlazeReply(
                 Note: "a tutorial was viewed: an empty success, nothing saved (R-036)"),
+
+            // Before match setup (R-036, R-037, T-114): no club data, and nothing is saved.
+            [(Component, SpecialAbilityCalculation)] = request => new BlazeReply(
+                MatchSetupReplies.Abilities(config.MatchSetup, UserId(request.Body), Integer(request.Body, "SQID")),
+                Note: "the ability calculation: nothing changed (R-036, T-114)"),
+            [(Component, TrnmntEligibility)] = request =>
+                config.MatchSetup.GameModes.Any(mode => Has(request.Body, "GMOD", mode))
+                    ? new BlazeReply(
+                        MatchSetupReplies.Eligibility(Integer(request.Body, "TID")),
+                        Note: "the lineup may play (R-036, T-114)")
+                    : new BlazeReply(Declined: true),
         };
     }
 
@@ -384,8 +398,11 @@ public static class CardHouseHandlers
     private static string Text(TdfStruct body, string tag) =>
         body.Fields.FirstOrDefault(f => f.Tag == tag)?.Value is TdfText text ? text.Value : "";
 
-    private static long UserId(TdfStruct body) =>
-        body.Fields.FirstOrDefault(f => f.Tag == "UID")?.Value is TdfInteger number ? number.Value : 0;
+    private static long UserId(TdfStruct body) => Integer(body, "UID");
+
+    // The request's number, or 0 if it names none.
+    private static long Integer(TdfStruct body, string tag) =>
+        body.Fields.FirstOrDefault(f => f.Tag == tag)?.Value is TdfInteger number ? number.Value : 0;
 
     // R-029 section 2: building a player card reads entry 0 of this list without checking
     // that it exists; the list itself may be empty.

@@ -281,6 +281,28 @@
       },
     },
 
+    // The replies before a match's setup (T-114, R-036 sections 2 and 3, R-037): the ability
+    // calculation of the lineup (CardHouse 1022), the eligibility check (CardHouse 908) and the
+    // game setup configuration (GameSetup 2072, command 10). With these values the game went on to
+    // ask for a game group, from Squad Battles and from Rivals; what EA sent is unknown. That the
+    // setup offers only play against the CPU for one user is not a setting (REQ-054).
+    "match_setup": {
+      // The game modes (Squad Battles 72, Rivals 73) whose eligibility check is answered, and
+      // the setup modes (64, 67) whose configuration is answered, 0 to 255 each. Others get the
+      // default reply above.
+      "game_modes": [72, 73],
+      "setup_modes": [64, 67],
+      // The ability point limit of the 1022 reply, 0 or more. No ability is activated; what the
+      // limit does is unknown.
+      "ability_point_limit": 0,
+      // The game group's name prefix and the name of the template the group is asked to be made
+      // from, 1 to 64 characters, and the configuration's operation timeout, 1 or more (likely
+      // seconds).
+      "group_name": "HUTLOCAL",
+      "template_name": "HUTLOCAL",
+      "operation_timeout": 30,
+    },
+
     // The one user the game's login request is answered with (R-022). Every value is a
     // made-up local placeholder: never put a real PSN or EA credential here. The three
     // numbers must be above 0. "display_name" is the user's name as sent to the game;

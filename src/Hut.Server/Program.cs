@@ -58,6 +58,7 @@ try
         .Concat(OptInHandlers.Create())
         .Concat(CardHouseHandlers.Create(
             config.Blaze, config.StarterClub, catalogPath, clubStore, TimeProvider.System, config.Strength))
+        .Concat(GameSetupHandlers.Create(config.Blaze))
         .Concat(ObjectivesHandlers.Create())
         .Concat(CompetitiveSeasonsHandlers.Create(config.Blaze))
         .ToDictionary();
