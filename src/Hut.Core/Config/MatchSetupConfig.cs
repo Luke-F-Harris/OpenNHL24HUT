@@ -17,7 +17,16 @@ namespace Hut.Core.Config;
 /// <param name="FirstGroupNumber">The number of the first game group; each further group gets a higher one.</param>
 /// <param name="GroupSeed">The shared random seed of the group setup.</param>
 /// <param name="GroupProtocolVersionHash">The game protocol version hash of the group setup.</param>
-/// <param name="RefusalErrorCode">The error a refused GameManager request is answered with; never 0.</param>
+/// <param name="RefusalErrorCode">
+/// The error a refused request of the group or its setup, or a lookup of another user, is answered
+/// with; never 0.
+/// </param>
+/// <param name="SetupGameState">The game state in the group's state attribute (T-129, R-039 section 3).</param>
+/// <param name="SetupValidity">The group's validity until the game sets it.</param>
+/// <param name="SetupJoinable">The joinable flag of the group's state, 0 or 1; nobody can join (REQ-054).</param>
+/// <param name="PresenceState">The presence state of the player and the controller.</param>
+/// <param name="ControllerColour">The colour of the controller; -1 for none.</param>
+/// <param name="UserFlags">The user flags in the lookup of the one user.</param>
 public sealed record MatchSetupConfig(
     IReadOnlyList<int> GameModes,
     IReadOnlyList<int> SetupModes,
@@ -28,10 +37,16 @@ public sealed record MatchSetupConfig(
     int FirstGroupNumber,
     int GroupSeed,
     int GroupProtocolVersionHash,
-    int RefusalErrorCode)
+    int RefusalErrorCode,
+    int SetupGameState,
+    int SetupValidity,
+    int SetupJoinable,
+    int PresenceState,
+    int ControllerColour,
+    int UserFlags)
 {
     public static MatchSetupConfig Default { get; } =
-        new([72, 73], [64, 67], 0, "HUTLOCAL", "HUTLOCAL", 30000, 7101, 12345, 1, 1);
+        new([72, 73], [64, 67], 0, "HUTLOCAL", "HUTLOCAL", 30000, 7101, 12345, 1, 1, 2, 2, 1, 0, 0, 1);
 }
 
 public sealed partial record HutConfig
@@ -66,6 +81,12 @@ public sealed partial record HutConfig
             Bounded(section, "first_group_number", fallback.FirstGroupNumber, $"{Label}.first_group_number", 1, int.MaxValue),
             Bounded(section, "group_seed", fallback.GroupSeed, $"{Label}.group_seed", 0, int.MaxValue),
             Bounded(section, "group_protocol_version_hash", fallback.GroupProtocolVersionHash, $"{Label}.group_protocol_version_hash", 0, int.MaxValue),
-            refusal);
+            refusal,
+            Bounded(section, "setup_game_state", fallback.SetupGameState, $"{Label}.setup_game_state", 0, 11),
+            Bounded(section, "setup_validity", fallback.SetupValidity, $"{Label}.setup_validity", 0, 2),
+            Bounded(section, "setup_joinable", fallback.SetupJoinable, $"{Label}.setup_joinable", 0, 1),
+            Bounded(section, "presence_state", fallback.PresenceState, $"{Label}.presence_state", 0, 19),
+            Bounded(section, "controller_colour", fallback.ControllerColour, $"{Label}.controller_colour", -1, 11),
+            Bounded(section, "user_flags", fallback.UserFlags, $"{Label}.user_flags", 0, int.MaxValue));
     }
 }

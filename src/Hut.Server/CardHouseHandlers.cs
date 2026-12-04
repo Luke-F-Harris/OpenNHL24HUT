@@ -29,7 +29,8 @@ namespace Hut.Server;
 /// and the tutorial flag; the two Rivals reward requests are refused. None of these needs a saved club.
 /// The squad reply carries the lineup's overall rating (design 3.7), and the logout that leaving the
 /// mode sends gets an empty success (T-106). The listed Squad Battles opponents are teams generated
-/// from catalog.db, and a squad request of type 1 gets the one asked for (T-113); neither needs a
+/// from catalog.db, and a squad request of type 1, or one for a user number other than the one
+/// user's, gets the listed team of that user number (T-113, T-129); neither needs a
 /// saved club. The own squad is a saved lineup (T-120): the active one, or the one whose number a
 /// request of type 0 names; its 75 positions are the lines, 0 where empty, and the values kept with
 /// it go back with it. Before a match's setup the ability calculation of the lineup says that nothing changed,
@@ -148,7 +149,9 @@ public static class CardHouseHandlers
                         "CDAT",
                         PlayerCards.All(saved.Cards.Where(c => saved.Packed.Contains(c.Id)), config.CardHouseCardGrade))]),
                     Note: "the starter pack from the saved club, nothing is saved (R-029)"),
+            // By the user number: the setup asks for the other side's team with any type (R-039).
             [(Component, SquadLoad)] = request => Has(request.Body, "TYPE", OpponentSquadType)
+                || (UserId(request.Body) != 0 && UserId(request.Body) != config.Login.BlazeId)
                 ? OpponentSquad(request.Body, config, starter, catalogPath, weights)
                 : OwnSquad(request.Body, config, store, catalogPath, starter, weights),
             [(Component, DeckInfo)] = request => store?.Load() is not { } club
@@ -321,9 +324,10 @@ public static class CardHouseHandlers
         CatalogReader catalog, BlazeConfig config, StarterSquadConfig starter, StrengthWeights weights) =>
         OpponentSquads.Generate(catalog.Players(), starter, config.SquadBattles, weights);
 
-    // The squad of a listed opponent: the request names its user number and, as the squad's
-    // number, its pool number (R-036 section 2). Any other pair is refused with the error of the
-    // settings, never with an empty success.
+    // The squad of a listed opponent, found by the user number the request names. On the mode screen
+    // the squad number is the opponent's pool number (R-036 section 2), but the setup also asks with
+    // another or with 0 (R-039 section 5), so it is not compared. A user number no listed opponent
+    // has is refused with the error of the settings, never with an empty success (REQ-054).
     private static BlazeReply OpponentSquad(
         TdfStruct body, BlazeConfig config, StarterSquadConfig starter, string? catalogPath, StrengthWeights weights)
     {
@@ -335,13 +339,13 @@ public static class CardHouseHandlers
         var catalog = CatalogReader.Open(catalogPath);
         var found = Opponents(catalog, config, starter, weights)
             .Select((opponent, at) => (Team: opponent, At: at))
-            .Where(o => Has(body, "UID", o.Team.UserId) && Has(body, "SQID", o.Team.PoolId))
+            .Where(o => Has(body, "UID", o.Team.UserId))
             .ToList();
         if (found.Count == 0)
         {
             return new BlazeReply(
                 ErrorCode: config.SquadBattles.UnknownOpponentErrorCode,
-                Note: "no listed opponent has this user and squad number (T-113)");
+                Note: "no listed opponent has this user number (T-113, T-129)");
         }
 
         var (team, place) = found[0];

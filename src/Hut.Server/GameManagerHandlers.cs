@@ -10,7 +10,8 @@ namespace Hut.Server;
 /// it and later leaves or destroys it; the notifications the game waits for follow the replies.
 /// Matchmaking, other players' games, and any request that names another player or a group this
 /// server did not make are refused (REQ-054). The server carries no match traffic: the "mesh"
-/// requests report the game's link to its own group.
+/// requests report the game's link to its own group. The open group also keeps the attributes
+/// that the setup requests change (T-129).
 /// </summary>
 public static class GameManagerHandlers
 {
@@ -26,6 +27,8 @@ public static class GameManagerHandlers
     public const ushort NotifyGameSetup = 20;
     public const ushort NotifyPlayerJoinCompleted = 30;
     public const ushort NotifyPlayerRemoved = 40;
+    public const ushort NotifyGameAttribChange = 80;
+    public const ushort NotifyPlayerAttribChange = 90;
     public const ushort NotifyPlatformHostInitialized = 71;
     public const ushort NotifyGameStateChange = 100;
 
@@ -40,11 +43,8 @@ public static class GameManagerHandlers
     private const ushort UserSessions = 30722;
     private const ushort ConnectionGroup = 2;
 
-    /// <param name="newNumber">Gives each group a number never given before.</param>
-    public static Dictionary<(ushort Component, ushort Command), BlazeHandler> Create(
-        BlazeConfig config, Func<long> newNumber, TimeProvider clock)
+    public static Dictionary<(ushort Component, ushort Command), BlazeHandler> Create(Groups groups)
     {
-        var groups = new Groups(config, newNumber, clock);
         var handlers = new Dictionary<(ushort Component, ushort Command), BlazeHandler>
         {
             [(Component, CreateGameTemplate)] = request => groups.Make(request.Body),
@@ -63,13 +63,19 @@ public static class GameManagerHandlers
         return handlers;
     }
 
-    // The groups of this server run. The game has one at a time; the numbers of ended ones are kept
-    // because the game still names them while leaving (R-039 section 1 rows 5 and 6).
-    private sealed class Groups(BlazeConfig config, Func<long> newNumber, TimeProvider clock)
+    /// <summary>
+    /// The groups of this server run. The game has one at a time; the numbers of ended ones are kept
+    /// because the game still names them while leaving (R-039 section 1 rows 5 and 6).
+    /// </summary>
+    /// <param name="newNumber">Gives each group a number never given before.</param>
+    public sealed class Groups(BlazeConfig config, Func<long> newNumber, TimeProvider clock)
     {
         private readonly Lock gate = new();
         private readonly HashSet<long> made = [];
         private GameGroup? current;
+
+        // The open group's attributes: made and dropped with it.
+        private SetupAttributes? setup;
 
         private long User => config.Login.BlazeId;
 
@@ -92,10 +98,49 @@ public static class GameManagerHandlers
                 };
                 made.Add(group.Number);
                 current = group;
+                setup = new SetupAttributes(group.Attributes);
                 return new BlazeReply(
                     new TdfStruct([Number("GID", group.Number), Number("JGS", 0)]),
                     Note: "a new game group of the one user (R-039, T-128)",
                     Notifications: [Notify(NotifyGameSetup, "NotifyGameSetup", GameGroupReplies.Setup(config.MatchSetup, User, group))]);
+            }
+        }
+
+        // A setup request (GameSetup, T-129): its change to the open group's attributes, answered
+        // with the new version; the notifications publish the player's attributes, if one was
+        // written, and the game's.
+        internal BlazeReply Change(long? number, Func<GameGroup, SetupAttributes, SetupChange> change)
+        {
+            lock (gate)
+            {
+                if (current is null || setup is null || number != current.Number)
+                {
+                    return NotTheGroup();
+                }
+
+                var wanted = change(current, setup);
+                if (wanted.Refusal is { } why)
+                {
+                    return new BlazeReply(ErrorCode: config.MatchSetup.RefusalErrorCode, Note: $"refused: {why}");
+                }
+
+                List<BlazeNotification> after = [];
+                if (setup.Apply(wanted))
+                {
+                    after.Add(Notify(
+                        NotifyPlayerAttribChange,
+                        nameof(NotifyPlayerAttribChange),
+                        GameGroupReplies.PlayerAttributes(User, current.Number, setup.Player)));
+                }
+
+                after.Add(Notify(
+                    NotifyGameAttribChange,
+                    nameof(NotifyGameAttribChange),
+                    GameGroupReplies.GameAttributes(current.Number, setup.Game)));
+                return new BlazeReply(
+                    GameGroupReplies.AttributeVersion(current.Number, setup.Version),
+                    Note: "a change of the game setup under a new attribute version (R-039, T-129)",
+                    Notifications: after);
             }
         }
 
@@ -200,6 +245,7 @@ public static class GameManagerHandlers
             if (current?.Number == group)
             {
                 current = null;
+                setup = null;
             }
         }
 

@@ -26,7 +26,8 @@ public sealed record GameGroup(
     TdfValue Address);
 
 /// <summary>
-/// The notifications of the game group (T-128, R-039 section 1). The fields are those of the
+/// The notifications of the game group (T-128, R-039 section 1) and what its setup requests are
+/// answered with (T-129, section 3). The fields are those of the
 /// throwaway server's runs that reached the setup screen; which of them the game needs was not
 /// narrowed down, and what EA sends is unknown. Everything that names a player names the one local
 /// user, and the group has room for one (REQ-054): neither is a setting.
@@ -128,6 +129,20 @@ public static class GameGroupReplies
 
     public static TdfStruct PlayerRemoved(long user, long group, long reason, long context) =>
         new([Number("CNTX", context), Number("GID", group), Number("PID", user), Number("REAS", reason)]);
+
+    public static TdfStruct GameAttributes(long group, TdfMap attributes) =>
+        new([new TdfField("ATTR", attributes), Number("GID", group)]);
+
+    public static TdfStruct PlayerAttributes(long user, long group, TdfMap attributes) =>
+        new([new TdfField("ATTR", attributes), Number("GID", group), Number("PID", user)]);
+
+    /// <summary>The reply to a setup request: GameAttributeVersionResponse (R-039 section 3).</summary>
+    public static TdfStruct AttributeVersion(long group, long version) => new(
+    [
+        new TdfField("GIVL", new TdfList(
+            TdfType.Message,
+            [new TdfStruct([Number("GRUP", group), Message("VINF", Number("VNUM", version))])])),
+    ]);
 
     // HostInfo: the one user is the host, in the first slot.
     private static TdfField Host(string tag, long user) => Message(

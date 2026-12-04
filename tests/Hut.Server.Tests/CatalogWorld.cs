@@ -76,10 +76,12 @@ internal sealed class CatalogWorld : IDisposable
     public sealed class Session
     {
         private readonly Dispatcher dispatcher;
+        private readonly long user;
 
         public Session(string settings, string? catalogPath, ClubStore? store, TimeProvider? clock = null)
         {
             var config = HutConfig.Parse(settings, Path.GetTempPath());
+            user = config.Blaze.Login.BlazeId;
             dispatcher = new Dispatcher(
                 config.Blaze,
                 CardHouseHandlers.Create(config.Blaze, config.StarterClub, catalogPath, store, clock, config.Strength));
@@ -87,7 +89,8 @@ internal sealed class CatalogWorld : IDisposable
 
         public Dispatched Send(ushort command, TdfStruct? body = null)
         {
-            var uid = new TdfField("UID", new TdfInteger(7));
+            // A squad load is answered by its user number (T-129), so it names the one user.
+            var uid = new TdfField("UID", new TdfInteger(command == CardHouseHandlers.SquadLoad ? user : 7));
             var fields = (body ?? new TdfStruct([])).Fields;
             var withUser = new TdfStruct(fields.Any(f => f.Tag == "UID") ? fields : [.. fields, uid]);
             return dispatcher.Dispatch(new Frame(CardHouseHandlers.Component, command, 9, FrameKind.Request)

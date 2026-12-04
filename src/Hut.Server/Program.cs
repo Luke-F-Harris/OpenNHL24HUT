@@ -56,17 +56,19 @@ try
     {
         Console.WriteLine($"Club database moved to schema {clubStore.SchemaVersion}; the copy from before: {earlier}");
     }
+    // The game groups: made through GameManager, set up through GameSetup (T-128, T-129).
+    var gameGroups = new GameManagerHandlers.Groups(
+        config.Blaze,
+        new GroupNumbers(GroupNumbers.PathIn(config.LocalRoot), config.Blaze.MatchSetup.FirstGroupNumber).Next,
+        TimeProvider.System);
     // A request without a handler gets the configured default reply.
     var handlers = UtilHandlers.Create(config.Blaze, TimeProvider.System, clientConfig)
         .Concat(LoginHandlers.Create(config.Blaze))
         .Concat(OptInHandlers.Create())
         .Concat(CardHouseHandlers.Create(
             config.Blaze, config.StarterClub, catalogPath, clubStore, TimeProvider.System, config.Strength))
-        .Concat(GameSetupHandlers.Create(config.Blaze))
-        .Concat(GameManagerHandlers.Create(
-            config.Blaze,
-            new GroupNumbers(GroupNumbers.PathIn(config.LocalRoot), config.Blaze.MatchSetup.FirstGroupNumber).Next,
-            TimeProvider.System))
+        .Concat(GameSetupHandlers.Create(config.Blaze, gameGroups))
+        .Concat(GameManagerHandlers.Create(gameGroups))
         .Concat(ObjectivesHandlers.Create())
         .Concat(CompetitiveSeasonsHandlers.Create(config.Blaze))
         .ToDictionary();

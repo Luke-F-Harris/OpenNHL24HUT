@@ -118,8 +118,18 @@ comment says "likely seconds": it is wrong and must be fixed in the build (not c
 **Attribute text form** (reader `0x5077d90`, `0x50783c0`, `0x5078160`, `0x50789b0`): the
 values of a message in tag order, separated by commas, without names; numbers, booleans and
 enumerations as decimal numbers; text in quotes; a message inside another as `{...}`; a list
-inside a message as `[...]]`; a value longer than 256 characters is split over `name_1`,
-`name_2` and so on. The outer message has no brackets.
+inside a message as `[...]]`; a long value is split over several attributes (see the
+correction below). The outer message has no brackets.
+
+**Correction (T-129, 2026-12-04), confirmed (code).** This note first said that a value longer
+than 256 characters is split over `name_1`, `name_2` and so on. The readers do otherwise: they
+read the attribute `name`, and only if that piece is exactly **257** characters long (`strlen`
+compared with `0x101`) do they append `name_0`, then, if that piece is 257 long too, `name_1`,
+and so on. The index starts at **0** (register cleared before the first formatting with
+`"%s_%d"`, `0x9457042`). Seen alike at `0x507797d` (`controllersinfo`), `0x5079a9e`
+(`gamestateinfo`), `0x507ff5e` (`version`), `0x507d3dc`, `0x50811de`, `0x508223d`,
+`0x5088da5`, `0x5099b5d`, `0x50a497e`, `0x50ab2ce`. The readers also skip a leading `<...>`
+of a piece (meaning unknown). Not run: no value our server sends is that long.
 
 | Part of the form | Confidence |
 |---|---|

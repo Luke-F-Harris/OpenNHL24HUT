@@ -26,6 +26,12 @@ public sealed class MatchSetupConfigTests
     [InlineData("\"group_seed\": -1")]
     [InlineData("\"group_protocol_version_hash\": -1")]
     [InlineData("\"refusal_error_code\": 0")]
+    [InlineData("\"setup_game_state\": 12")]
+    [InlineData("\"setup_validity\": 3")]
+    [InlineData("\"setup_joinable\": 2")]
+    [InlineData("\"presence_state\": 20")]
+    [InlineData("\"controller_colour\": 12")]
+    [InlineData("\"user_flags\": -1")]
     public void A_value_that_does_not_fit_is_refused(string setting) =>
         Assert.Throws<ConfigException>(() => Parse($$"""{ "blaze": { "match_setup": { {{setting}} } } }"""));
 
@@ -68,6 +74,17 @@ public sealed class MatchSetupConfigTests
         Assert.Equal((7, 8), (setup.GroupProtocolVersionHash, setup.RefusalErrorCode));
     }
 
+    [Fact]
+    public void The_setup_attribute_values_can_be_changed()
+    {
+        var setup = Parse(
+            """{ "blaze": { "match_setup": { "setup_game_state": 1, "setup_validity": 0, "setup_joinable": 0, "presence_state": 3, "controller_colour": -1, "user_flags": 9 } } }""")
+            .MatchSetup;
+
+        Assert.Equal((1, 0, 0), (setup.SetupGameState, setup.SetupValidity, setup.SetupJoinable));
+        Assert.Equal((3, -1, 9), (setup.PresenceState, setup.ControllerColour, setup.UserFlags));
+    }
+
     private static string ProjectFile()
     {
         var folder = AppContext.BaseDirectory;
@@ -87,6 +104,9 @@ public sealed class MatchSetupConfigTests
         Assert.Equal((0, "HUTLOCAL", "HUTLOCAL", 30000), (setup.AbilityPointLimit, setup.GroupName, setup.TemplateName, setup.OperationTimeout));
         Assert.Equal((7101, 12345), (setup.FirstGroupNumber, setup.GroupSeed));
         Assert.Equal((1, 1), (setup.GroupProtocolVersionHash, setup.RefusalErrorCode));
+        // The values the runs of R-039 sent.
+        Assert.Equal((2, 2, 1), (setup.SetupGameState, setup.SetupValidity, setup.SetupJoinable));
+        Assert.Equal((0, 0, 1), (setup.PresenceState, setup.ControllerColour, setup.UserFlags));
         // R-039 section 2: without this pair the game leaves the group.
         Assert.Equal("NHL_GAMETYPE", blaze.PreAuth.Config["GAMESETUP_MODE_KEY"]);
     }

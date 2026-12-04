@@ -16,14 +16,53 @@ public static class LoginHandlers
     public const ushort UserSessions = 30722;
     public const ushort UserAdded = 2;
     public const ushort UserAuthenticated = 8;
+    public const ushort LookupUsers = 13;
 
-    public static Dictionary<(ushort Component, ushort Command), BlazeHandler> Create(BlazeConfig config) => new()
+    public static Dictionary<(ushort Component, ushort Command), BlazeHandler> Create(BlazeConfig config)
     {
-        [(Authentication, Login)] = request => Answer(config.Login, request),
-        // UserOptions: telemetry opt-out (0). No telemetry or ticker server is named.
-        [(UtilHandlers.Component, PostAuth)] = _ => new BlazeReply(Message(
-            ("UROP", Message(("TMOP", Number(0)), ("UID", Number(config.Login.BlazeId)))))),
-    };
+        // The platform block of the last login, which the lookup of the user sends back.
+        TdfStruct? platform = null;
+        return new()
+        {
+            [(Authentication, Login)] = request =>
+            {
+                Volatile.Write(ref platform, Field(request.Body, "AIDS") as TdfStruct);
+                return Answer(config.Login, request);
+            },
+            // UserOptions: telemetry opt-out (0). No telemetry or ticker server is named.
+            [(UtilHandlers.Component, PostAuth)] = _ => new BlazeReply(Message(
+                ("UROP", Message(("TMOP", Number(0)), ("UID", Number(config.Login.BlazeId)))))),
+            [(UserSessions, LookupUsers)] = request => Lookup(config, Volatile.Read(ref platform), request.Body),
+        };
+    }
+
+    // lookupUsers (R-039 section 4): only the one local user exists. A request that names anyone
+    // else, by number or in another way, or nobody, is refused (REQ-054).
+    private static BlazeReply Lookup(BlazeConfig config, TdfStruct? platform, TdfStruct body) =>
+        Field(body, "ULST") is TdfList { Items.Count: > 0 } asked
+        && asked.Items.All(i => Field(i as TdfStruct, "ID") is TdfInteger id && id.Value == config.Login.BlazeId)
+            ? new BlazeReply(
+                Message(("ULST", new TdfList(TdfType.Message,
+                [
+                    Message(
+                        // No extended data, as at the login (R-022).
+                        ("EDAT", Message()),
+                        ("FLGS", Number(config.MatchSetup.UserFlags)),
+                        ("USER", Identification(config.Login, platform))),
+                ]))),
+                Note: "the lookup of the one user (R-039, T-129)")
+            : new BlazeReply(
+                ErrorCode: config.MatchSetup.RefusalErrorCode, Note: "refused: there is no other user (REQ-054)");
+
+    // UserIdentification of the one user; the console account's number and the platform as the
+    // game itself sent them.
+    private static TdfStruct Identification(LoginConfig user, TdfStruct? platform) => Message(
+        ("AID", Number(user.AccountId)),
+        ("AIDS", platform),
+        ("EXID", Field(Field(platform, "EXID") as TdfStruct, "PSID")),
+        ("ID", Number(user.BlazeId)),
+        ("ISPP", Number(1)),
+        ("NAME", new TdfText(user.DisplayName)));
 
     // The game copies these four from a successful reply and goes no further by itself.
     // UserAuthenticated makes it send postAuth, and UserAdded gives the user the
@@ -54,13 +93,7 @@ public static class LoginHandlers
                 new(UserSessions, UserAdded, nameof(UserAdded), Message(
                     // Empty extended data: no value in it is known to be needed.
                     ("DATA", Message()),
-                    ("USER", Message(
-                        ("AID", Number(user.AccountId)),
-                        ("AIDS", platform),
-                        ("EXID", external),
-                        ("ID", Number(user.BlazeId)),
-                        ("ISPP", Number(1)),
-                        ("NAME", new TdfText(user.DisplayName)))))),
+                    ("USER", Identification(user, platform)))),
             ]);
     }
 

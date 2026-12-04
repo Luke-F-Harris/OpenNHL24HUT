@@ -10,7 +10,7 @@ namespace Hut.Server.Tests;
 /// a group of one user and the notifications after them. The requests are made up, with fields
 /// that logged ones have; no game, club or catalog is needed.
 /// </summary>
-public sealed class GameGroupTests : IDisposable
+public sealed partial class GameGroupTests : IDisposable
 {
     private const ushort GameManager = 4;
     private const ushort Destroy = 2;
@@ -394,10 +394,13 @@ public sealed class GameGroupTests : IDisposable
     {
         config ??= Setup("");
         var numbers = new GroupNumbers(GroupNumbers.PathIn(root), config.MatchSetup.FirstGroupNumber);
+        var groups = new GameManagerHandlers.Groups(config, numbers.Next, new Clock());
         return new TestServer(new Dispatcher(
             config,
             UtilHandlers.Create(config, new Clock())
-                .Concat(GameManagerHandlers.Create(config, numbers.Next, new Clock()))
+                .Concat(LoginHandlers.Create(config))
+                .Concat(GameSetupHandlers.Create(config, groups))
+                .Concat(GameManagerHandlers.Create(groups))
                 .ToDictionary()));
     }
 

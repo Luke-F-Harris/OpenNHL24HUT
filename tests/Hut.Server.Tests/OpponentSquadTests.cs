@@ -178,12 +178,43 @@ public sealed class OpponentSquadTests : IDisposable
     [Theory]
     [InlineData(2000000100, 11)]
     [InlineData(2000000105, 15)]
-    [InlineData(2000000101, 12)]
-    [InlineData(2000000102, 11)]
-    [InlineData(2000000101, 0)]
     [InlineData(7, 11)]
+    [InlineData(7, 0)]
     public void An_unknown_opponent_is_answered_with_an_error(long user, long pool) =>
         AssertError(world.Created().Send(SquadLoad, Ask(user, pool)), 1);
+
+    // R-039 section 5: the setup asks for the team the group's attributes put on a side, with type 0
+    // or with the squad number of the opponent chosen first, so the user number alone decides (T-129).
+    [Theory]
+    [InlineData(1, 11)]
+    [InlineData(1, 0)]
+    [InlineData(0, 0)]
+    [InlineData(0, 12)]
+    [InlineData(5, 99)]
+    public void A_listed_opponents_squad_is_returned_by_its_user_number_whatever_the_type_and_squad_number(
+        long type, long squad)
+    {
+        var session = world.Created();
+        var opponent = Listed(session)[1];
+
+        var body = session.Send(
+            SquadLoad,
+            new TdfStruct([Field("SQID", squad), Field("TYPE", type), Field("UID", Number(opponent, "OPPO"))])).Body();
+
+        Assert.Equal(
+            (Text(opponent, "NAME"), Number(opponent, "OPPO"), Number(opponent, "POOL")),
+            (Text(body, "NAME"), Number(body, "UID"), Number(body, "SQID")));
+        Assert.Equal(Players(Squad(session, opponent)), Players(body));
+    }
+
+    // REQ-054: another person's squad is never served, whatever the type.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(4)]
+    public void The_squad_of_a_user_that_is_neither_listed_nor_the_one_user_is_an_error(long type) => AssertError(
+        world.Created().Send(SquadLoad, new TdfStruct([Field("SQID", 0), Field("TYPE", type), Field("UID", 2000000077)])),
+        1);
 
     [Theory]
     [InlineData("""{ "blaze": { "card_house": { "squad_battles": { "unknown_opponent_error_code": 25 } } } }""", 25)]

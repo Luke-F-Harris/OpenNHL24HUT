@@ -1635,6 +1635,7 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Transport: Blaze (2148 `CardHouse`, 4001 `getSquadBattlesUserState`, 707 `SquadLoad`)
 - 707 request for an opponent (view lines, run): `SQID` = the opponent's `POOL`, `UID` = its
   `OPPO`, `TYPE` 1, `SSON` 0, `STAT` 0, `SQST` 0, `EMPT` 0, `LOAN` 0, `SQAU` 0, `URWC` 0.
+- Since T-129 the opponent is found by `UID` alone (entry "the setup replies").
 - 707 reply for an opponent, since T-113: the fields of the own squad's reply (`ACTV` 1, `PLRS`,
   `LN`, `LOGO`, `NAME`, `RTNG`, `SQID`, `TMAB`, `UID`), with `UID` = `OPPO`, `SQID` = `POOL` (our
   choice, accepted; the T-107 throwaway server sent 1), the listed club's name, abbreviation and
@@ -1712,8 +1713,10 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `NotifyGameAttribChange`; code `0x507e880`, `0x5080750`, `0x507fd90`). The wait lasts `GSOT` of
   2072/10 **milliseconds** (run: 30 and 30000). Timed out or refused: "Invite failed".
 - Attribute text form (code `0x5077d90`, `0x50783c0`): a message's values in tag order,
-  comma-separated, no names; text quoted; inner messages `{...}`; inner lists `[...]]`; split
-  over `name_1`... above 256 characters. Confirmed (run) for `version` and `teaminfo_<side>`
+  comma-separated, no names; text quoted; inner messages `{...}`; inner lists `[...]]`; a long
+  value in pieces (corrected by T-129: pieces of 257 characters, `name`, then `name_0`,
+  `name_1`...; this entry first said `name_1`... above 256). Confirmed (run) for `version` and
+  `teaminfo_<side>`
   (`TeamInfo`); the rest of the form from code only.
 - Attributes read: game `version`, `teaminfo_0`, `teaminfo_1`, `gamestateinfo` and others; player
   `controllersinfo` (list of `ControllerInfo`), `presencestate` (names `0x943f877` to
@@ -1764,6 +1767,49 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Evidence: session `20261204-211834Z-9d635a` (4/10: log lines 198 and 350); R-039;
   `GameGroupTests`, `GroupNumbersTests`.
 - Last updated: 2026-12-04 (T-128)
+
+### GameSetup and UserSessions: the setup replies as our server answers them (T-129)
+- Status: confirmed (one run, our server) that with these replies the game goes from
+  `createGameTemplate` through 2072/60 to 2072/110, loads the chosen opponent's squad and keeps
+  the setup screen open. Which attributes and values the game needs was not narrowed down; no
+  effect of `gamestateinfo` or of the player attributes has been seen (R-039). What EA sends is
+  unknown. No match was started.
+- Direction: both
+- Transport: Blaze (2072 `GameSetup`, 4 `GameManager`, 30722 `UserSessions`, 2148 `CardHouse`)
+- Reply to 2072/60, 70, 80, 90, 100, 110, 370, 380, 400: `GIVL` [{`GRUP`, `VINF` {`VNUM`}}],
+  `VNUM` 1 for a group's first change and one more for each next; then 4/90 (`ATTR`, `GID`,
+  `PID`) if a player attribute was written, then 4/80 (`ATTR`, `GID`) with `version`. Both maps
+  are sent whole.
+- Written, per request: 60 `gamestateinfo`, `teaminfo_0` (`INIT.HTI`), `teaminfo_1`
+  (`INIT.ATI`), player `userinfo` and `presencestate`; 70 player `controllersinfo`; 80 and 400
+  the version only (the 13 controller settings of 80 are not stored); 90 `teaminfo_<SIDE>`,
+  `controllersinfo` (`SIDE`), `userinfo` (`FVTI`); 100 `teaminfo_<SIDE>`; 110 `gamestateinfo`
+  (`GVDS` = `VLDS`); 370 `startinglinesinfo_<SIDE>`; 380 `challengeinfo`. The last two names and
+  forms are guesses (R-039). Our values: `blaze.match_setup` in `config\hut.jsonc`.
+- Text form: as in the T-116 entry. A text with a quote, `<` or a character outside printable
+  ASCII is refused: its form is unknown. Pieces of 257 characters: confirmed (code, R-039
+  section 3 correction), tests only.
+- 30722/13 `lookupUsers`: answered only if every entry's `ID` is the local user; reply `ULST`
+  [{`EDAT` empty, `FLGS` (setting, 1), `USER` {`AID`, `AIDS` and `EXID` as the login sent them,
+  `ID`, `ISPP` 1, `NAME`}}]. Asked at the login too, and answered there since T-129; `FLGS` is
+  of unknown meaning.
+- 2148/707: a request of `TYPE` 1, or for a `UID` other than the local user's (and not 0), gets
+  the listed opponent of that `UID` whatever `SQID` and `TYPE` say; the reply's `SQID` is the
+  opponent's pool number. An unlisted `UID` gets the configured error.
+- Refused with `blaze.match_setup.refusal_error_code`: another or no open group, another `USRI`,
+  a second controller, a side other than 0 or 1, a message lacking a needed value, 2072/61, 250,
+  460, 470, 640, and a lookup of anyone else (REQ-054).
+- Seen (run, group 7103): 30722/13 at login; Squad Battles, first opponent, lineup, Options:
+  2072/10, 30722/13, 4/10, 65, 15, 177 three times, 2072/60, 70, 30722/13, 80, 90, 100, 380,
+  370 and 400 for both sides, 110 (`VLDS` 2), then 707 for 2000000101 (`SQID` 11, `TYPE` 1)
+  three times, all answered with success; `version` ended at 11. The screen "Hockey Ultimate
+  Team game setup" stayed over 100 s with "VS", "Select sides", one nameless controller, no
+  team panels, buttons Back, Mute, R3; left, right and circle sent nothing and changed nothing.
+  No popup, no crash; the only user in any message besides the generated CPU opponents is the
+  local one.
+- Evidence: session `20261204-214447Z-710ed6`; R-039; `GameGroupTests` (`GameSetupTests.cs`),
+  `AttributeTextTests`, `OpponentSquadTests`.
+- Last updated: 2026-12-04 (T-129)
 
 ### CardHouse: My Team, the collection and lineups (T-108)
 - Status: confirmed (five runs with a throwaway server, never committed) for the requests, what

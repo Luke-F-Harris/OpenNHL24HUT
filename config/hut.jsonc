@@ -311,9 +311,23 @@
       // Made-up values; what the game does with them is unknown.
       "group_seed": 12345,
       "group_protocol_version_hash": 1,
-      // The error number a refused GameManager request is answered with: matchmaking, other
-      // players' games, a group that is not the one user's own (REQ-054). Not 0.
+      // The error number a refused request of the game group or its setup (GameManager,
+      // GameSetup), or a lookup of another user, is answered with: matchmaking, other players'
+      // games, a group that is not the one user's own (REQ-054). Not 0.
       "refusal_error_code": 1,
+      // Values of the group's setup attributes (T-129, R-039 section 3). Each is what the runs
+      // that reached the setup screen sent; no effect of any was seen, and what EA sends is
+      // unknown. The game state (0 to 11; 2: eligible, before a match-up), the validity until
+      // the game sets it (0 none, 1 invalid, 2 valid), the joinable flag (0 or 1; nobody can
+      // join), the presence state (0 to 19; 0: none) and the controller's colour (-1 none,
+      // 0 to 11; 0: red).
+      "setup_game_state": 2,
+      "setup_validity": 2,
+      "setup_joinable": 1,
+      "presence_state": 0,
+      "controller_colour": 0,
+      // The user flags in the lookup of the one user (UserSessions lookupUsers), 0 or more.
+      "user_flags": 1,
     },
 
     // The one user the game's login request is answered with (R-022). Every value is a
