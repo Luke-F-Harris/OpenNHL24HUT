@@ -24,6 +24,9 @@ public sealed record PreAuthConfig(string ClientId, IReadOnlyDictionary<string, 
             ["consoleClientId"] = "HUTLOCAL-client-id",
             ["consoleClientSecret"] = "HUTLOCAL-client-secret",
             ["identityRedirectUri"] = "http://127.0.0.1/hutlocal-redirect",
+            // The name of the game group's attribute that holds its mode; without it the game
+            // leaves the group (R-039 section 2).
+            ["GAMESETUP_MODE_KEY"] = "NHL_GAMETYPE",
             // No repeats of the profile request; missing means one on every update (R-020).
             ["APPEAR_OFFLINE_POLL_INTERVAL"] = "-1",
             // Off, the owner's decision of 2026-12-03; missing, the asking job fails (R-032).

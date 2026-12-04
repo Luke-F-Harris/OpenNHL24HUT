@@ -63,6 +63,10 @@ try
         .Concat(CardHouseHandlers.Create(
             config.Blaze, config.StarterClub, catalogPath, clubStore, TimeProvider.System, config.Strength))
         .Concat(GameSetupHandlers.Create(config.Blaze))
+        .Concat(GameManagerHandlers.Create(
+            config.Blaze,
+            new GroupNumbers(GroupNumbers.PathIn(config.LocalRoot), config.Blaze.MatchSetup.FirstGroupNumber).Next,
+            TimeProvider.System))
         .Concat(ObjectivesHandlers.Create())
         .Concat(CompetitiveSeasonsHandlers.Create(config.Blaze))
         .ToDictionary();

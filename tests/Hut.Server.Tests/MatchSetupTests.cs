@@ -75,7 +75,8 @@ public sealed class MatchSetupTests
         AssertTags(
             body, "GSOT", "OCFG", "OCTC", "OGCM", "OGNP", "OMCO", "OMCS", "OMLC", "OMRG", "OOGS", "OPSE", "OPSV",
             "ORDR", "OSTM", "OTMD", "OTMP", "OTMR", "OUSS", "OUTC", "OUTD", "SGMM");
-        Assert.Equal(30, Number(body, "GSOT"));
+        // Milliseconds (R-039 section 3, T-128).
+        Assert.Equal(30000, Number(body, "GSOT"));
         Assert.Equal(("HUTLOCAL", "HUTLOCAL", ""), (Text(body, "OGNP"), Text(body, "OTMP"), Text(body, "OTMD")));
         Assert.Equal((0, 1, 1), (Number(body, "OOGS"), Number(body, "OUTD"), Number(body, "ORDR")));
         Assert.Equal(0, Number(Message(body, "OCFG"), "OENA"));

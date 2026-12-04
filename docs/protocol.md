@@ -579,13 +579,15 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 | `APPEAR_OFFLINE_POLL_INTERVAL` | `-1` | since T-084: stops the repeated profile request (R-020; see "Online configuration") |
 | `MAIN_HUB_FEATURED_TILE_1` to `_4` | `0` | read by another featured list (section 5), not the main menu |
 | `MAIN_HUB_RECOMMENDED_NEW_1` to `_4`, and the same for `NOT_RECENT`, `EXPERIENCED`, `EXPERT` | `0` | the main menu reads four of them and crashes without (R-018, confirmed); `0` shows as "Play Now" |
+| `GAMESETUP_MODE_KEY` | `NHL_GAMETYPE` | since T-128: the game group's attribute of this name must hold `OnlineGameSetup_<mode>`, or the game leaves the group (R-039 section 2) |
 | `ONBOARDING_SETTINGS_ENABLED_HUT` | `0` | since T-115 (owner's decision, 2026-12-03): the job that asks in a HUT match fails without it (R-032, likely) |
 
   The pairs are in `CONF.CONF`, in name order with letter case ignored (section 2).
 - Evidence: R-014, sessions `20261130-014819Z-3b4a71` and `20261130-015233Z-afd978`;
   R-017; R-018; `UtilHandlerTests`; for `APPEAR_OFFLINE_POLL_INTERVAL`, R-020 and T-084;
-  for `ONBOARDING_SETTINGS_ENABLED_HUT`, R-032 and T-115.
-- Last updated: 2026-12-04 (T-115)
+  for `ONBOARDING_SETTINGS_ENABLED_HUT`, R-032 and T-115; for `GAMESETUP_MODE_KEY`, R-039
+  and T-128 (session `20261204-211834Z-9d635a`).
+- Last updated: 2026-12-04 (T-128)
 
 ### Online configuration: names the game asks for
 - Status: confirmed or likely per name (code; R-020 lists each name with its address,
@@ -1670,7 +1672,8 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `OUTC` and `OCTC` (`TEIN` 0, `TELI` 1, `TESL` 0, `TEST` 1); `OCFG` (`OENA` 0); `OSTM` empty;
   `OTMD` empty; `OGNP`, `OTMP` and `GSOT` from the settings ("HUTLOCAL", "HUTLOCAL", 30). Only the
   setup modes of the settings are answered. REQ-054: nothing but play against the CPU is offered.
-  Correction (T-116): `GSOT` is read as milliseconds, so the setting's 30 is far too short.
+  Correction (T-116): `GSOT` is read as milliseconds, so the setting's 30 was far too short;
+  since T-128 the setting is 30000.
 - Order seen (run): Squad Battles after the period length: 707 opponent (`TYPE` 1), 707 own, 1022,
   301; Options on "edit lineup": 908, 9/1 twice, 707 own with `SSON` 1, 2072/10, 30722/13 (not
   answered, default refusal), 4/10. Rivals after Play now: 4103, 707 own, 1022, 301; Options: 908,
@@ -1727,6 +1730,40 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Evidence: R-039; sessions `20261204-191356Z-dd4f66`, `20261204-192915Z-ad4569`,
   `20261204-195504Z-8c5703`, `20261204-200350Z-b34c9d`, `20261204-201125Z-348760`.
 - Last updated: 2026-12-04 (T-116)
+
+### GameManager: the game group as our server answers it (T-128)
+- Status: confirmed (one run, two attempts, our server) that with these replies the game goes
+  from `createGameTemplate` to GameSetup 2072/60 `onJoinGameSetupGroup`. Which fields and which
+  of the notifications after 4/15 are needed is unknown; what EA sends is unknown. Every value is
+  ours or copied from the request.
+- Direction: both
+- Transport: Blaze (4 `GameManager`; 9 `Util` `preAuth`)
+- `preAuth` pair `GAMESETUP_MODE_KEY` = `NHL_GAMETYPE` (setting).
+- 4/10: answered only for the configured template, a mode attribute `OnlineGameSetup_<mode>` of a
+  configured setup mode, `PLAYER_CAPACITY` 1 and exactly the one local user in `PJD.PLDL`; reply
+  `GID`, `JGS` 0, then 4/20 as R-039 section 1. Copied from the request: `ATTR` (text and number
+  entries of `TMPA`, name order, letter case ignored), `GNAM` and `PGID` (`PERSISTED_GAME_ID`),
+  `VSTR` (`CGD.GVER`), the player's `PNET` (`CGD.PNET`), `AIDS`, `NAME` and `EXID`
+  (`USID.AIDS.EXID.PSID`; that R-039's `EXID` is this value is inferred from the equal numbers).
+  `GID` and `GSID`: a new number each time, kept in `data\group-number.txt`. `CTIM` and `TIME`:
+  now, in microseconds since 1970 (unit inferred from the type and the size of the value R-039
+  sent). `SEED`, `GPVH`: settings. `UUID`: made from the group number.
+- 4/65: empty success, 4/30. 4/15: empty success, 4/71, 4/100 (`GSTA` 130), 4/30. 4/177: empty
+  success. 4/22: empty success, 4/40 with the request's `REAS` and `CNTX`. 4/66: empty success.
+  4/2: reply `GID` (tests only: the game did not send it in this task's run).
+- Refused with `blaze.match_setup.refusal_error_code` (ours): matchmaking and other players'
+  games (4/1, 9, 16, 30, 45, 50, 51, 90, 99, 100, 101, 111, 112, 152), a group that is not the
+  one user's own, a request naming another player, and a group number this server run did not
+  give (REQ-054).
+- Seen (run): 4/10, 4/65, 4/15, 4/177 three times, 2072/60; 2072/60 got the default refusal (not
+  built), then 4/22 (`REAS` 8), 4/177, 4/66, all answered, and the popup "Failed to retrieve
+  data" (service `nhl:ut:game-setup:enter`, middle code 9999, not 21026), OK to the main menu.
+  R-039 section 8 names "Invite failed" for a refused 2072/60; that text was not in the pictures
+  here. The second attempt got group 7102 after 7101 and went the same way. 30722/13 before 4/10
+  was refused as before. No crash, one user only.
+- Evidence: session `20261204-211834Z-9d635a` (4/10: log lines 198 and 350); R-039;
+  `GameGroupTests`, `GroupNumbersTests`.
+- Last updated: 2026-12-04 (T-128)
 
 ### CardHouse: My Team, the collection and lineups (T-108)
 - Status: confirmed (five runs with a throwaway server, never committed) for the requests, what

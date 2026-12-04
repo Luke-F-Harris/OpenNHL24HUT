@@ -32,6 +32,7 @@ public sealed class UtilHandlerTests
                 ("APPEAR_OFFLINE_POLL_INTERVAL", "-1"),
                 ("consoleClientId", "HUTLOCAL-client-id"),
                 ("consoleClientSecret", "HUTLOCAL-client-secret"),
+                ("GAMESETUP_MODE_KEY", "NHL_GAMETYPE"),
                 ("identityRedirectUri", "http://127.0.0.1/hutlocal-redirect"),
                 ("MAIN_HUB_FEATURED_TILE_1", "0"),
                 ("MAIN_HUB_FEATURED_TILE_2", "0"),

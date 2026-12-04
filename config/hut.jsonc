@@ -296,11 +296,24 @@
       // limit does is unknown.
       "ability_point_limit": 0,
       // The game group's name prefix and the name of the template the group is asked to be made
-      // from, 1 to 64 characters, and the configuration's operation timeout, 1 or more (likely
-      // seconds).
+      // from, 1 to 64 characters. A request to make a group from another template is refused.
       "group_name": "HUTLOCAL",
       "template_name": "HUTLOCAL",
-      "operation_timeout": 30,
+      // How long the game waits for each change it asks for in the setup, in milliseconds,
+      // 1 or more (R-039 section 3: with 30 the game left the setup at once). 30000 is our
+      // own choice.
+      "operation_timeout": 30000,
+      // The game group (T-128, R-039 section 1). The number of the first group, 1 or more: each
+      // further one gets a higher number, kept in data\group-number.txt under paths.local_root,
+      // because the game destroys a group whose number it has seen before.
+      "first_group_number": 7101,
+      // The shared random seed and the protocol version hash of the group, 0 or more each.
+      // Made-up values; what the game does with them is unknown.
+      "group_seed": 12345,
+      "group_protocol_version_hash": 1,
+      // The error number a refused GameManager request is answered with: matchmaking, other
+      // players' games, a group that is not the one user's own (REQ-054). Not 0.
+      "refusal_error_code": 1,
     },
 
     // The one user the game's login request is answered with (R-022). Every value is a
@@ -329,6 +342,11 @@
         "consoleClientId": "HUTLOCAL-client-id",
         "consoleClientSecret": "HUTLOCAL-client-secret",
         "identityRedirectUri": "http://127.0.0.1/hutlocal-redirect",
+        // R-039 section 2: the name of the game group's attribute whose value must be
+        // "OnlineGameSetup_<mode>"; without this pair the game leaves the group it asked for
+        // (error popup, middle number 21026). "NHL_GAMETYPE" is our choice: the attribute of
+        // the game's request that already holds that value.
+        "GAMESETUP_MODE_KEY": "NHL_GAMETYPE",
         // R-020: seconds between the game's profile requests to the console's web
         // service after the sign-in. -1, our own choice: no repeats (the sign-in still
         // sends one). Missing counts as 0: a request on every update.
