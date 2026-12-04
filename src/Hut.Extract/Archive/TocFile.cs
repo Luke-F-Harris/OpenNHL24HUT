@@ -52,6 +52,12 @@ public sealed class TocFile
             }
         }
 
+        // The count is only a claim: check it against the file before reserving memory for it.
+        if (16L * BundleCount > Math.Max(0, body.Length - (long)BundleTableAt))
+        {
+            throw new ArchiveFormatException($"{label}: claims {BundleCount} bundles, more than the file can hold");
+        }
+
         var bundles = new List<BundleRef>(BundleCount);
         for (var i = 0; i < BundleCount; i++)
         {

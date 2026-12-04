@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using Hut.Extract.Archive;
 
 namespace Hut.Extract.Tests;
@@ -106,6 +107,40 @@ public class TocFileTests
         var bytes = MadeUp.Toc([new("b", 1, NoBlocks)], huffman: false);
         bytes[TocFile.BodyStart + 8] = 0x7F;
 
+        Assert.Throws<ArchiveFormatException>(() => TocFile.Parse(ArchiveLayer.Base, "a.toc", bytes));
+    }
+
+    [Fact]
+    public void A_false_bundle_count_is_refused_before_memory_is_reserved_for_it()
+    {
+        // A list for a million bundles would take over 20 MB; the file itself is tiny.
+        const int Claimed = 1_000_000;
+        var bytes = MadeUp.Toc([new("b", 1, NoBlocks)], huffman: false);
+        BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(TocFile.BodyStart + 8), Claimed);
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var refused = Record.Exception(() => TocFile.Parse(ArchiveLayer.Base, "a.toc", bytes));
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.IsType<ArchiveFormatException>(refused);
+        Assert.True(allocated < 1_000_000, $"{allocated} bytes were reserved for a file of {bytes.Length}");
+    }
+
+    [Fact]
+    public void A_bundle_table_may_end_exactly_at_the_end_of_the_file()
+    {
+        // The made-up file with a copy of its bundle table moved to the very end.
+        var made = MadeUp.Toc([new("b", 7, NoBlocks)], huffman: false);
+        var tableAt = TocFile.BodyStart + BinaryPrimitives.ReadInt32BigEndian(made.AsSpan(TocFile.BodyStart + 4));
+        byte[] bytes = [.. made, .. made.AsSpan(tableAt, 16)];
+        BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(TocFile.BodyStart + 4), made.Length - TocFile.BodyStart);
+
+        var bundle = Assert.Single(TocFile.Parse(ArchiveLayer.Base, "a.toc", bytes).Bundles);
+        Assert.Equal("b", bundle.Name);
+        Assert.Equal(7u, bundle.Size);
+
+        // One more bundle than the file holds.
+        BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(TocFile.BodyStart + 8), 2);
         Assert.Throws<ArchiveFormatException>(() => TocFile.Parse(ArchiveLayer.Base, "a.toc", bytes));
     }
 }

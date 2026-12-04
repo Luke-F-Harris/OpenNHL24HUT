@@ -1543,3 +1543,11 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Open for the owner: whether a Squad Battles match counts as ranked or unranked for REQ-031 (before T-119 closes); the decision after T-116 before T-117; no task yet proves a match from the Rivals screen; admin grants have no task.
 - Research file numbers given to the new spikes: R-039 (T-116), R-040 (T-118), R-041 (T-124).
 - Next: T-110.
+
+## 2026-12-04 - T-110: Archive index, refuse a false bundle count (build)
+- Changed: `src\Hut.Extract\Archive\TocFile.cs` refuses a claimed bundle count whose table (16 bytes per bundle) does not fit between the table's place and the end of the file, before the list is reserved; two tests in `tests\Hut.Extract.Tests\ArchiveIndexTests.cs` (a claim of a million bundles reserves under 1 MB; a table ending exactly at the end of the file is read, one bundle more is refused); `feature_list.json` (T-110 passes).
+- Tests first: the new memory test failed before the fix (24001224 bytes reserved for a 654-byte file). No existing test changed. The extraction tests went from about 14 s to 1 s, because `Huge_bundle_count_is_refused` no longer asks for the memory of about two billion bundles.
+- Verified: `dotnet test Hut.sln` all pass without the game (extraction 97 of 97, with `Huge_bundle_count_is_refused`); `scripts\init.ps1` exit 0 (includes `check-repo.ps1`) at the start and after the change; extra check, read only: `hut-extract index` on the installed game read 15 index files and 149902 bundles, 0 failed; `scripts\snapshot-game.ps1 -Compare` exit 0. No game run, no setting changed.
+- Result: passes=true.
+- Noted, not changed (outside this task): the same pattern (memory reserved from an unchecked claim) remains for the name tree's word count in `TocFile.cs` (`new int[tableWords]`) and for the chunk count in `BundleRecord.ChunkIds`.
+- Next: T-111.

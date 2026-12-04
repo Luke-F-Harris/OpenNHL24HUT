@@ -1279,7 +1279,7 @@
       "dotnet test Hut.sln passes without the game; Huge_bundle_count_is_refused passes, and a test shows that a claimed count larger than the file can hold is refused with the archive format error without memory being reserved for that count, while a well-formed made-up index file is still read.",
       "check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-111",
