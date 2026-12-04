@@ -1670,6 +1670,7 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `OUTC` and `OCTC` (`TEIN` 0, `TELI` 1, `TESL` 0, `TEST` 1); `OCFG` (`OENA` 0); `OSTM` empty;
   `OTMD` empty; `OGNP`, `OTMP` and `GSOT` from the settings ("HUTLOCAL", "HUTLOCAL", 30). Only the
   setup modes of the settings are answered. REQ-054: nothing but play against the CPU is offered.
+  Correction (T-116): `GSOT` is read as milliseconds, so the setting's 30 is far too short.
 - Order seen (run): Squad Battles after the period length: 707 opponent (`TYPE` 1), 707 own, 1022,
   301; Options on "edit lineup": 908, 9/1 twice, 707 own with `SSON` 1, 2072/10, 30722/13 (not
   answered, default refusal), 4/10. Rivals after Play now: 4103, 707 own, 1022, 301; Options: 908,
@@ -1682,6 +1683,50 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Evidence: session `20261204-183006Z-36ec67` (4/10: messages 96 and 168); R-036; R-037;
   `MatchSetupTests`, `MatchSetupConfigTests`.
 - Last updated: 2026-12-04 (T-114)
+
+### GameManager and GameSetup: the game group and the setup screen (T-116)
+- Status: confirmed (five runs with a throwaway server, never committed) for the requests, their
+  order and what our made-up replies and notifications led to; message types matched by name
+  and tags. What EA sends is unknown. The setup screen was reached; no match was started.
+- Direction: both
+- Transport: Blaze (4 `GameManager`, 2072 `GameSetup`, 9 `Util` `preAuth`, 2148 `CardHouse`)
+- Needed configuration: `preAuth` pair `GAMESETUP_MODE_KEY` = the name of a game attribute whose
+  value must be `OnlineGameSetup_<mode>` (we sent `NHL_GAMETYPE`; code `0x50b9bd0`, `0x509dba9`;
+  run). Without it the group is left: popup, middle code 21026.
+- Group: 4/10 reply `GID`, `JGS` 0, then notification 4/20 `NotifyGameSetup` (`GAME`
+  `ReplicatedGameData`, `PROS` one `ReplicatedGamePlayer`, `REAS` member 0 `DLSC`; the fields
+  sent are listed in R-039 section 1; which are required is unknown). Then 4/65 (empty success,
+  4/30 `NotifyPlayerJoinCompleted`), 4/15 (empty success, 4/71, 4/100 `GSTA` 130, 4/30), 4/177
+  three times (empty success). Leaving: 4/22 `REAS` 8 (4/40 `NotifyPlayerRemoved`), 4/66. A
+  group number used before is destroyed by the game (4/2).
+- Setup requests, in order: 2072/60 `onJoinGameSetupGroup`, 70 `addController`, 30722/13, 80
+  `setControllerSettings`, 90 `joinSide` (side 0, own custom team), 100 `setTeamInfo` (side 1:
+  Squad Battles `CTID` the chosen opponent; Rivals `CTID` 0), 380 (Squad Battles only), 370 and
+  400 per side (Rivals side 0 only), 110 `setValidityFlag`, then (Squad Battles) 707 for the
+  opponent (`TYPE` 1) three times.
+- Reply to each setup request: `GameAttributeVersionResponse` `GIVL` [{`GRUP`, `VINF` {`VNUM`}}];
+  the game waits until the game attribute `version` is at least `VNUM` (4/80
+  `NotifyGameAttribChange`; code `0x507e880`, `0x5080750`, `0x507fd90`). The wait lasts `GSOT` of
+  2072/10 **milliseconds** (run: 30 and 30000). Timed out or refused: "Invite failed".
+- Attribute text form (code `0x5077d90`, `0x50783c0`): a message's values in tag order,
+  comma-separated, no names; text quoted; inner messages `{...}`; inner lists `[...]]`; split
+  over `name_1`... above 256 characters. Confirmed (run) for `version` and `teaminfo_<side>`
+  (`TeamInfo`); the rest of the form from code only.
+- Attributes read: game `version`, `teaminfo_0`, `teaminfo_1`, `gamestateinfo` and others; player
+  `controllersinfo` (list of `ControllerInfo`), `presencestate` (names `0x943f877` to
+  `0x943f992`). `gamestateinfo` and the player attributes as we sent them showed no effect.
+- Other side's team: a change of `teaminfo_1` by the server makes the game ask 707 for that
+  user (Squad Battles: `TYPE` 1 with the squad number of the game's own match information;
+  Rivals: `TYPE` 0, `SQID` 0). Run.
+- Setup screen: opens in both modes with "Select sides", no team panels and one nameless
+  controller; Squad Battles takes no input; Rivals L2 shows "Game leader preparing settings".
+  The cause is unknown.
+- Error popup codes: the middle group is a decimal number (9999 a refused request, 21026 the
+  mode check).
+- Unknown: everything from the ready step on (230, 50, `PLAY_LOCAL_GAME`); required fields.
+- Evidence: R-039; sessions `20261204-191356Z-dd4f66`, `20261204-192915Z-ad4569`,
+  `20261204-195504Z-8c5703`, `20261204-200350Z-b34c9d`, `20261204-201125Z-348760`.
+- Last updated: 2026-12-04 (T-116)
 
 ### CardHouse: My Team, the collection and lineups (T-108)
 - Status: confirmed (five runs with a throwaway server, never committed) for the requests, what
@@ -1905,7 +1950,8 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Transport: Blaze, GameSetup 2072
 - Layout: `TeamInfo` includes `teamId`, `customTeamId` (user ID), `customTeamContext`
   (NONE 0, OWNER 1, COOP 2, OPPONENT 3).
-- Unknown: the message that carries the server's copy back, and its handling.
+- Since T-116 (run): the server's copy is the game attribute `teaminfo_<side>`, and a change of it
+  is taken over (entry "the game group and the setup screen").
 - Evidence: R-010 sections 1 and 2.
 - Last updated: 2026-11-29 (T-070)
 

@@ -1595,3 +1595,13 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Result: passes=true.
 - Not seen: no match was started, so nothing asked for the setting; the effect of `0` (no error popup in the pause menu and after the match, no visual helpers button) is for T-117 and T-118.
 - Next: T-116.
+
+## 2026-12-04 - T-116: Spike, the game group (agent runs)
+- Changed: new `docs/research/R-039-game-group.md`; `docs/protocol.md` (T-116 entry, `GSOT` unit, teams in game setup); `feature_list.json` (T-116 passes). No product code, no tracked setting changed.
+- Result in short: the game setup screen was reached from Squad Battles and from Rivals; no offline match was started (not determined): the screen shows no teams and no leading controller, cause not found, so ready and `getMatchmakingGameType` were never sent. The CPU side takes the server's opponent up to that screen; a team the server writes is taken over in both modes. No second user (REQ-054), no emulator or game change, no crash.
+- Found: `preAuth` needs `GAMESETUP_MODE_KEY` (we sent `NHL_GAMETYPE`); `GSOT` of 2072/10 is milliseconds, so `blaze.match_setup.operation_timeout` 30 is wrong (left for T-117); every setup request is answered with a version the game waits for in the group's attributes.
+- Verified: (1) and (2) R-039 written with the points the step lists. (3) five agent runs, protocol log sessions `20261204-191356Z-dd4f66`, `20261204-192915Z-ad4569`, `20261204-195504Z-8c5703`, `20261204-200350Z-b34c9d`, `20261204-201125Z-348760`; `net-report.ps1` (strict) exit 0 for all five emulator logs and `snapshot-game.ps1 -Compare` exit 0; the club was backed up first (`.local/data/backups/club-20261204-191349Z.db`) and `club.db` is unchanged (sha256 equal to the batch copy), so nothing was restored; the runs used a settings copy under `.local/research/t116`. (4) `docs/protocol.md` updated; `check-repo.ps1` exit 0; `scripts/init.ps1` exit 0 at the start and after the change.
+- Result: passes=true.
+- For the owner (ADR-0011): go on or not; the proposed split of T-117 (R-039 'Consequences'): group build, setup attributes build, spike for the usable screen and offline start, start build. T-117 as written cannot be verified before that spike.
+- Throwaway server and walks: `.local/research/t116/` (repo, spike.jsonc, hut.jsonc, boot.sh, sb.sh, try.sh, mkpush.py).
+- Next: the owner's decision on R-039.
