@@ -1503,5 +1503,58 @@
       "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
     "passes": false
+  },
+  {
+    "id": "T-128",
+    "milestone": "M5",
+    "description": "Match: build the game group as R-039 sections 1 to 3 show (the first part of the replaced T-117): the preAuth configuration GAMESETUP_MODE_KEY, the setup operation timeout in milliseconds (blaze.match_setup.operation_timeout), and the GameManager requests and notifications for a group of one user, with a new group number each time.",
+    "req_ids": ["REQ-030", "REQ-054", "REQ-111", "REQ-143", "REQ-150"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without the game; tests check that the preAuth configuration holds GAMESETUP_MODE_KEY naming a game attribute that the group carries; that the default operation timeout is 30000 and its comment in config says milliseconds and cites R-039; that GameManager 4/10, 65, 15, 177, 22, 2 and 66 are answered and the notifications 20, 30, 40, 71 and 100 sent as R-039 section 1 shows; that no group number is given twice, also across a server restart; that nothing sent names a second user and that matchmaking or a request for another player gets a defined failure; and that chosen values come from config.",
+      "MANUAL: from the hub, choosing a Squad Battles opponent and going on to the game setup, the protocol log shows 4/10, 65 and 15 answered and then GameSetup 2072/60 (onJoinGameSetupGroup) sent by the game, with no GameManager request left unhandled and one user only; error popup 21026 does not appear and the game does not crash. A second attempt, after going back through the menus or after restarting the game, reaches 2072/60 again with another group number. The setup screen is not required in this task; what the game shows after 2072/60 is recorded.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-129",
+    "milestone": "M5",
+    "description": "Match: build the setup replies as R-039 sections 3 to 5 show: the text form of game and player attributes, the group's attribute store with its version numbers and notifications, the GameSetup requests up to setValidityFlag, UserSessions lookupUsers, and the squad of the chosen opponent when the game asks for it, so that the game setup screen opens from Squad Battles.",
+    "req_ids": ["REQ-030", "REQ-041", "REQ-054", "REQ-111", "REQ-143", "REQ-150"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without the game; tests check the written attribute text form (numbers, text, a message inside a message, a list, and a value over 256 characters split over numbered names) against R-039 section 3; that GameSetup 2072/60, 70, 80, 90, 100, 110, 370, 380 and 400 are each answered as R-039 shows, those that change an attribute with a version number that the following attribute notification (4/80 or 4/90) publishes; that UserSessions 30722/13 answers with the one user; that the squad load for a listed opponent's user number returns that opponent's squad whatever its type value, and for an unlisted one an error; that a request for another human player gets a defined failure; and that chosen values come from config.",
+      "MANUAL: from the hub, choosing a Squad Battles opponent and going on opens the screen \"Hockey Ultimate Team game setup\" (pictures); the protocol log shows the requests from 2072/60 to 2072/110 answered and the squad of the chosen opponent asked (2148/707) and answered with success; the screen stays open for at least one minute with no error popup and no crash, and the log shows one user only. Teams shown on the screen, input on it and a started match are not required in this task; what is seen is recorded.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-130",
+    "milestone": "M5",
+    "description": "Spike: the setup screen and the offline start. Find why the game setup screen shows no teams and no leading controller and what makes it usable, and what takes the game from there through the ready step and the matchmaking game type request with PLAY_LOCAL_GAME to a started offline CPU match from Squad Battles (R-039 sections 6 and 7). Finding in docs/research/R-042-setup-screen-and-start.md.",
+    "req_ids": ["REQ-030", "REQ-041", "REQ-054", "REQ-111", "REQ-150"],
+    "verification_steps": [
+      "docs/research/R-042-setup-screen-and-start.md exists with question, method, evidence, conclusion.",
+      "The finding states, with a confidence for each and the log sessions or binary addresses it rests on: why the setup screen showed no teams and no leading controller (or that this was not determined) and whether it was made usable; the requests, replies and server notifications from there to the start of a match as far as established; whether an offline match started (yes, no or not determined); which team and players each side had, and whether the CPU side took our opponent; whether anything needs a second user (REQ-054: if so, work stops) or a change to the emulator or the game; what crashes or fails; the proposed build work for T-131 with its size and any proposed split; the questions left to the owner; and what is unknown.",
+      "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs/protocol.md is updated; check-repo.ps1 exits 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-131",
+    "milestone": "M5",
+    "description": "Match: build the start of the match as R-042 shows, so that a CPU match with the saved lineup starts from Squad Battles in the game and gameplay runs.",
+    "req_ids": ["REQ-030", "REQ-041", "REQ-054", "REQ-111", "REQ-143", "REQ-150"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without the game; tests check every message and field that R-039 and R-042 report as required from the game setup screen to the start of the match, that chosen values come from config, and that matchmaking or a request for another player gets a defined failure.",
+      "MANUAL: from the hub, choosing a Squad Battles opponent, making the choices the game offers on the way and going through the game setup starts a match against the CPU in which gameplay runs. Pictures taken in the match or its menus show players of the saved lineup on the player's side and, on the CPU side, the chosen server opponent, or, only where R-039 or R-042 shows that this cannot be done and the owner has accepted that, the opponent that finding names.",
+      "MANUAL: in that match play goes on for at least two minutes of real time, the pause menu opens and closes without an error popup, and no crash occurs. The protocol log shows one user only, and the network report shows nothing leaving the PC.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
   }
 ]

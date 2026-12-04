@@ -3,6 +3,7 @@
 Status: Approved by the owner 2026-11-27. M1 and M2 task entries are now immutable.
 M3 tasks added 2026-11-29 at the owner's request.
 M5 tasks T-110 to T-127 added 2026-12-03, owner approved.
+M5 tasks T-128 to T-131 added 2026-12-04, owner approved; they replace T-117.
 Reads with: `docs/requirements.md`, `docs/design.md`, `docs/decisions/`,
 `feature_list.json`.
 
@@ -691,8 +692,8 @@ T-103 and T-104 added 2026-12-02, owner approved (after T-101). T-102 waits for 
 | T-114 | build (manual) | Match: the replies needed before match setup | 030, 054, 111, 143, 150 | T-113 |
 | T-115 | build (manual) | Match: send the onboarding setting, value 0 | 003, 030, 111, 143, 150 | T-088 |
 | T-116 | spike | The game group, to a started offline match | 030, 041, 050, 054, 111, 150; U3, U9 | T-111, T-114, T-115 |
-| T-117 | build (manual) | Match: the game group and the offline start | 030, 041, 054, 111, 143, 150 | T-116, and the owner's decision on its finding |
-| T-118 | spike (manual) | A played match: reporting, states, quitting | 020, 030, 031, 111, 150; U7 | T-117 |
+| T-117 | build (manual) | Match: the game group and the offline start (**replaced** by T-128 to T-131, owner 2026-12-04) | 030, 041, 054, 111, 143, 150 | T-116, and the owner's decision on its finding |
+| T-118 | spike (manual) | A played match: reporting, states, quitting | 020, 030, 031, 111, 150; U7 | T-131 |
 | T-119 | build (manual) | Match: record the result once, reward, abandoned matches (**M5 gate**) | 011, 020, 031, 111, 143, 150 | T-118 |
 | T-120 | build (manual) | Lineups: storage and migration | 011, 013, 102, 143 | T-093, T-105, T-108 |
 | T-121 | build (manual) | Lineups: edit and save | 011, 013, 111, 143, 150 | T-106, T-120 |
@@ -702,6 +703,10 @@ T-103 and T-104 added 2026-12-02, owner approved (after T-101). T-102 waits for 
 | T-125 | build | Packs: definitions, drawing, storage and services | 011, 021, 022, 114, 143 | T-109, T-120 |
 | T-126 | build (manual) | Packs: store, buying, opening, unopened packs | 011, 021, 111, 114, 143, 150 | T-125 |
 | T-127 | build (manual) | Packs: item inbox, collection, quick sell, auction refusals | 012, 022, 025, 111, 114, 143, 150 | T-122, T-126 |
+| T-128 | build (manual) | Match: the game group | 030, 054, 111, 143, 150 | T-116 (and the owner's decision on it) |
+| T-129 | build (manual) | Match: the setup replies and the opponent's squad | 030, 041, 054, 111, 143, 150 | T-113, T-128 |
+| T-130 | spike | The setup screen and the offline start | 030, 041, 054, 111, 150; U3, U7 | T-129 |
+| T-131 | build (manual) | Match: the start of the match | 030, 041, 054, 111, 143, 150 | T-130, and the owner's decision where its finding asks for one |
 
 T-105 to T-109 added 2026-12-03, owner approved ("go ahead" after the M4 gate). Order:
 T-087, T-105, T-106, T-107, T-088, T-108, T-109, T-089, each by its own agent. The build
@@ -778,7 +783,8 @@ The owner's decisions of that day:
 REQ-054 stands: if the game group turns out to need a second user, work stops. Admin grants
 (M5 outline) have no task yet.
 
-Order: T-110 to T-127 in ID order, the owner's recommended order. The lineup tasks (T-120
+Order: T-110 to T-127 in ID order, the owner's recommended order (changed 2026-12-04, see
+"T-128 to T-131" below). The lineup tasks (T-120
 to T-124) and the pack tasks (T-125 to T-127) depend on no match task, so they can go on if
 the match tasks stall. T-125 follows T-120 because quick sell must know every card any
 lineup uses and both change the saved club's schema.
@@ -838,6 +844,8 @@ use made-up data; real player names and captured payloads are not committed.
 - Verify: see `feature_list.json`.
 
 ### T-117 Build: Match, the game group and the offline start
+- **Replaced** by T-128 to T-131 (owner, 2026-12-04, on R-039). Not to be worked on. Its
+  entry in `feature_list.json` is unchanged and stays `passes: false`; no task depends on it.
 - Files: `src/Hut.Blaze`, `src/Hut.Server`, `src/Hut.Core`, `config/hut.jsonc`, tests,
   `docs/protocol.md`.
 - Do: what R-039 finds, after the owner's decision. Size: 800 to 1,500 lines; it may need
@@ -850,15 +858,18 @@ use made-up data; real player names and captured payloads are not committed.
 - Question: with the shortest periods, how is a CPU match reported: which messages, which
   state values, what is resent, what happens on quitting (R-036 section 7)? Do the
   post-game screens work with the onboarding setting (R-032)?
-- Method: static reading and game runs; the owner may be needed to play. Asks the owner
-  whether a Squad Battles match counts as ranked for REQ-031 (ADR-0011).
+- Depends on T-131 (2026-12-04; before the split, T-117).
+- Method: static reading and game runs; the owner may be needed to play. Whether a Squad
+  Battles match counts as ranked for REQ-031 (ADR-0011) is answered: unranked (see "T-128 to
+  T-131" below).
 - Verify: see `feature_list.json`.
 
 ### T-119 Build: Match, record the result
 - Files: `src/Hut.Core`, `src/Hut.Data` (migration), `src/Hut.Server`, `src/Hut.Admin`,
   `config/hut.jsonc`, tests, `docs/protocol.md`.
 - Do: design 3.6: record exactly once, match reward from a table in config, abandoned-match
-  rule (REQ-020, 031), from R-040 and the owner's answer on ranked or unranked. Size: 500
+  rule (REQ-020, 031), from R-040 and the owner's answer on ranked or unranked: a Squad
+  Battles match is **unranked** (owner, 2026-12-04, see "T-128 to T-131" below). Size: 500
   to 800 lines. **M5 gate: a CPU match result is saved.**
 - Verify: see `feature_list.json`.
 
@@ -917,6 +928,58 @@ use made-up data; real player names and captured payloads are not committed.
 - Do: 414, 700 empty success, 307 to the collection only, 403 in one transaction with error
   198756 for a lineup card, `PRIC` on every card sent (707, 802, 401, 414); the collection
   search lists the collection only (R-038 sections 2, 3, 6 and 7). Size: 350 to 550 lines.
+- Verify: see `feature_list.json`.
+
+### T-128 to T-131: the split of T-117
+
+Added 2026-12-04, owner approved, from R-039. Asked whether to continue the match path and to
+split T-117 as R-039 proposes (T-117 staying unfinished, marked as replaced), the owner
+answered "yes". REQ-054 stands: if anything needs a second user, work stops.
+
+**Order** (owner approved; it takes the place of "lowest task ID first"): T-128, T-129,
+T-130, T-131, then T-118, T-119, then T-121 to T-127. The lineup and pack tasks still depend
+on no match task, so they can go on if the match tasks stall.
+
+**Squad Battles is unranked** for REQ-031: a match with no reported result records nothing.
+The owner was asked whether such a match is ranked, answered "go" to a message recommending
+unranked, and had been told that this would be read as accepting it unless they said
+otherwise (recorded 2026-12-04). T-119 puts this in a setting that cites it. REQ-031 itself
+assigns no mode to either kind and is unchanged.
+
+### T-128 Build: Match, the game group
+- Files: `src/Hut.Blaze`, `src/Hut.Server`, `src/Hut.Core`, `config/hut.jsonc`, tests,
+  `docs/protocol.md`.
+- Do: R-039 sections 1 to 3: `GAMESETUP_MODE_KEY` (`NHL_GAMETYPE`) in the `preAuth`
+  configuration; `blaze.match_setup.operation_timeout` is milliseconds (30000, comment
+  corrected); GameManager 4/10, 65, 15, 177, 22, 2 and 66 with notifications 20, 30, 40, 71
+  and 100 for one group of one user, a new group number each time. Size: 400 to 550 lines.
+- Verify: see `feature_list.json`.
+
+### T-129 Build: Match, the setup replies and the opponent's squad
+- Files: as T-128.
+- Do: R-039 sections 3 to 5: the attribute text form, the group's attribute store, 2072/60,
+  70, 80, 90, 100, 110, 370, 380 and 400 with version replies and notifications 4/80 and
+  4/90, 30722/13, and 707 answered by user number for an opponent with any type. The screen
+  is expected to open as in R-039 section 6: without teams and without taking input. Size:
+  350 to 500 lines.
+- Verify: see `feature_list.json`.
+
+### T-130 Spike: The setup screen and the offline start
+- Output: `docs/research/R-042-setup-screen-and-start.md`. Time box: 3 sessions.
+- Question: why does the setup screen show no teams and no leading controller, and what takes
+  the game from a usable screen through ready (2072/230) and `getMatchmakingGameType` (50)
+  with `PLAY_LOCAL_GAME` to a started offline match (R-039 sections 6 and 7)? This is the
+  main remaining risk of the match path.
+- Method: as T-107. Start at `controllersinfo` (readers `0x5077720` and `0x50bcd40`, the
+  controller info job `0x352c9ef`). "Not determined" with the finding written is a result;
+  T-131 then waits for the owner.
+- Verify: see `feature_list.json`.
+
+### T-131 Build: Match, the start of the match
+- Files: as T-128, plus what R-042 names. A change to the emulator or the game needs the
+  owner's approval first.
+- Do: what R-042 finds. Also check the pause menu with the onboarding setting (R-032). Size:
+  roughly 200 to 500 lines, a guess until T-130.
 - Verify: see `feature_list.json`.
 
 ### M6: Local Rivals
@@ -986,24 +1049,24 @@ tasks of section 6 so far.
 | 023 Admin grants and void | SHOULD | D7, D12 | | M5, M6 |
 | 024 Objectives and sets | COULD | D6 | | M7+ |
 | 025 Auction House absent | MUST | D6 | T-109, T-127 | M5 |
-| 030 CPU match with HUT lineup | MUST | D7 | T-035, T-088, T-107, T-112 to T-118 | M5 |
+| 030 CPU match with HUT lineup | MUST | D7 | T-035, T-088, T-107, T-112 to T-118, T-128 to T-131 | M5 |
 | 031 Record results | MUST | D7, D11 | T-107, T-118, T-119 | M5 |
 | 040 Team strength | MUST | D8 | | M6 |
-| 041 Matched random opponent | MUST | D8 | T-035, T-107, T-113, T-116, T-117 | M5, M6 |
+| 041 Matched random opponent | MUST | D8 | T-035, T-107, T-113, T-116, T-117, T-129 to T-131 | M5, M6 |
 | 042 Chemistry, name, logo | SHOULD | D8 | T-113 | M6 |
 | 043 Difficulty scaling | SHOULD | D8 | | M6 |
 | 050 Local Rivals | MUST | D9 | T-035, T-070, T-107, T-112, T-116 | M5, M6 |
 | 051 Local Champions | SHOULD | D9 | | M7+ |
 | 052 Local Rush | COULD | D9 | | M7+ |
 | 053 (merged into 050) | | | | |
-| 054 No human-opponent emulation | MUST | D7 | T-114, T-116, T-117 | M3, M5 |
+| 054 No human-opponent emulation | MUST | D7 | T-114, T-116, T-117, T-128 to T-131 | M3, M5 |
 | 055 Authentic Rivals rules | COULD | D9 | | M7+ |
 | 100 Game folder read-only | MUST | D2, D17 | T-009, T-012, T-013, T-033, T-094 to T-098 | every manual run |
 | 101 Backups before risk | MUST | D17 | T-013, T-024 | |
 | 102 Database backup and reset | MUST | D11, D12 | T-105, T-120 | M4 |
 | 103 Robust server | MUST | D5, D15 | T-007, T-044, T-047, T-048, T-050, T-110 | |
 | 110 Loopback only | MUST | D3 | T-005, T-007, T-065 | |
-| 111 No external game traffic | MUST | D2, D3 | T-021, T-023, T-024, T-025, T-026, T-033, T-039, T-041, T-045, T-046, T-052, T-056, T-057, T-058, T-060, T-040, T-061, T-062, T-064, T-066, T-069, T-073, T-075, T-076, T-077, T-078, T-079, T-080, T-081, T-082 to T-089, T-090, T-091, T-092, T-100, T-101, T-102, T-103, T-104, T-106 to T-109, T-112 to T-119, T-121 to T-124, T-126, T-127 | every manual run |
+| 111 No external game traffic | MUST | D2, D3 | T-021, T-023, T-024, T-025, T-026, T-033, T-039, T-041, T-045, T-046, T-052, T-056, T-057, T-058, T-060, T-040, T-061, T-062, T-064, T-066, T-069, T-073, T-075, T-076, T-077, T-078, T-079, T-080, T-081, T-082 to T-089, T-090, T-091, T-092, T-100, T-101, T-102, T-103, T-104, T-106 to T-109, T-112 to T-119, T-121 to T-124, T-126, T-127, T-128 to T-131 | every manual run |
 | 112 Clean repository | MUST | D17 | T-001, T-003, T-011, T-031, T-046, T-096, T-098 | |
 | 113 Untrusted data | MUST | Design section 1 note | | AGENTS.md (Phase 4) |
 | 114 No real money | MUST | D3, D6 | T-089, T-109, T-125 to T-127 | M5 |
@@ -1015,6 +1078,6 @@ tasks of section 6 so far.
 | 140 One-command setup | MUST | D17 | T-002, T-003, T-004 | init.ps1 (Phase 4) |
 | 141 Start and stop | MUST | D17 | T-008, T-024, T-037 | |
 | 142 Separate emulator build | MUST | D2, D17 | T-010, T-011, T-012, T-013, T-061, T-062 | |
-| 143 Tests without the game | SHOULD | D16 | T-002, T-003, T-047, T-048, T-049, T-054, T-055, T-057, T-058, T-064 to T-066, T-069, T-073, T-075, T-077, T-078, T-080, T-082, T-084, T-087, T-090, T-091, T-093 to T-100, T-101, T-102, T-104, T-105, T-106, T-110 to T-115, T-117, T-119 to T-123, T-125 to T-127 | |
-| 150 Evidence-based protocol record | MUST | D14 | T-020, T-034, T-042, T-043, T-045, T-052 to T-056, T-058, T-061 to T-063, T-067 to T-069, T-071, T-072, T-074, T-076, T-079, T-081, T-083, T-084, T-088, T-089, T-092, T-101, T-103, T-104, T-106 to T-109, T-111 to T-119, T-121 to T-124, T-126, T-127 | protocol.md (Phase 4) |
+| 143 Tests without the game | SHOULD | D16 | T-002, T-003, T-047, T-048, T-049, T-054, T-055, T-057, T-058, T-064 to T-066, T-069, T-073, T-075, T-077, T-078, T-080, T-082, T-084, T-087, T-090, T-091, T-093 to T-100, T-101, T-102, T-104, T-105, T-106, T-110 to T-115, T-117, T-119 to T-123, T-125 to T-127, T-128, T-129, T-131 | |
+| 150 Evidence-based protocol record | MUST | D14 | T-020, T-034, T-042, T-043, T-045, T-052 to T-056, T-058, T-061 to T-063, T-067 to T-069, T-071, T-072, T-074, T-076, T-079, T-081, T-083, T-084, T-088, T-089, T-092, T-101, T-103, T-104, T-106 to T-109, T-111 to T-119, T-121 to T-124, T-126, T-127, T-128 to T-131 | protocol.md (Phase 4) |
 | 151 Session-independent memory | MUST | Phase 4 harness | T-001, T-004 | AGENTS.md, progress.md |

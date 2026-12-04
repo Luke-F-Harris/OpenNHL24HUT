@@ -1615,3 +1615,12 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Result: passes=true.
 - For T-121: store a save with `ClubStore.SaveLineup` and pack the five fields with `LineupFields.Pack`; 708 must refuse a `LNS` not of 75 numbers or an unknown `SQID`; `PLRS` of 707 still holds every card of the club.
 - Next: T-121 (T-117 waits for the owner).
+
+## 2026-12-04 - Plan: T-117 split into T-128 to T-131 (documents only)
+- Owner (2026-12-04): continue the match path and split T-117 as R-039 proposes (answer "yes").
+- Changed: `feature_list.json` (T-128 to T-131 added, all passes=false; no existing entry changed); `docs/tasks.md` (rows, dependencies, sections, order, T-117 marked replaced, T-118 now depends on T-131, traceability); ADR-0011 (dated update); `docs/design.md` 3.6 (one sentence: Squad Battles unranked).
+- Order: T-128, T-129, T-130 (spike, R-042), T-131, then T-118, T-119, then T-121 to T-127. This takes the place of the lowest-ID rule.
+- Squad Battles unranked for REQ-031: recorded from the owner's "go" to a message recommending it, which they were told would be read as acceptance. Requirements unchanged.
+- T-117: entry untouched, stays passes=false; not to be worked on.
+- Verified: the feature list parses and only the four entries are new; `check-repo.ps1` and `scripts\init.ps1` exit 0; `.local\data\club.db` unchanged (sha256 32409f03...). No game run.
+- Next: T-128.

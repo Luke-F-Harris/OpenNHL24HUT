@@ -52,3 +52,11 @@ server support for Squad Battles a later item that does not delay Rivals.
   abandoned-match rule of REQ-031. The owner is asked before that rule is closed (T-119).
 - T-117 (building the game group) starts only after the owner has seen the finding of
   T-116 and decided to go on.
+
+## Update 2026-12-04
+
+After the finding of T-116 (R-039: the game setup screen is reached with the server's
+opponent, no match started yet) the owner decided to go on with the match path and to split
+T-117 into T-128 to T-131 (`docs/tasks.md`). A Squad Battles match counts as unranked for
+REQ-031: the owner answered "go" to a message recommending it, having been told this would be
+read as accepting it unless they said otherwise.

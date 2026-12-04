@@ -358,7 +358,8 @@ The way from the hub to a match (amended 2026-12-03, R-036):
   is **[U]**. If it needs a second user, work stops (REQ-054).
 - **[H]** (static, R-010) After the group come the setup screen, `setTeamInfo` and
   `getMatchmakingGameType`, where the answer `PLAY_LOCAL_GAME` starts an offline match.
-- The first CPU match is proven in Squad Battles (ADR-0011).
+- The first CPU match is proven in Squad Battles (ADR-0011). A Squad Battles match counts
+  as unranked for REQ-031: left without a report, it records no result (owner, 2026-12-04).
 - The `preAuth` configuration sends `ONBOARDING_SETTINGS_ENABLED_HUT` with the value `0`
   (owner, 2026-12-03). **[C]** (static, R-032) The game reads it at gameplay setup, from
   the pause menu and after the match; `0` keeps the ordinary setting context and hides
