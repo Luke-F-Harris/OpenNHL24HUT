@@ -63,6 +63,7 @@ public static class CardHouseHandlers
     public const ushort SetTutorialViewed = 2006;
     public const ushort TrnmntEligibility = 908;
     public const ushort SpecialAbilityCalculation = 1022;
+    public const ushort GetRivalsInfoForUser = 4114;
 
     private const string PackSource = "starter_pack";
     private const string SquadSource = "starter_squad";
@@ -215,6 +216,22 @@ public static class CardHouseHandlers
             // How the game reads a viewed tutorial back is unknown, so nothing is saved.
             [(Component, SetTutorialViewed)] = _ => new BlazeReply(
                 Note: "a tutorial was viewed: an empty success, nothing saved (R-036)"),
+
+            // Asked while a match is configured, also in Squad Battles (R-042 section 3). Only
+            // for the one user and the listed opponents (REQ-054).
+            [(Component, GetRivalsInfoForUser)] = request =>
+            {
+                var user = Integer(request.Body, "USER");
+                var battles = config.SquadBattles;
+                return user == config.Login.BlazeId
+                    || (user >= battles.FirstOpponentUserId && user < (long)battles.FirstOpponentUserId + battles.OpponentCount)
+                    ? new BlazeReply(
+                        MatchSetupReplies.RivalsInfo(config.MatchSetup, user),
+                        Note: "a placeholder rivals info of the user (R-042, T-131)")
+                    : new BlazeReply(
+                        ErrorCode: config.MatchSetup.RefusalErrorCode,
+                        Note: "refused: neither the one user nor a listed opponent (REQ-054)");
+            },
 
             // Before match setup (R-036, R-037, T-114): no club data, and nothing is saved.
             [(Component, SpecialAbilityCalculation)] = request => new BlazeReply(

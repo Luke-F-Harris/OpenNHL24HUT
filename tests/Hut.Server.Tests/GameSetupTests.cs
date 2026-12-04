@@ -90,11 +90,11 @@ public sealed partial class GameGroupTests
 
         // The 23 values of ControllerInfo in tag order; side 3 is "no side yet".
         Assert.Equal(
-            $"{{0,0,0,[]],\"HUTPlayer\",\"\",0,1,0,1,1,0,0,20,\"{ConsoleUser}\",0,-1,0,0,3,{User},1,0}}",
+            $"{{0,0,0,[],\"HUTPlayer\",\"\",0,1,0,1,1,0,0,20,\"{ConsoleUser}\",0,-1,0,0,3,{User},1,0}}",
             Map(Published(added, PlayerAttributes))["controllersinfo"]);
         var player = Map(Published(joined, PlayerAttributes));
         Assert.Equal(
-            $"{{0,0,0,[]],\"HUTPlayer\",\"\",0,1,0,1,1,0,0,20,\"{ConsoleUser}\",0,-1,0,0,1,{User},1,0}}",
+            $"{{0,0,0,[],\"HUTPlayer\",\"\",0,1,0,1,1,0,0,20,\"{ConsoleUser}\",0,-1,0,0,1,{User},1,0}}",
             player["controllersinfo"]);
         Assert.Equal($"\"HUTPlayer\",\"\",{{-1,0,{User},-1,0,-1,0,-1}},1,20,\"{ConsoleUser}\",1", player["userinfo"]);
         var game = Map(Published(joined, GameAttributes));
@@ -161,7 +161,7 @@ public sealed partial class GameGroupTests
         Assert.Equal($"0,0,0,1,1,0,0,0,0,0,{User},64,0,0,0,0,0", Map(Published(joined, GameAttributes))["gamestateinfo"]);
         Assert.Equal("4", Map(Published(joined, PlayerAttributes))["presencestate"]);
         Assert.Equal(
-            $"{{0,7,0,[]],\"HUTPlayer\",\"\",0,1,0,1,1,0,0,20,\"{ConsoleUser}\",0,-1,4,0,3,{User},1,0}}",
+            $"{{0,7,0,[],\"HUTPlayer\",\"\",0,1,0,1,1,0,0,20,\"{ConsoleUser}\",0,-1,4,0,3,{User},1,0}}",
             Map(Published(added, PlayerAttributes))["controllersinfo"]);
     }
 

@@ -6,7 +6,8 @@ namespace Hut.Server;
 /// <summary>
 /// The text a game group's attribute holds a message in (R-039 section 3): the message's values in
 /// tag order, comma separated and without names, numbers in decimal, text in quotes, a message
-/// inside as {...} and a list inside as [...]]. The game's readers take a value of exactly
+/// inside as {...} and a list inside as [...] (T-131, R-042 section 1: with a second closing bracket the
+/// game drops the list). The game's readers take a value of exactly
 /// <see cref="PieceLength"/> characters to go on in the attribute of the same name with _0, then _1
 /// and so on (T-129, from the binary).
 /// </summary>
@@ -33,7 +34,7 @@ public static class AttributeText
         TdfInteger number => number.Value.ToString(CultureInfo.InvariantCulture),
         TdfText text => Quoted(text.Value),
         TdfStruct message => "{" + Write(message) + "}",
-        TdfList list => "[" + string.Join(',', list.Items.Select(Form)) + "]]",
+        TdfList list => "[" + string.Join(',', list.Items.Select(Form)) + "]",
         _ => throw new ArgumentException($"The attribute form of a {value.WireType} value is unknown."),
     };
 

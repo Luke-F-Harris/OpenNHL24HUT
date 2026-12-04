@@ -32,6 +32,13 @@ public sealed class MatchSetupConfigTests
     [InlineData("\"presence_state\": 20")]
     [InlineData("\"controller_colour\": 12")]
     [InlineData("\"user_flags\": -1")]
+    [InlineData("\"preview_mmjs\": -1")]
+    [InlineData("\"preview_mmpc\": -1")]
+    [InlineData("\"preview_mmsi\": -1")]
+    [InlineData("\"rivals_info_division\": -1")]
+    [InlineData("\"rivals_info_wins\": -1")]
+    [InlineData("\"rivals_info_losses\": -1")]
+    [InlineData("\"rivals_info_overtime_losses\": -1")]
     public void A_value_that_does_not_fit_is_refused(string setting) =>
         Assert.Throws<ConfigException>(() => Parse($$"""{ "blaze": { "match_setup": { {{setting}} } } }"""));
 
@@ -85,6 +92,17 @@ public sealed class MatchSetupConfigTests
         Assert.Equal((3, -1, 9), (setup.PresenceState, setup.ControllerColour, setup.UserFlags));
     }
 
+    [Fact]
+    public void The_values_of_the_match_start_can_be_changed()
+    {
+        var setup = Parse(
+            """{ "blaze": { "match_setup": { "preview_mmjs": 1, "preview_mmpc": 2, "preview_mmsi": 3, "rivals_info_division": 4, "rivals_info_wins": 5, "rivals_info_losses": 6, "rivals_info_overtime_losses": 7 } } }""")
+            .MatchSetup;
+
+        Assert.Equal((1, 2, 3), (setup.PreviewMmjs, setup.PreviewMmpc, setup.PreviewMmsi));
+        Assert.Equal((4, 5, 6, 7), (setup.RivalsInfoDivision, setup.RivalsInfoWins, setup.RivalsInfoLosses, setup.RivalsInfoOvertimeLosses));
+    }
+
     private static string ProjectFile()
     {
         var folder = AppContext.BaseDirectory;
@@ -107,6 +125,9 @@ public sealed class MatchSetupConfigTests
         // The values the runs of R-039 sent.
         Assert.Equal((2, 2, 1), (setup.SetupGameState, setup.SetupValidity, setup.SetupJoinable));
         Assert.Equal((0, 0, 1), (setup.PresenceState, setup.ControllerColour, setup.UserFlags));
+        // The values the runs of R-042 sent.
+        Assert.Equal((0, 0, 1), (setup.PreviewMmjs, setup.PreviewMmpc, setup.PreviewMmsi));
+        Assert.Equal((10, 0, 0, 0), (setup.RivalsInfoDivision, setup.RivalsInfoWins, setup.RivalsInfoLosses, setup.RivalsInfoOvertimeLosses));
         // R-039 section 2: without this pair the game leaves the group.
         Assert.Equal("NHL_GAMETYPE", blaze.PreAuth.Config["GAMESETUP_MODE_KEY"]);
     }

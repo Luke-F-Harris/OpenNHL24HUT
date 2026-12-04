@@ -11,22 +11,32 @@ namespace Hut.Server;
 /// screen's requests up to setValidityFlag change the group's attributes (T-129, R-039 sections 3
 /// and 4): each is answered with a version number, which the attribute notification after it
 /// publishes. A request for another group, another user, a second controller or about other players
-/// is refused (REQ-054). The component's other requests, from the ready step on, are not answered
-/// yet.
+/// is refused (REQ-054). From the ready step to the start of the offline match (T-131, R-042
+/// section 3) the requests change the ready flags, the settings step, the game state and the
+/// presence; the settings preview offers no matchmaking settings, and the only kind of game is a
+/// local one against the CPU. The component's other requests are not answered.
 /// </summary>
 public static class GameSetupHandlers
 {
     public const ushort Component = 2072;
     public const ushort GetOnlineGameSetupConfig = 10;
+    public const ushort GetMatchmakingPreviewSettings = 40;
+    public const ushort GetMatchmakingGameType = 50;
     public const ushort OnJoinGameSetupGroup = 60;
     public const ushort AddController = 70;
     public const ushort SetControllerSettings = 80;
     public const ushort JoinSide = 90;
     public const ushort SetTeamInfo = 100;
     public const ushort SetValidityFlag = 110;
+    public const ushort SetGameSettingsInfo = 120;
+    public const ushort SetPresenceState = 150;
+    public const ushort SetReadyFlag = 230;
+    public const ushort SetSoloGameSettings = 240;
+    public const ushort UpdateGameType = 350;
     public const ushort SetStartingLinesInfo = 370;
     public const ushort SetChallengeGameInfo = 380;
     public const ushort SetStrategyInfoList = 400;
+    public const ushort SetGameState = 440;
 
     // onJoinLobbyGroup, setHUTPlayAFriendRequirements, bootUser, kickUnreadyUsers and
     // openToSetupMatchmaking: the binary's command names.
@@ -45,6 +55,9 @@ public static class GameSetupHandlers
 
     // GameType GAME_TYPE_PLAY_CPU: the only game offered, so not a setting (REQ-054).
     private const long PlayAgainstCpu = 1;
+
+    // PresenceState in game (R-042 section 3).
+    private const long PresenceInGame = 4;
 
     // Position POSITION_NONE.
     private const long NoPosition = -1;
@@ -98,6 +111,25 @@ public static class GameSetupHandlers
             : Incomplete());
         // The strategies' attribute is unknown: only the version changes.
         Own(SetStrategyInfoList, (body, _) => Side(body) is null ? Incomplete() : new SetupChange());
+        // From the ready step to the start of the match (T-131, R-042 section 3).
+        handlers[(Component, SetReadyFlag)] = request => groups.Change(
+            Integer(request.Body, "GSTI"), (_, kept) => Readying(request.Body, kept));
+        handlers[(Component, GetMatchmakingPreviewSettings)] = request => Integer(request.Body, "MPGT") == PlayAgainstCpu
+            ? new BlazeReply(MatchSetupReplies.Preview(config.MatchSetup), Note: "no matchmaking settings (R-042, T-131)")
+            : groups.Refuse("a preview of anything but play against the CPU");
+        Setup(SetGameSettingsInfo, (body, _, _) => GameSettings(body));
+        // Neither of these two writes an attribute that the game was seen to need.
+        Setup(UpdateGameType, (_, _, _) => new SetupChange());
+        Setup(SetSoloGameSettings, (_, _, _) => new SetupChange());
+        handlers[(Component, GetMatchmakingGameType)] = request => groups.Ask(
+            Integer(request.Body, "GSTI"),
+            () => Integer(request.Body, "MBLZ") == config.Login.BlazeId && PlayType(request.Body) == "cpu"
+                ? new BlazeReply(MatchSetupReplies.LocalGame(), Note: "play a local game against the CPU (R-042, T-131)")
+                : groups.Refuse("matchmaking, or a game of anyone but the one user against the CPU"));
+        Setup(SetGameState, (body, _, kept) => kept.State is { } state && Integer(body, "GSTA") is { } next
+            ? new SetupChange(State: Moved(state, next))
+            : Incomplete());
+        Own(SetPresenceState, Present);
         foreach (var command in ForOtherPlayers)
         {
             handlers[(Component, command)] = _ => groups.Refuse("requests about other players are not offered");
@@ -224,6 +256,50 @@ public static class GameSetupHandlers
             Controller: With(kept.Controller!, "SIDE", Number(side)),
             Game: [Sided("teaminfo", side, team)]);
     }
+
+    // setReadyFlag: the side's ready flag in the game state, home (0) or away (1).
+    private static SetupChange Readying(TdfStruct body, SetupAttributes kept) =>
+        kept.State is { } state && Integer(body, "TMSD") is { } side and (0 or 1) && Integer(body, "IRDY") is { } ready and (0 or 1)
+            ? new SetupChange(State: With(state, side == 0 ? "HRFL" : "ARFL", Number(ready)))
+            : Incomplete();
+
+    // setGameSettingsInfo: the attribute holds the request's key, an empty list and its flag, as run
+    // (R-042 section 3). The game waits for it. What the list holds is unknown.
+    private static SetupChange GameSettings(TdfStruct body) =>
+        Field(body, "GMSI") is TdfStruct settings && Field(settings, "GSTK") is TdfText key && Integer(settings, "STAF") is { } flag
+            ? new SetupChange(Game:
+            [
+                ("gamesettingsinfo", string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"{AttributeText.Write(new TdfStruct([new TdfField("GSTK", key)]))},[],{flag}")),
+            ])
+            : Incomplete();
+
+    // setPresenceState: the player's presence. "In game" while the game is configured moves the group
+    // to in game, on which the match starts; the presence alone did not (R-042 section 3).
+    private static SetupChange Present(TdfStruct body, SetupAttributes kept)
+    {
+        if (kept.State is not { } state || Integer(body, "PRST") is not { } presence)
+        {
+            return Incomplete();
+        }
+
+        var starts = presence == PresenceInGame && Integer(state, "GMST") == SetupAttributes.ConfiguringGame;
+        return new SetupChange(
+            State: starts ? Moved(state, SetupAttributes.InGame) : null,
+            Player: [("presencestate", presence.ToString(CultureInfo.InvariantCulture))]);
+    }
+
+    // The game state with the one before it kept.
+    private static TdfStruct Moved(TdfStruct state, long next) =>
+        With(With(state, "PVGS", Number(Integer(state, "GMST") ?? 0)), "GMST", Number(next));
+
+    // The "play_type" value among getMatchmakingGameType's matchmaking values.
+    private static string? PlayType(TdfStruct body) => (Field(body, "MGSV") as TdfList)?.Items
+        .OfType<TdfStruct>()
+        .Where(v => (Field(v, "MVSN") as TdfText)?.Value == "play_type")
+        .Select(v => (Field(v, "SVVL") as TdfText)?.Value)
+        .FirstOrDefault();
 
     private static bool HasController(TdfStruct body, SetupAttributes kept) =>
         Integer(kept.Controller, "DVCI") is { } device && Integer(body, "DVCI") == device;

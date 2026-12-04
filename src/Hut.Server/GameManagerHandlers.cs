@@ -106,6 +106,27 @@ public static class GameManagerHandlers
             }
         }
 
+        /// <summary>Whether the open group's match is being prepared or runs (T-131).</summary>
+        public bool PreparingMatch
+        {
+            get
+            {
+                lock (gate)
+                {
+                    return setup?.PreparingMatch ?? false;
+                }
+            }
+        }
+
+        // A question about the open group that changes nothing (T-131).
+        internal BlazeReply Ask(long? number, Func<BlazeReply> answer)
+        {
+            lock (gate)
+            {
+                return current is null || number != current.Number ? NotTheGroup() : answer();
+            }
+        }
+
         // A setup request (GameSetup, T-129): its change to the open group's attributes, answered
         // with the new version; the notifications publish the player's attributes, if one was
         // written, and the game's.

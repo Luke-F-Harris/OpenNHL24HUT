@@ -63,7 +63,7 @@ try
         TimeProvider.System);
     // A request without a handler gets the configured default reply.
     var handlers = UtilHandlers.Create(config.Blaze, TimeProvider.System, clientConfig)
-        .Concat(LoginHandlers.Create(config.Blaze))
+        .Concat(LoginHandlers.Create(config.Blaze, gameGroups))
         .Concat(OptInHandlers.Create())
         .Concat(CardHouseHandlers.Create(
             config.Blaze, config.StarterClub, catalogPath, clubStore, TimeProvider.System, config.Strength))

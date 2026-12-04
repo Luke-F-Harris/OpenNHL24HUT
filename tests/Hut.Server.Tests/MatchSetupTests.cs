@@ -78,7 +78,8 @@ public sealed class MatchSetupTests
         // Milliseconds (R-039 section 3, T-128).
         Assert.Equal(30000, Number(body, "GSOT"));
         Assert.Equal(("HUTLOCAL", "HUTLOCAL", ""), (Text(body, "OGNP"), Text(body, "OTMP"), Text(body, "OTMD")));
-        Assert.Equal((0, 1, 1), (Number(body, "OOGS"), Number(body, "OUTD"), Number(body, "ORDR")));
+        // R-042 section 2: an offline setup (OOGS), in which nobody has to be ready or required.
+        Assert.Equal((1, 1, 0, 0), (Number(body, "OOGS"), Number(body, "OUTD"), Number(body, "ORDR"), Number(body, "OTMR")));
         Assert.Equal(0, Number(Message(body, "OCFG"), "OENA"));
         foreach (var tag in new[] { "OPSE", "OPSV" })
         {
@@ -119,7 +120,7 @@ public sealed class MatchSetupTests
         Assert.Equal((1, 1, 0), (Number(cpu, "SGCL"), Number(cpu, "SGCO"), Number(cpu, "GPME")));
         Assert.Empty(Assert.IsType<TdfList>(Value(cpu, "PGTK")).Items);
         // One controller, one needed user and one needed for the group.
-        Assert.All(["OMCO", "OMCS", "OMLC", "OMRG", "OTMR"], tag => Assert.Equal(1, Number(body, tag)));
+        Assert.All(["OMCO", "OMCS", "OMLC", "OMRG"], tag => Assert.Equal(1, Number(body, tag)));
         // NO_SETUP_MATCHMAKING, and no side slots.
         Assert.Equal((0, 0), (Number(body, "SGMM"), Number(body, "OUSS")));
     }

@@ -1673,6 +1673,8 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `OUTC` and `OCTC` (`TEIN` 0, `TELI` 1, `TESL` 0, `TEST` 1); `OCFG` (`OENA` 0); `OSTM` empty;
   `OTMD` empty; `OGNP`, `OTMP` and `GSOT` from the settings ("HUTLOCAL", "HUTLOCAL", 30). Only the
   setup modes of the settings are answered. REQ-054: nothing but play against the CPU is offered.
+  Correction (T-130, T-131): with `ORDR` 1 and `OOGS` 0 no match can start; the server now sends
+  `OOGS` 1, `ORDR` 0, `OTMR` 0 (T-131 entry).
   Correction (T-116): `GSOT` is read as milliseconds, so the setting's 30 was far too short;
   since T-128 the setting is 30000.
 - Order seen (run): Squad Battles after the period length: 707 opponent (`TYPE` 1), 707 own, 1022,
@@ -1788,7 +1790,7 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   (`GVDS` = `VLDS`); 370 `startinglinesinfo_<SIDE>`; 380 `challengeinfo`. The last two names and
   forms are guesses (R-039). Our values: `blaze.match_setup` in `config\hut.jsonc`.
 - Correction (T-130): the list form built here, `[...]]`, is wrong (one bracket); the game could
-  not read `controllersinfo`. The server still writes it until T-131.
+  not read `controllersinfo`. Since T-131 the server writes `[...]`.
 - Text form: as in the T-116 entry. A text with a quote, `<` or a character outside printable
   ASCII is refused: its form is unknown. Pieces of 257 characters: confirmed (code, R-039
   section 3 correction), tests only.
@@ -1851,6 +1853,46 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Evidence: R-042; sessions `20261204-220606Z-630bd8`, `20261204-222617Z-61f79d`,
   `20261204-225520Z-a1ad6b`.
 - Last updated: 2026-12-04 (T-130)
+
+### GameSetup, UserSessions, CardHouse: the start of the match as our server answers it (T-131)
+- Status: confirmed (one run, our server): a Squad Battles match against the chosen server
+  opponent started from the setup screen, a whole period and the start of the second were run,
+  the pause menu opened and closed, and the match was quit. What EA sends is unknown. Which
+  fields are required is not narrowed down. No match was played to its end.
+- Direction: both
+- Transport: Blaze (2072 `GameSetup`, 30722 `UserSessions`, 2148 `CardHouse`, 4 `GameManager`)
+- Attribute text form: a list is `[...]` (R-042 section 1; seen working: the setup screen shows
+  the controller with the user's name).
+- 2072/10 now holds `OOGS` 1, `ORDR` 0, `OTMR` 0 (replaces the values of the T-114 entry; fixed,
+  not settings).
+- 2072/230: `gamestateinfo` `HRFL` (`TMSD` 0) or `ARFL` (`TMSD` 1) = `IRDY`; version reply. 120:
+  game attribute `gamesettingsinfo` = `"<GSTK>",[],<STAF>`; version reply. 350, 240: version
+  reply, nothing else written. 440: `gamestateinfo` `GMST` = `GSTA`, `PVGS` the one before;
+  version reply. 150: player `presencestate` = `PRST`; `PRST` 4 while `GMST` is 8 also sets
+  `GMST` 9; version reply.
+- 2072/40 (`MPGT` 1 only): `MMJS`, `MMPC`, `MMSI` (settings `preview_mmjs` 0, `preview_mmpc` 0,
+  `preview_mmsi` 1), `MMSL` empty. 2072/50 (open group in `GSTI`, `MBLZ` the local user,
+  matchmaking value `play_type` "cpu" only): `MMRL` [17], `MPGT` 1, `ATRL` empty, `MPTH`, `MPTL`,
+  `TEAM`, `XPLY` 0, `SCNR` empty.
+- 30722/13: while a side is readied or `GMST` is 8 or 9 in the open group, the user is `FLGS`,
+  `EDAT` empty, `USER` {`ID`, `ISPP` 1, `NAME`}; otherwise as in the T-129 entry. The login's
+  notifications are unchanged.
+- 2148/4114: `DVID`, `LOSS`, `OTLS`, `USER`, `WINS` (settings `rivals_info_*`: 10, 0, 0, 0) for
+  the local user or a listed Squad Battles opponent's user number.
+- Refused with `blaze.match_setup.refusal_error_code`: another or no open group, another user in
+  50 or 150, a side or ready flag other than 0 or 1, a lacking value, 40 with another game type,
+  50 with another play type, 4114 for anyone else (REQ-054).
+- Not answered (default error, as in the runs of R-042): 9/28, 2188/8 `matchRegisterStart`,
+  2188/9 `matchRegisterFinish`. At the quit the game sent 9/28, 2188/9, 9/28 twice, 4/22, 4/177,
+  4/66 and reloaded the mode; no popup, no hang, no retry of 2188/9 in the 50 seconds before the
+  close. Nothing is recorded or rewarded.
+- Seen (run): 2188/8 `DIFF` 2 and `PDLN` 3 after choosing "Pro" and "3 minutes"; the CPU side
+  was the chosen second opponent (4114 `USER` 2000000102). Skaters of the saved lineup on the
+  user's side and of that opponent's squad on the CPU side; the CPU side scored a goal. One user.
+  Both teams in the same black jersey and skater numbers 0, as in R-042; cause unknown.
+- Evidence: session `20261204-232109Z-8b052b`; R-042; `GameGroupTests` (`GameStartTests.cs`),
+  `AttributeTextTests`, `MatchSetupTests`.
+- Last updated: 2026-12-04 (T-131)
 
 ### CardHouse: My Team, the collection and lineups (T-108)
 - Status: confirmed (five runs with a throwaway server, never committed) for the requests, what

@@ -16,6 +16,9 @@ public static class MatchSetupReplies
     // Blaze::GameSetup::Position 0 to 5: the six single positions.
     private const int SinglePositions = 6;
 
+    // MatchmakingResponseType PLAY_LOCAL_GAME (R-010): the match is played on this PC.
+    private const long PlayLocalGame = 17;
+
     // SpecialAbilityCalculationResponse::AutoActivateCode AUTO_ACTIVATE_NOTHING_CHANGED.
     private const long NothingChanged = 1;
 
@@ -41,7 +44,9 @@ public static class MatchSetupReplies
 
     /// <summary>
     /// The 2072/10 reply. The only kind of game offered is play against the CPU, with one client,
-    /// one controller and one user, and no setup matchmaking (REQ-054). None of that is a setting.
+    /// one controller and one user, and no setup matchmaking (REQ-054). None of that is a setting,
+    /// nor are OOGS 1, ORDR 0 and OTMR 0, without which the game offers no Ready or never starts
+    /// the offline match (T-131, R-042 section 2).
     /// </summary>
     public static TdfStruct SetupConfiguration(MatchSetupConfig setup) => new(
     [
@@ -66,19 +71,55 @@ public static class MatchSetupReplies
         Number("OMCS", 1),
         Number("OMLC", 1),
         Number("OMRG", 1),
-        Number("OOGS", 0),
+        Number("OOGS", 1),
         Positions("OPSE"),
         Positions("OPSV"),
-        Number("ORDR", 1),
+        Number("ORDR", 0),
         new TdfField("OSTM", new TdfMap(TdfType.Integer, TdfType.Message, [])),
         Text("OTMD", ""),
         Text("OTMP", setup.TemplateName),
-        Number("OTMR", 1),
+        Number("OTMR", 0),
         Number("OUSS", 0),
         TeamEditing("OUTC"),
         Number("OUTD", 1),
         // NO_SETUP_MATCHMAKING.
         Number("SGMM", 0),
+    ]);
+
+    /// <summary>The 2072/40 reply: no matchmaking settings (T-131, R-042 section 3).</summary>
+    public static TdfStruct Preview(MatchSetupConfig setup) => new(
+    [
+        Number("MMJS", setup.PreviewMmjs),
+        Number("MMPC", setup.PreviewMmpc),
+        Number("MMSI", setup.PreviewMmsi),
+        new TdfField("MMSL", new TdfList(TdfType.Message, [])),
+    ]);
+
+    /// <summary>
+    /// The 2072/50 reply: play a local game against the CPU (R-042 section 3). It carries no game
+    /// attributes, so the difficulty and period length the player chose stand. None of it is a
+    /// setting: nothing but a local game is offered (REQ-054).
+    /// </summary>
+    public static TdfStruct LocalGame() => new(
+    [
+        new TdfField("ATRL", new TdfList(TdfType.Message, [])),
+        new TdfField("MMRL", new TdfList(TdfType.Integer, [new TdfInteger(PlayLocalGame)])),
+        Number("MPGT", PlayAgainstCpu),
+        Number("MPTH", 0),
+        Number("MPTL", 0),
+        Text("SCNR", ""),
+        Number("TEAM", 0),
+        Number("XPLY", 0),
+    ]);
+
+    /// <summary>The 2148/4114 reply: a placeholder standing of the asked user (R-042 section 3).</summary>
+    public static TdfStruct RivalsInfo(MatchSetupConfig setup, long user) => new(
+    [
+        Number("DVID", setup.RivalsInfoDivision),
+        Number("LOSS", setup.RivalsInfoLosses),
+        Number("OTLS", setup.RivalsInfoOvertimeLosses),
+        Number("USER", user),
+        Number("WINS", setup.RivalsInfoWins),
     ]);
 
     // OnlineTeamTypeConfig as run: lines and strategies may be edited, team information and

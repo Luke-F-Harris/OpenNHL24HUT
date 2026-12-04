@@ -328,6 +328,19 @@
       "controller_colour": 0,
       // The user flags in the lookup of the one user (UserSessions lookupUsers), 0 or more.
       "user_flags": 1,
+      // The three numbers of the settings preview before a match (GameSetup 2072/40), which
+      // offers no matchmaking settings (T-131, R-042 section 3), 0 or more each. Named by the
+      // reply's tags: what they mean is unknown; these are what the runs sent.
+      "preview_mmjs": 0,
+      "preview_mmpc": 0,
+      "preview_mmsi": 1,
+      // The rivals info of the one user and of a listed Squad Battles opponent (CardHouse 4114),
+      // which the game also asks for while a Squad Battles match is configured (R-042). Placeholders,
+      // 0 or more each: no standing is kept or read from a match.
+      "rivals_info_division": 10,
+      "rivals_info_wins": 0,
+      "rivals_info_losses": 0,
+      "rivals_info_overtime_losses": 0,
     },
 
     // The one user the game's login request is answered with (R-022). Every value is a

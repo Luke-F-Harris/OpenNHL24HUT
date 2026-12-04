@@ -21,6 +21,10 @@ internal sealed record SetupChange(
 /// </summary>
 internal sealed class SetupAttributes
 {
+    // GameState: configuring the game, and in it (R-042 section 3).
+    public const long ConfiguringGame = 8;
+    public const long InGame = 9;
+
     private readonly SortedDictionary<string, string> game = new(StringComparer.OrdinalIgnoreCase);
     private readonly SortedDictionary<string, string> player = new(StringComparer.OrdinalIgnoreCase);
 
@@ -46,6 +50,15 @@ internal sealed class SetupAttributes
 
     /// <summary>The ControllerInfo of the one controller, once it was added.</summary>
     public TdfStruct? Controller { get; private set; }
+
+    /// <summary>
+    /// Whether a match is being prepared or runs: a side was readied, or the game state is
+    /// configuring or in game (R-042 section 4).
+    /// </summary>
+    public bool PreparingMatch => State is { } state
+        && state.Fields.Any(f => f.Value is TdfInteger value
+            && (f.Tag is "HRFL" or "ARFL" ? value.Value == 1
+                : f.Tag == "GMST" && value.Value is ConfiguringGame or InGame));
 
     public TdfMap Game => Map(game);
 

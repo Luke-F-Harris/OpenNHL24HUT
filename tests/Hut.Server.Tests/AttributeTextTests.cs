@@ -4,7 +4,7 @@ namespace Hut.Server.Tests;
 
 /// <summary>
 /// The text form of a game group's attributes (T-129, R-039 section 3): a message's values in tag
-/// order without names, text quoted, a message inside as {...}, a list inside as [...]], and a long
+/// order without names, text quoted, a message inside as {...}, a list inside as [...] (T-131, R-042 section 1), and a long
 /// value in pieces. The values here are made up.
 /// </summary>
 public sealed class AttributeTextTests
@@ -28,8 +28,8 @@ public sealed class AttributeTextTests
             Number("PLAT", 3))));
 
     [Fact]
-    public void A_list_inside_a_message_is_a_bracket_then_two_closing_ones() => Assert.Equal(
-        "0,[]],[4,5]],[{92,0},{93,1}]]",
+    public void A_list_inside_a_message_is_in_one_pair_of_brackets() => Assert.Equal(
+        "0,[],[4,5],[{92,0},{93,1}]",
         AttributeText.Write(Message(
             Number("CLTI", 0),
             new TdfField("CTSA", new TdfList(TdfType.Message, [])),

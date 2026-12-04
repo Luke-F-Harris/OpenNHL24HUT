@@ -27,6 +27,13 @@ namespace Hut.Core.Config;
 /// <param name="PresenceState">The presence state of the player and the controller.</param>
 /// <param name="ControllerColour">The colour of the controller; -1 for none.</param>
 /// <param name="UserFlags">The user flags in the lookup of the one user.</param>
+/// <param name="PreviewMmjs">MMJS of the settings preview, 2072/40 (T-131, R-042); meaning unknown.</param>
+/// <param name="PreviewMmpc">MMPC of the settings preview; meaning unknown.</param>
+/// <param name="PreviewMmsi">MMSI of the settings preview; meaning unknown.</param>
+/// <param name="RivalsInfoDivision">The division in the rivals info of a user, 2148/4114: a placeholder.</param>
+/// <param name="RivalsInfoWins">The wins in it.</param>
+/// <param name="RivalsInfoLosses">The losses in it.</param>
+/// <param name="RivalsInfoOvertimeLosses">The overtime losses in it.</param>
 public sealed record MatchSetupConfig(
     IReadOnlyList<int> GameModes,
     IReadOnlyList<int> SetupModes,
@@ -43,10 +50,17 @@ public sealed record MatchSetupConfig(
     int SetupJoinable,
     int PresenceState,
     int ControllerColour,
-    int UserFlags)
+    int UserFlags,
+    int PreviewMmjs,
+    int PreviewMmpc,
+    int PreviewMmsi,
+    int RivalsInfoDivision,
+    int RivalsInfoWins,
+    int RivalsInfoLosses,
+    int RivalsInfoOvertimeLosses)
 {
     public static MatchSetupConfig Default { get; } =
-        new([72, 73], [64, 67], 0, "HUTLOCAL", "HUTLOCAL", 30000, 7101, 12345, 1, 1, 2, 2, 1, 0, 0, 1);
+        new([72, 73], [64, 67], 0, "HUTLOCAL", "HUTLOCAL", 30000, 7101, 12345, 1, 1, 2, 2, 1, 0, 0, 1, 0, 0, 1, 10, 0, 0, 0);
 }
 
 public sealed partial record HutConfig
@@ -71,6 +85,8 @@ public sealed partial record HutConfig
             throw new ConfigException($"{Label}.refusal_error_code must not be 0, which means success.");
         }
 
+        int Count(string key, int value) => Bounded(section, key, value, $"{Label}.{key}", 0, int.MaxValue);
+
         return new MatchSetupConfig(
             Modes("game_modes", fallback.GameModes),
             Modes("setup_modes", fallback.SetupModes),
@@ -87,6 +103,13 @@ public sealed partial record HutConfig
             Bounded(section, "setup_joinable", fallback.SetupJoinable, $"{Label}.setup_joinable", 0, 1),
             Bounded(section, "presence_state", fallback.PresenceState, $"{Label}.presence_state", 0, 19),
             Bounded(section, "controller_colour", fallback.ControllerColour, $"{Label}.controller_colour", -1, 11),
-            Bounded(section, "user_flags", fallback.UserFlags, $"{Label}.user_flags", 0, int.MaxValue));
+            Bounded(section, "user_flags", fallback.UserFlags, $"{Label}.user_flags", 0, int.MaxValue),
+            Count("preview_mmjs", fallback.PreviewMmjs),
+            Count("preview_mmpc", fallback.PreviewMmpc),
+            Count("preview_mmsi", fallback.PreviewMmsi),
+            Count("rivals_info_division", fallback.RivalsInfoDivision),
+            Count("rivals_info_wins", fallback.RivalsInfoWins),
+            Count("rivals_info_losses", fallback.RivalsInfoLosses),
+            Count("rivals_info_overtime_losses", fallback.RivalsInfoOvertimeLosses));
     }
 }

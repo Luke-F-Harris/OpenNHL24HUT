@@ -18,7 +18,10 @@ public static class LoginHandlers
     public const ushort UserAuthenticated = 8;
     public const ushort LookupUsers = 13;
 
-    public static Dictionary<(ushort Component, ushort Command), BlazeHandler> Create(BlazeConfig config)
+    /// <param name="config">The Blaze settings.</param>
+    /// <param name="groups">The game groups; while one prepares a match the lookup holds less.</param>
+    public static Dictionary<(ushort Component, ushort Command), BlazeHandler> Create(
+        BlazeConfig config, GameManagerHandlers.Groups? groups = null)
     {
         // The platform block of the last login, which the lookup of the user sends back.
         TdfStruct? platform = null;
@@ -32,13 +35,17 @@ public static class LoginHandlers
             // UserOptions: telemetry opt-out (0). No telemetry or ticker server is named.
             [(UtilHandlers.Component, PostAuth)] = _ => new BlazeReply(Message(
                 ("UROP", Message(("TMOP", Number(0)), ("UID", Number(config.Login.BlazeId)))))),
-            [(UserSessions, LookupUsers)] = request => Lookup(config, Volatile.Read(ref platform), request.Body),
+            [(UserSessions, LookupUsers)] = request => Lookup(
+                config, Volatile.Read(ref platform), groups?.PreparingMatch ?? false, request.Body),
         };
     }
 
     // lookupUsers (R-039 section 4): only the one local user exists. A request that names anyone
-    // else, by number or in another way, or nobody, is refused (REQ-054).
-    private static BlazeReply Lookup(BlazeConfig config, TdfStruct? platform, TdfStruct body) =>
+    // else, by number or in another way, or nobody, is refused (REQ-054). While a match is prepared
+    // the reply holds no console (PSN) account: given one, the game asks PSN for its profile, which
+    // cannot be answered, and gives up (T-131, R-042 section 4; that this is the failing part is
+    // likely, not shown).
+    private static BlazeReply Lookup(BlazeConfig config, TdfStruct? platform, bool preparing, TdfStruct body) =>
         Field(body, "ULST") is TdfList { Items.Count: > 0 } asked
         && asked.Items.All(i => Field(i as TdfStruct, "ID") is TdfInteger id && id.Value == config.Login.BlazeId)
             ? new BlazeReply(
@@ -48,11 +55,18 @@ public static class LoginHandlers
                         // No extended data, as at the login (R-022).
                         ("EDAT", Message()),
                         ("FLGS", Number(config.MatchSetup.UserFlags)),
-                        ("USER", Identification(config.Login, platform))),
+                        ("USER", preparing ? NameOnly(config.Login) : Identification(config.Login, platform))),
                 ]))),
-                Note: "the lookup of the one user (R-039, T-129)")
+                Note: preparing
+                    ? "the lookup of the one user without the console account, for a match (R-042, T-131)"
+                    : "the lookup of the one user (R-039, T-129)")
             : new BlazeReply(
                 ErrorCode: config.MatchSetup.RefusalErrorCode, Note: "refused: there is no other user (REQ-054)");
+
+    private static TdfStruct NameOnly(LoginConfig user) => Message(
+        ("ID", Number(user.BlazeId)),
+        ("ISPP", Number(1)),
+        ("NAME", new TdfText(user.DisplayName)));
 
     // UserIdentification of the one user; the console account's number and the platform as the
     // game itself sent them.

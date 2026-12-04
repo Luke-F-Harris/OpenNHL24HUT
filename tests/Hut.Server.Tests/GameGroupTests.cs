@@ -398,7 +398,8 @@ public sealed partial class GameGroupTests : IDisposable
         return new TestServer(new Dispatcher(
             config,
             UtilHandlers.Create(config, new Clock())
-                .Concat(LoginHandlers.Create(config))
+                .Concat(LoginHandlers.Create(config, groups))
+                .Concat(CardHouseHandlers.Create(config))
                 .Concat(GameSetupHandlers.Create(config, groups))
                 .Concat(GameManagerHandlers.Create(groups))
                 .ToDictionary()));
