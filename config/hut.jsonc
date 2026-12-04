@@ -146,9 +146,8 @@
         "rivals_season": 0,
         "squad_battles_season": 0,
 
-        // The rest of the hub loading (T-104, R-035). 4000, 4001 and 4103 (Squad Battles and
-        // Rivals states) get empty successes, and CompetitiveSeasons 13 (season list) zero counts
-        // and empty lists; they hold no setting.
+        // The rest of the hub loading (T-104, R-035). CompetitiveSeasons 13 (season list) gets zero
+        // counts and empty lists and holds no setting.
         // R-035 section 4: what the auction house user state (777) answers. true: a success whose
         // only field says that the auction house is disabled (REQ-025 leaves it out); false: the
         // plain empty success, the fallback if the disabled state misbehaves. A placeholder.
@@ -160,7 +159,108 @@
         // number if the settings above make that refusal a success. A placeholder: 1 is the
         // number that was run, and what other numbers mean here is unknown.
         "season_config_error_code": 1
-      }
+      },
+
+      // The Squad Battles screen (T-112, R-036 sections 1, 2 and 8): what the season state (4000),
+      // the user state (4001) and the ranks (4005) hold. Every value is a placeholder of our own:
+      // these are values with which the screen opened; what EA sends is unknown, which of the fields
+      // the game needs was not narrowed down, and what several of them mean is unknown. Points,
+      // wins and losses are sent as 0: no match is recorded yet.
+      "squad_battles": {
+        // The season's number (1 to 65535) and name (1 to 64 characters).
+        "season_id": 1,
+        "season_name": "Local season",
+        // Seconds from now, as the server's clock has it at each request, to the season's end and to
+        // the next season's start (not before the end). 1 to 315360000, so that the dates always lie
+        // ahead. A placeholder: no season ever ends yet.
+        "season_ends_in_seconds": 604800,
+        "next_season_starts_in_seconds": 691200,
+        // The cost of replaying an opponent, 0 or more.
+        "replay_cost": 0,
+        // The season's tiers, lowest first, at least one. The season state lists them and the ranks
+        // (4005) hold one entry for each, with the points it starts at: an empty rank list crashes
+        // the game (R-036 section 8), and the game's rank screen reads one rank per tier (likely).
+        "tiers": [
+          { "name": "Tier 1", "description": "Tier 1", "battle_points": 0 },
+          { "name": "Tier 2", "description": "Tier 2", "battle_points": 1000 },
+          { "name": "Tier 3", "description": "Tier 3", "battle_points": 2000 },
+          { "name": "Tier 4", "description": "Tier 4", "battle_points": 3000 },
+          { "name": "Tier 5", "description": "Tier 5", "battle_points": 4000 },
+        ],
+        // The user's tier (its place in the list, from 1), rank number and rank type (0 absolute,
+        // 1 percent, 2 unranked), and the refreshes of the opponent list left (0 to 255; refreshing
+        // itself is not answered).
+        "tier": 1,
+        "rank": 1,
+        "rank_type": 0,
+        "refreshes_left": 1,
+        // The "last difficulty" and "last period length" of the user state, 0 to 255. With 2 the
+        // screen preselected "Pro"; what the period number stands for is unknown (R-036 section 6).
+        "difficulty": 2,
+        "period_length": 5,
+        // The "maximum battle points" list sent with each opponent, from which the screen shows the
+        // possible points. At least 25 numbers, the length that was run; what each place stands for
+        // (likely a difficulty and period length) is unknown.
+        "max_points": [
+          1000, 1010, 1020, 1030, 1040, 1050, 1060, 1070, 1080, 1090, 1100, 1110, 1120,
+          1130, 1140, 1150, 1160, 1170, 1180, 1190, 1200, 1210, 1220, 1230, 1240,
+        ],
+        // The listed opponents are numbered from these two: the game asks for an opponent's squad
+        // with its user number and pool number (707, R-036 section 2). The user numbers must not
+        // include "blaze.login.blaze_id".
+        "first_opponent_user_id": 2000000101,
+        "first_pool_id": 11,
+        // The opponents on the screen, 1 to 255: name (1 to 64 characters), abbreviation (1 to 4),
+        // logo (a team number; the screen shows that team's logo), overall rating (0 to 99, shown as
+        // sent) and optionally "difficulty" (else the one above). Placeholders: generated opponent
+        // teams are T-113, and until then viewing an opponent's lines shows no team of theirs.
+        "opponents": [
+          { "name": "Local Owls", "abbreviation": "LOW", "logo": 5, "overall": 80 },
+          { "name": "Local Bears", "abbreviation": "LBR", "logo": 8, "overall": 80 },
+          { "name": "Local Foxes", "abbreviation": "LFX", "logo": 12, "overall": 80 },
+          { "name": "Local Rams", "abbreviation": "LRM", "logo": 20, "overall": 80 },
+        ],
+      },
+
+      // The Rivals screen (T-112, R-036 sections 1, 3 and 8): what the Rivals user state (4103)
+      // holds. Every value is a placeholder of our own, as above; the division ladder of ADR-0006 is
+      // not applied yet.
+      "rivals": {
+        // The schedule's number, 1 to 255: with 0 the Rivals tile cannot be selected.
+        "schedule_id": 1,
+        // Seconds from now to the end of the schedule, 1 to 315360000.
+        "season_ends_in_seconds": 604800,
+        // The division and its picture number (0 to 255), the skill rating (0 to 65535) and the
+        // games remaining (0 to 255; the screen of the run showed 0 with 10, why is unknown).
+        "division": 1,
+        "division_asset": 1,
+        "skill_rating": 500,
+        "games_remaining": 10,
+        // The current and the next tier: tier and picture number (0 to 255), name, and the points it
+        // spans (0 to 65535).
+        "current_tier": { "tier": 1, "asset": 1, "name": "Local tier", "min_points": 0, "max_points": 100 },
+        "next_tier": { "tier": 2, "asset": 2, "name": "Next tier", "min_points": 100, "max_points": 200 },
+        // The match settings the screen shows and the player is not asked for (R-010), 0 to 255
+        // each. With these it showed "5v5, Arcade, 5 minutes". That they take effect in play is
+        // likely, not seen.
+        "match": {
+          "skill_level": 2,
+          "period_length": 5,
+          "period_count": 3,
+          "lineup_size": 5,
+          "game_type": 0,
+          "gameplay_style": 0,
+        },
+        // The theme and its picture number (0 to 255), and the texts about the rules.
+        "theme": 0,
+        "theme_asset": 0,
+        "rules_text": "Local rules",
+        "rules_button_text": "Rules",
+        // The error number the two reward requests of the screen (4100 divisions, 4102 tiers) are
+        // refused with: no popup, and the "weekly win rewards" box keeps spinning (R-036 section 8).
+        // Not 0: what a success must hold is unknown.
+        "rewards_error_code": 1,
+      },
     },
 
     // The one user the game's login request is answered with (R-022). Every value is a

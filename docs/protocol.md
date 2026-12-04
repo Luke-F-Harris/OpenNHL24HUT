@@ -1401,7 +1401,7 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Transport: Blaze (component 2148, and 2155 `CompetitiveSeasons`)
 - Our answer, since T-104 (placeholders, `blaze.card_house.hub` in `config\hut.jsonc`): 777
   `ahGetUserStateInfo`: success with `DISA` 1 and nothing else (`auction_house_disabled`
-  false sends the plain empty success). 4000, 4001, 4103: empty successes. 2155 13: `LIVS`,
+  false sends the plain empty success). 4000, 4001, 4103: empty successes (content since T-112, below). 2155 13: `LIVS`,
   `UPCS`, `RFIS` 0 and `LVSL`, `UPSL`, `RFSL` empty lists. 2155 2: error reply from a handler,
   number `season_config_error_code` (1). 2155 4: unhandled (default refusal); if a setting
   made that refusal a success, the server refuses it with the same number. None of these needs
@@ -1580,6 +1580,44 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Evidence: R-036; R-008; R-010; sessions `20261203-164303Z-dac38f`, `20261203-165332Z-1ddd15`,
   `20261203-170257Z-4d1ecc`, `20261203-171238Z-a951f3`, `20261203-172027Z-fe4a4d`.
 - Last updated: 2026-12-03 (T-107)
+
+### CardHouse: the content of the two mode screens (T-112)
+- Status: confirmed (run, our server with the settings' placeholders) that both tiles open with
+  these replies; the fields are those of the T-107 working runs, named in the binary's reply
+  descriptions. What EA sends, and which fields the game needs, is unknown.
+- Direction: both
+- Transport: Blaze (2148 `CardHouse`)
+- 4000 reply: `SID`, `SNAM`, `SEND`, `NSST` (seconds since 1970), `TERS` (`ID`, `NAME`, `DESC`,
+  `ASST`), `SCRB`, `PSID`, `RPCS`, `LBFP`. The tile and the screen showed "season ends in
+  06:23:59" days, hours and minutes for now + 604800 s (run).
+- 4001 reply: `SID`, `SNAM`, `TIER`, `TDSC`, `TPTH`, `PNTS`, `RANK`, `RTYP`, `FRST`, `REFR`, `DIFF`,
+  `LPRI`, `HITR`, `HIPT`, `WINS`, `LOSS`, `OTLS`, `MYBT` (each `OPID`, `SID`, `RIDX`, `OPPO`,
+  `POOL`, `NAME`, `TNME`, `ABBR`, `LOGO`, `OVRL`, `MTDF`, `TMDF`, `RSLT`, `BTPT`, `REPL`, `ACTV`,
+  `MPTS` of 25 numbers, `STGY` empty, `SYNS` empty). The screen showed each opponent's name, the
+  logo of team `LOGO` and `OVRL`, `PNTS` as battle points, `REFR` as refreshes (run).
+- 4005 request `SEAS`, `UID`; reply `SEAS` and `LIST` (`TIER`, `TNAM`, `BPS`, `ASST`). The "My
+  rank" tab listed each tier's name with `BPS` as points required and marked `TIER` of 4001 as
+  current and all-time high (run). The list must not be empty (crash, T-107). Inferred from the
+  code around the crash (`0x4bddfd0`): the builder walks the season's tiers (4000 `TERS`) and
+  reads the rank at the same place, so there should be no fewer ranks than tiers; our server
+  makes both from one list.
+- 4103 reply: `SCID`, `VLSC`, `SEND`, `STAT`, `RVDV`, `CUDV`, `DVAS`, `CDAS`, `SKRT`, `REMN`,
+  `NMGP`, `PLGM` empty, `CUTR` and `NXTR` (`TIER`, `ASST`, `TNAM`, `MNPT`, `MXPT`), `GMST` (`SKLV`,
+  `PRLN`, `PRCT`, `LNSZ`, `GMTP`, `GPST`), `THME`, `TMAI`, `GRDC`, `GRBT`. The Rivals screen showed
+  "5v5, Arcade, 5 minutes", a "Rules" button, and games remaining 0 although `REMN` was 10
+  (unknown why) (run).
+- 2006 (`NUM` 270 on opening Squad Battles, 284 on opening Rivals): an empty success. In this run
+  no tutorial page showed in the pictures, taken about 10 s after opening.
+- 4102 and 4100: refused with a configured error number (1): no popup, the "weekly win rewards"
+  box keeps spinning (run).
+- Backing out of both screens led to the hub, which loaded itself again (817, 819, 106, 707, 705,
+  702, 1021, 777, 4000, 4001, 4103) (run).
+- Not handled in this run, refused with the default: 2089 3 and 4 and framework components
+  outside `CardHouse`; none caused a popup.
+- Unknown: the meaning of most values; `DIFF`, `LPRI`, `MPTS`, `ACTV`; what a success to 4100 or
+  4102 must hold; how a viewed tutorial is read back.
+- Evidence: session `20261204-175001Z-31f6ba`; R-036; `ModeScreenTests`, `ModeScreenConfigTests`.
+- Last updated: 2026-12-04 (T-112)
 
 ### CardHouse: My Team, the collection and lineups (T-108)
 - Status: confirmed (five runs with a throwaway server, never committed) for the requests, what

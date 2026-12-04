@@ -129,6 +129,8 @@ public sealed record EntryConfig(bool OpenSavedClub, int ConsecutiveDays)
 /// <param name="CardHouseStartingCoins">The coins a new team starts with, 0 or more (a placeholder).</param>
 /// <param name="Hub">The values of the replies of the hub start.</param>
 /// <param name="Entry">What the entry login answers when a club is saved.</param>
+/// <param name="SquadBattles">The values of the Squad Battles replies.</param>
+/// <param name="Rivals">The values of the Rivals replies.</param>
 public sealed record BlazeConfig(
     int MaxPacketBytes,
     int HandlerErrorCode,
@@ -140,7 +142,9 @@ public sealed record BlazeConfig(
     int CardHouseCardGrade,
     int CardHouseStartingCoins,
     HubConfig Hub,
-    EntryConfig Entry)
+    EntryConfig Entry,
+    SquadBattlesConfig SquadBattles,
+    RivalsConfig Rivals)
 {
     public int DefaultReplyError(ushort component) =>
         ComponentReplyErrorCodes.TryGetValue(component, out var code) ? code : DefaultReplyErrorCode;
@@ -150,7 +154,7 @@ public sealed record BlazeConfig(
 public sealed class ConfigException(string message) : Exception(message);
 
 /// <summary>Settings from config\hut.jsonc. A key that is absent keeps its default.</summary>
-public sealed record HutConfig(
+public sealed partial record HutConfig(
     IPAddress BindAddress,
     IReadOnlyList<ListenerConfig> Listeners,
     string LocalRoot,
@@ -359,10 +363,11 @@ public sealed record HutConfig(
         }
 
         var defaultError = Number(blaze, "default_reply_error_code", 1, "blaze.default_reply_error_code");
+        var login = ParseLogin(blaze);
         return new BlazeConfig(
-            max, handlerError, defaultError, codes, ParsePreAuth(blaze), ParseLogin(blaze),
+            max, handlerError, defaultError, codes, ParsePreAuth(blaze), login,
             ParseCardHouseLogin(blaze), ParseCardGrade(blaze), ParseStartingCoins(blaze), ParseHub(blaze),
-            ParseEntry(blaze));
+            ParseEntry(blaze), ParseSquadBattles(blaze, login.BlazeId), ParseRivals(blaze));
     }
 
     // R-027: CARDHOUSE_ERR_NO_PLAYER_INFO. A success (0) with no club data crashes the game.

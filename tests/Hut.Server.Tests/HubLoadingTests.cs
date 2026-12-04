@@ -5,7 +5,8 @@ namespace Hut.Server.Tests;
 
 /// <summary>
 /// The replies of the rest of the hub loading (T-104, R-035 "Consequences"): the auction house
-/// user state, the Squad Battles and Rivals states and the competitive seasons requests.
+/// user state and the competitive seasons requests. The Squad Battles and Rivals states have content
+/// since T-112 (<see cref="ModeScreenTests"/>).
 /// </summary>
 public sealed class HubLoadingTests : IDisposable
 {
@@ -42,13 +43,6 @@ public sealed class HubLoadingTests : IDisposable
 
         AssertEmptySuccess(result);
     }
-
-    [Theory]
-    [InlineData(SeasonsState)]
-    [InlineData(SquadBattlesState)]
-    [InlineData(RivalsState)]
-    public void The_squad_battles_and_rivals_states_get_an_empty_success(ushort command) =>
-        AssertEmptySuccess(world.Start().Send(command));
 
     [Fact]
     public void The_hub_loading_requests_are_answered_with_a_saved_club_too()

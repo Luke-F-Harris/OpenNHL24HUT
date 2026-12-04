@@ -1,0 +1,150 @@
+using Hut.Blaze;
+using Hut.Core.Config;
+
+namespace Hut.Server;
+
+/// <summary>
+/// The content of the two mode screens (T-112, R-036 sections 1 to 3). The fields are those of the
+/// binary's reply descriptions that were sent when both tiles opened; which of them the game needs
+/// was not narrowed down. The values are the settings' placeholders; the fixed ones say that nothing
+/// has been played. Dates are seconds since 1970, counted from the server's clock.
+/// </summary>
+public static class ModeReplies
+{
+    /// <summary>The 4000 reply: a running season and its tiers.</summary>
+    public static TdfStruct SeasonsState(SquadBattlesConfig battles, DateTimeOffset now) => new(
+    [
+        Number("LBFP", 0),
+        Number("NSST", now.ToUnixTimeSeconds() + battles.NextSeasonStartsInSeconds),
+        Number("PSID", 0),
+        Number("RPCS", battles.ReplayCost),
+        Number("SCRB", 0),
+        Number("SEND", now.ToUnixTimeSeconds() + battles.SeasonEndsInSeconds),
+        Number("SID", battles.SeasonId),
+        Text("SNAM", battles.SeasonName),
+        Messages("TERS", battles.Tiers.Select((tier, at) => new TdfStruct(
+        [
+            Text("ASST", ""),
+            Text("DESC", tier.Description),
+            Number("ID", at + 1),
+            Text("NAME", tier.Name),
+        ]))),
+    ]);
+
+    /// <summary>
+    /// The 4001 reply: the user's standing, with nothing played, and the listed opponents. An
+    /// opponent's user number and pool number are what the game asks its squad with (707, R-036
+    /// section 2).
+    /// </summary>
+    public static TdfStruct UserState(SquadBattlesConfig battles) => new(
+    [
+        Number("DIFF", battles.Difficulty),
+        Number("FRST", 0),
+        Number("HIPT", 0),
+        Number("HITR", battles.Tier),
+        Number("LOSS", 0),
+        Number("LPRI", battles.PeriodLength),
+        Messages("MYBT", battles.Opponents.Select((opponent, at) => Opponent(battles, opponent, at))),
+        Number("OTLS", 0),
+        Number("PNTS", 0),
+        Number("RANK", battles.Rank),
+        Number("REFR", battles.RefreshesLeft),
+        Number("RTYP", battles.RankType),
+        Number("SID", battles.SeasonId),
+        Text("SNAM", battles.SeasonName),
+        Text("TDSC", battles.Tiers[battles.Tier - 1].Description),
+        Number("TIER", battles.Tier),
+        Text("TPTH", ""),
+        Number("WINS", 0),
+    ]);
+
+    /// <summary>
+    /// The 4005 reply: one rank for each tier of the season, in the same order. Never an empty list:
+    /// that crashes the game (R-036 section 8).
+    /// </summary>
+    public static TdfStruct Ranks(SquadBattlesConfig battles, long season) => new(
+    [
+        Messages("LIST", battles.Tiers.Select((tier, at) => new TdfStruct(
+        [
+            Text("ASST", ""),
+            Number("BPS", tier.BattlePoints),
+            Number("TIER", at + 1),
+            Text("TNAM", tier.Name),
+        ]))),
+        Number("SEAS", season),
+    ]);
+
+    /// <summary>The 4103 reply: a running schedule, the division, the two tiers and the match settings.</summary>
+    public static TdfStruct RivalsState(RivalsConfig rivals, DateTimeOffset now) => new(
+    [
+        Number("CDAS", rivals.DivisionAsset),
+        Number("CUDV", rivals.Division),
+        new TdfField("CUTR", Tier(rivals.CurrentTier)),
+        Number("DVAS", rivals.DivisionAsset),
+        new TdfField("GMST", new TdfStruct(
+        [
+            Number("GMTP", rivals.Match.GameType),
+            Number("GPST", rivals.Match.GameplayStyle),
+            Number("LNSZ", rivals.Match.LineupSize),
+            Number("PRCT", rivals.Match.PeriodCount),
+            Number("PRLN", rivals.Match.PeriodLength),
+            Number("SKLV", rivals.Match.SkillLevel),
+        ])),
+        Text("GRBT", rivals.RulesButtonText),
+        Text("GRDC", rivals.RulesText),
+        Number("NMGP", 0),
+        new TdfField("NXTR", Tier(rivals.NextTier)),
+        new TdfField("PLGM", new TdfList(TdfType.Integer, [])),
+        Number("REMN", rivals.GamesRemaining),
+        Number("RVDV", rivals.Division),
+        Number("SCID", rivals.ScheduleId),
+        Number("SEND", now.ToUnixTimeSeconds() + rivals.SeasonEndsInSeconds),
+        Number("SKRT", rivals.SkillRating),
+        Number("STAT", 0),
+        Number("THME", rivals.Theme),
+        Number("TMAI", rivals.ThemeAsset),
+        // isValidSchedule.
+        Number("VLSC", 1),
+    ]);
+
+    private static TdfStruct Opponent(SquadBattlesConfig battles, SquadBattlesOpponentConfig opponent, int at) => new(
+    [
+        Text("ABBR", opponent.Abbreviation),
+        // activeSlot 1, as run; what it means is unknown.
+        Number("ACTV", 1),
+        Number("BTPT", 0),
+        Number("LOGO", opponent.Logo),
+        new TdfField("MPTS", new TdfList(
+            TdfType.Integer, battles.MaxPoints.Select(p => (TdfValue)new TdfInteger(p)).ToList())),
+        Number("MTDF", opponent.Difficulty),
+        Text("NAME", opponent.Name),
+        Number("OPID", at + 1),
+        Number("OPPO", battles.FirstOpponentUserId + at),
+        Number("OVRL", opponent.Overall),
+        Number("POOL", battles.FirstPoolId + at),
+        Number("REPL", 0),
+        Number("RIDX", 0),
+        Number("RSLT", 0),
+        Number("SID", battles.SeasonId),
+        new TdfField("STGY", new TdfList(TdfType.Integer, [])),
+        Text("SYNS", ""),
+        Number("TMDF", opponent.Difficulty),
+        Text("TNME", opponent.Name),
+    ]);
+
+    private static TdfStruct Tier(RivalsTierConfig tier) => new(
+    [
+        Number("ASST", tier.Asset),
+        Number("MNPT", tier.MinPoints),
+        Number("MXPT", tier.MaxPoints),
+        Number("TIER", tier.Tier),
+        Text("TNAM", tier.Name),
+    ]);
+
+    private static TdfField Number(string tag, long value) => new(tag, new TdfInteger(value));
+
+    private static TdfField Text(string tag, string value) => new(tag, new TdfText(value));
+
+    private static TdfField Messages(string tag, IEnumerable<TdfStruct> items) =>
+        new(tag, new TdfList(TdfType.Message, items.Cast<TdfValue>().ToList()));
+}

@@ -22,7 +22,9 @@ namespace Hut.Server;
 /// answered from the saved club, its cards' fields from the catalog and the rules (T-100).
 /// The requests of the hub start (R-034, T-101) are answered with nothing due and nothing
 /// listed, from the settings; they do not need a saved club. So are those of the rest of the hub
-/// loading (R-035, T-104): the auction house user state and the Squad Battles and Rivals states.
+/// loading (R-035, T-104): the auction house user state. The two mode screens get content from the
+/// settings (R-036, T-112): the Squad Battles season and user state and ranks, the Rivals user state
+/// and the tutorial flag; the two Rivals reward requests are refused. None of these needs a saved club.
 /// The squad reply carries the lineup's overall rating (design 3.7), and the logout that leaving the
 /// mode sends gets an empty success (T-106).
 /// </summary>
@@ -46,7 +48,11 @@ public static class CardHouseHandlers
     public const ushort AhGetUserStateInfo = 777;
     public const ushort GetSquadBattlesSeasonsState = 4000;
     public const ushort GetSquadBattlesUserState = 4001;
+    public const ushort GetSquadBattlesRanks = 4005;
+    public const ushort GetRivalsDivisions = 4100;
+    public const ushort GetRivalsTiers = 4102;
     public const ushort GetRivalsUserState = 4103;
+    public const ushort SetTutorialViewed = 2006;
 
     private const string PackSource = "starter_pack";
     private const string SquadSource = "starter_squad";
@@ -170,12 +176,29 @@ public static class CardHouseHandlers
             [(Component, AhGetUserStateInfo)] = _ => config.Hub.AuctionHouseDisabled
                 ? new BlazeReply(HubReplies.AuctionHouseDisabled(), Note: "the auction house is disabled (R-035)")
                 : new BlazeReply(Note: "the auction house user state: an empty success (R-035)"),
+
+            // The two mode screens (R-036, T-112): placeholders from the settings.
             [(Component, GetSquadBattlesSeasonsState)] = _ => new BlazeReply(
-                Note: "no Squad Battles season: an empty success (R-035)"),
+                ModeReplies.SeasonsState(config.SquadBattles, time.GetUtcNow()),
+                Note: "the Squad Battles season from the settings (R-036)"),
             [(Component, GetSquadBattlesUserState)] = _ => new BlazeReply(
-                Note: "no Squad Battles state: an empty success (R-035)"),
+                ModeReplies.UserState(config.SquadBattles),
+                Note: "the Squad Battles standing and opponents from the settings (R-036)"),
+            // Never an empty success or an empty list: either crashes the game (R-036 section 8).
+            [(Component, GetSquadBattlesRanks)] = request => new BlazeReply(
+                ModeReplies.Ranks(config.SquadBattles, Season(request.Body, config.SquadBattles)),
+                Note: "the Squad Battles ranks from the settings (R-036)"),
             [(Component, GetRivalsUserState)] = _ => new BlazeReply(
-                Note: "no Rivals state: an empty success (R-035)"),
+                ModeReplies.RivalsState(config.Rivals, time.GetUtcNow()),
+                Note: "the Rivals state from the settings (R-036)"),
+            // Refused, the game shows no popup and its rewards box keeps waiting (R-036 section 8).
+            [(Component, GetRivalsDivisions)] = _ => new BlazeReply(
+                ErrorCode: config.Rivals.RewardsErrorCode, Note: "the Rivals divisions are refused (R-036)"),
+            [(Component, GetRivalsTiers)] = _ => new BlazeReply(
+                ErrorCode: config.Rivals.RewardsErrorCode, Note: "the Rivals tiers are refused (R-036)"),
+            // How the game reads a viewed tutorial back is unknown, so nothing is saved.
+            [(Component, SetTutorialViewed)] = _ => new BlazeReply(
+                Note: "a tutorial was viewed: an empty success, nothing saved (R-036)"),
         };
     }
 
@@ -228,6 +251,12 @@ public static class CardHouseHandlers
             ]),
             Note: "the entry login: success for the saved club (R-034, T-102)");
     }
+
+    // The season the ranks were asked for, if the request names one that fits the reply's field.
+    private static long Season(TdfStruct body, SquadBattlesConfig battles) =>
+        body.Fields.FirstOrDefault(f => f.Tag == "SEAS")?.Value is TdfInteger { Value: >= 0 and <= ushort.MaxValue } season
+            ? season.Value
+            : battles.SeasonId;
 
     private static BlazeReply NoTeam(BlazeConfig config, string why) => new(
         ErrorCode: config.CardHouseLoginErrorCode,
