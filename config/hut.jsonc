@@ -357,7 +357,12 @@
         "MAIN_HUB_RECOMMENDED_EXPERT_1": "0",
         "MAIN_HUB_RECOMMENDED_EXPERT_2": "0",
         "MAIN_HUB_RECOMMENDED_EXPERT_3": "0",
-        "MAIN_HUB_RECOMMENDED_EXPERT_4": "0"
+        "MAIN_HUB_RECOMMENDED_EXPERT_4": "0",
+        // R-032 and the owner's decision of 2026-12-03: "0". Asked in a HUT match (at
+        // gameplay setup, from the pause menu, after the game and in the setup screen's
+        // own-side match settings). Only "1" counts as enabled; with "0" the visual
+        // helpers button is hidden. Missing, the asking job fails.
+        "ONBOARDING_SETTINGS_ENABLED_HUT": "0"
       }
     }
   },

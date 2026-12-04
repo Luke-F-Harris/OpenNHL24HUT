@@ -53,6 +53,7 @@ public sealed class UtilHandlerTests
                 ("MAIN_HUB_RECOMMENDED_NOT_RECENT_2", "0"),
                 ("MAIN_HUB_RECOMMENDED_NOT_RECENT_3", "0"),
                 ("MAIN_HUB_RECOMMENDED_NOT_RECENT_4", "0"),
+                ("ONBOARDING_SETTINGS_ENABLED_HUT", "0"),
             ],
             pairs);
     }
@@ -118,6 +119,41 @@ public sealed class UtilHandlerTests
         var (_, pairs) = PreAuth(Body(Dispatch(config, UtilHandlers.PreAuth)));
 
         Assert.Contains(("APPEAR_OFFLINE_POLL_INTERVAL", "-1"), pairs);
+    }
+
+    // R-032 and the owner's decision of 2026-12-03: sent with the value 0. Missing, the
+    // job that asks for it fails.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_preAuth_reply_turns_the_onboarding_setting_of_HUT_off(bool fromTheProjectsFile)
+    {
+        var config = Defaults();
+        if (fromTheProjectsFile)
+        {
+            var folder = AppContext.BaseDirectory;
+            while (!File.Exists(Path.Combine(folder, "Hut.sln")))
+            {
+                folder = Path.GetDirectoryName(folder)!;
+            }
+
+            var path = Path.Combine(folder, "config", "hut.jsonc");
+            config = HutConfig.Load(path).Blaze;
+
+            // The comment above the setting names the finding and the decision.
+            var lines = File.ReadAllLines(path);
+            var at = Array.FindIndex(lines, l => l.TrimStart().StartsWith("\"ONBOARDING_SETTINGS_ENABLED_HUT\"", StringComparison.Ordinal));
+            Assert.True(at > 0);
+            var comment = string.Join(
+                ' ',
+                lines.Take(at).Reverse().TakeWhile(l => l.TrimStart().StartsWith("//", StringComparison.Ordinal)).Reverse());
+            Assert.Contains("R-032", comment);
+            Assert.Contains("owner's decision", comment);
+        }
+
+        var (_, pairs) = PreAuth(Body(Dispatch(config, UtilHandlers.PreAuth)));
+
+        Assert.Contains(("ONBOARDING_SETTINGS_ENABLED_HUT", "0"), pairs);
     }
 
     private static BlazeConfig Defaults() => HutConfig.Parse("{}", Path.GetTempPath()).Blaze;

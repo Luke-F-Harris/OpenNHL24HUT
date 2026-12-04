@@ -579,11 +579,13 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 | `APPEAR_OFFLINE_POLL_INTERVAL` | `-1` | since T-084: stops the repeated profile request (R-020; see "Online configuration") |
 | `MAIN_HUB_FEATURED_TILE_1` to `_4` | `0` | read by another featured list (section 5), not the main menu |
 | `MAIN_HUB_RECOMMENDED_NEW_1` to `_4`, and the same for `NOT_RECENT`, `EXPERIENCED`, `EXPERT` | `0` | the main menu reads four of them and crashes without (R-018, confirmed); `0` shows as "Play Now" |
+| `ONBOARDING_SETTINGS_ENABLED_HUT` | `0` | since T-115 (owner's decision, 2026-12-03): the job that asks in a HUT match fails without it (R-032, likely) |
 
   The pairs are in `CONF.CONF`, in name order with letter case ignored (section 2).
 - Evidence: R-014, sessions `20261130-014819Z-3b4a71` and `20261130-015233Z-afd978`;
-  R-017; R-018; `UtilHandlerTests`; for `APPEAR_OFFLINE_POLL_INTERVAL`, R-020 and T-084.
-- Last updated: 2026-11-30 (T-084)
+  R-017; R-018; `UtilHandlerTests`; for `APPEAR_OFFLINE_POLL_INTERVAL`, R-020 and T-084;
+  for `ONBOARDING_SETTINGS_ENABLED_HUT`, R-032 and T-115.
+- Last updated: 2026-12-04 (T-115)
 
 ### Online configuration: names the game asks for
 - Status: confirmed or likely per name (code; R-020 lists each name with its address,
@@ -600,9 +602,10 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 | the data service `nhl-data:online-config:info:get` (`0x3596990`) | an error to the asking job; for the main menu's tile names a crash; for `ONBOARDING_SETTINGS_ENABLED_HUT` see below | error confirmed (code), crash confirmed (R-018); onboarding job likely (R-032); other jobs unknown |
 
 - Names found: the main menu's and home page's tile names, the account SDK's three and,
-  since T-084, `APPEAR_OFFLINE_POLL_INTERVAL` (sent); not sent:
+  since T-084, `APPEAR_OFFLINE_POLL_INTERVAL` (sent) and, since T-115,
+  `ONBOARDING_SETTINGS_ENABLED_HUT` (sent); not sent:
   `HOME_TUNER_UPDATE_INTERVAL`,
-  `PING_REFRESH_FREQUENCY_MINUTES`, 22 `ONBOARDING_SETTINGS_ENABLED_` names and
+  `PING_REFRESH_FREQUENCY_MINUTES`, the other 21 `ONBOARDING_SETTINGS_ENABLED_` names and
   `ONBOARDING_SETTINGS_MAX_DIV_EASHL`, `EAACCESS_` (2), `CROSSPLAY_` (4), `GRIEFING_`
   and `HUT_MODE_<n>_GRIEFING_`, `NETWORK_` (5), `MLAI_` (6), `PIN_` (5), `MCR` and
   `MCRCDN` addresses, `eaSocial` (11), store and licence names, other SDK and library
@@ -615,7 +618,7 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   request numbers ended at 10. Earlier runs without the name: 2859 requests in about
   97 seconds from the first one to the end of the log, 5123 in about 173 seconds. A
   positive value was not tried.
-- `ONBOARDING_SETTINGS_ENABLED_HUT` (not sent; R-032, static reading, no run): read by
+- `ONBOARDING_SETTINGS_ENABLED_HUT` (sent as `0` since T-115; R-032, static reading): read by
   the job `nhl-job:online-user:settings:onboarding:state:get` for `GameType` `HUT`
   (`0x3c8f720`, `0x3c8f89d`); only the text `1` means enabled (confirmed, code). Asked in a
   HUT match, also against the CPU: at gameplay setup on GameEnter when the game mode is
@@ -627,10 +630,14 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   likely show an error, the setup screen's settings ignore it. With `1` the follow-up uses
   setting context 96 instead of 58 and the visual helpers button is offered; with another
   text the button is removed. What those contexts change, and EA's value, are unknown.
+  Seen with `0` (confirmed, one run, T-115): the pair is in the logged `preAuth` reply,
+  the sign-in goes through and a saved club opens the hub. No match was started, so no
+  asker ran: the effect of `0` has not been watched.
 - Evidence: R-020; R-017; R-018; R-032; T-084, protocol log session
   `20261201-035904Z-c39bd6`, emulator log `20261201-035906-825Z.log`; compared with
-  `20261201-030544-330Z.log` and `20261201-012235-939Z.log`.
-- Last updated: 2026-12-03 (T-088)
+  `20261201-030544-330Z.log` and `20261201-012235-939Z.log`; T-115, protocol log
+  session `20261204-185116Z-cb76a9`.
+- Last updated: 2026-12-04 (T-115)
 
 ### Util: fetchClientConfig
 - Status: confirmed (the request, as received); the reply is unknown.

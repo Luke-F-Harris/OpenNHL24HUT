@@ -1587,3 +1587,11 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Result: passes=true.
 - Seen: Squad Battles asks the own squad with `SSON` 1 at game setup, Rivals with `SSON` 0. REQ-054: nothing up to 4/10 asked for a second user (`PLAYER_CAPACITY` 1).
 - Next: T-115.
+
+## 2026-12-04 - T-115: Match, send the onboarding setting (build, manual)
+- Changed: `src/Hut.Core/Config/HutConfig.cs` and `config/hut.jsonc` (`blaze.pre_auth.config`): `ONBOARDING_SETTINGS_ENABLED_HUT` = `0`, the comment citing R-032 and the owner's decision of 2026-12-03; `tests/Hut.Server.Tests/UtilHandlerTests.cs`; `docs/protocol.md`; `feature_list.json` (T-115 passes).
+- Tests: written first; the three that expect the pair failed, then passed. One existing test changed because of this task: the list of default `preAuth` pairs gained the new one.
+- Verified: (1) `dotnet test Hut.sln` all pass without the game (Core 252, Server 367, Blaze 144, Data 54, Extract 97, Admin 48); `dotnet format --verify-no-changes` clean. (2) MANUAL, agent run, protocol log session `20261204-185116Z-cb76a9`, pictures `.local/agent-test/20261204-185117Z/`: the logged `preAuth` reply holds the pair at entry 24 with value `0`; the game signed in (main menu shows HUTPlayer, `135532`) and the saved club opened the HUT hub (`135609`, 10,000 coins, OVR 76). No crash, no error popup seen. (3) `net-report.ps1` (strict) on `20261204-185119-586Z.log` exit 0; `snapshot-game.ps1 -Compare` exit 0; no setting changed for the run; the club was backed up first (`.local/data/backups/club-20261204-185107Z.db`) and `club.db` is unchanged (sha256 equal to the batch copy), so nothing was restored. (4) `docs/protocol.md` updated; `check-repo.ps1` and `scripts/init.ps1` exit 0 before and after the change.
+- Result: passes=true.
+- Not seen: no match was started, so nothing asked for the setting; the effect of `0` (no error popup in the pause menu and after the match, no visual helpers button) is for T-117 and T-118.
+- Next: T-116.
