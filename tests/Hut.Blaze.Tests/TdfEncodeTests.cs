@@ -117,6 +117,8 @@ public class TdfEncodeTests
         { "an unset choice with a field", new TdfChoice(null, new TdfField("A", Int(0))) },
         { "the index that means unset", new TdfChoice(0x7F, new TdfField("A", Int(0))) },
         { "half a character", Text("\uD800") },
+        { "a generic, which is only read", new TdfGeneric(null, null) },
+        { "a list of generics", new TdfList(TdfType.Generic, []) },
         { "a tag twice", Message(new TdfField("A", Int(0)), new TdfField("A", Int(1))) },
     };
 
@@ -167,6 +169,7 @@ public class TdfEncodeTests
     {
         var kinds = Enum.GetValues<TdfType>()
             .Where(k => inside || k != TdfType.Time)
+            .Where(k => k != TdfType.Generic) // read only
             .Where(k => depth < 3 || k is not (TdfType.Message or TdfType.List or TdfType.Map or TdfType.Choice))
             .ToArray();
         return kinds[random.Next(kinds.Length)];

@@ -144,7 +144,7 @@ public static class TdfEncoder
     }
 
     private static byte Kind(TdfType type) =>
-        Enum.IsDefined(type) ? (byte)type : throw new ArgumentException($"Wire type {(byte)type} has no byte form.");
+        Enum.IsDefined(type) && type != TdfType.Generic ? (byte)type : throw new ArgumentException($"Wire type {(byte)type} has no byte form.");
 
     // The first byte holds "more follows", the sign and six bits; each further byte
     // "more follows" and seven bits, lowest first.

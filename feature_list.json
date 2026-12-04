@@ -1291,7 +1291,7 @@
       "On this PC, hut-admin unhandled with --log naming a protocol log of T-107 that holds GameManager 4/10 (for example session 20261203-170257Z-4d1ecc) and --show 4.10 prints the request body decoded to its end, without a decode error, including the generic value and the fields after it. The captured request is not committed.",
       "docs/protocol.md records the layout, marked confirmed, inferred or unknown with its evidence; check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-112",

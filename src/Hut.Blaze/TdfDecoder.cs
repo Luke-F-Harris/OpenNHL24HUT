@@ -61,13 +61,17 @@ public static class TdfDecoder
             }
 
             var type = Kind(header[3], start + 3, inField: true);
-            return new TdfField(new string(tag).TrimEnd(' '), Value(type, depth));
+            var name = new string(tag).TrimEnd(' ');
+            return new TdfField(name, Value(type, depth, name));
         }
 
-        private TdfValue Value(TdfType type, int depth)
+        // The tag is that of the field the value belongs to; null for an element of a
+        // list or map. Only a generic value is written differently in the two places.
+        private TdfValue Value(TdfType type, int depth, string? tag = null)
         {
             var start = _position;
-            if (depth >= MaxDepth && type is TdfType.Message or TdfType.List or TdfType.Map or TdfType.Choice)
+            if (depth >= MaxDepth
+                && type is TdfType.Message or TdfType.List or TdfType.Map or TdfType.Choice or TdfType.Generic)
             {
                 throw new TdfException(start, $"values nested more than {MaxDepth} deep");
             }
@@ -130,6 +134,8 @@ public static class TdfDecoder
                     }
 
                     return new TdfMap(keyType, valueType, entries);
+                case TdfType.Generic:
+                    return Generic(depth, tag);
                 default: // Choice: Kind lets nothing else through.
                     var index = Take(1)[0];
                     return index == 0x7F
@@ -137,6 +143,68 @@ public static class TdfDecoder
                         : new TdfChoice(index, Field(depth + 1));
             }
         }
+
+        // docs/protocol.md "TDF encoding": a present byte; if 1, the type id, the value
+        // and a zero byte. The value of a generic field has a field header with the same
+        // tag; an element of a list or map has none, and only the type id says its form.
+        private TdfGeneric Generic(int depth, string? tag)
+        {
+            var start = _position;
+            var present = Take(1)[0];
+            if (present == 0)
+            {
+                return new TdfGeneric(null, null);
+            }
+
+            if (present != 1)
+            {
+                throw new TdfException(start, $"a generic value marked {present}, not 0 or 1");
+            }
+
+            start = _position;
+            var number = Number();
+            if (number is <= 0 or > uint.MaxValue)
+            {
+                throw new TdfException(start, $"{number} is not a type id");
+            }
+
+            var typeId = (uint)number;
+            TdfValue value;
+            if (tag is null)
+            {
+                var type = TypeOf(typeId) ?? throw new TdfException(
+                    start, $"a generic value of the unknown type id 0x{typeId:X8}");
+                value = Value(type, depth + 1);
+            }
+            else
+            {
+                start = _position;
+                var field = Field(depth + 1);
+                value = field.Tag == tag
+                    ? field.Value
+                    : throw new TdfException(start, "a generic value under another tag than its field's");
+            }
+
+            return Take(1)[0] == 0
+                ? new TdfGeneric(typeId, value)
+                : throw new TdfException(_position - 1, "a generic value without its zero byte");
+        }
+
+        // The wire type of the types whose ids are known (docs/protocol.md). A built-in
+        // type's id is its kind number; a named type's is the FNV-1 hash of its full
+        // name. Add a named type only with evidence for its id and form.
+        private static TdfType? TypeOf(uint typeId) => typeId switch
+        {
+            6 => TdfType.Text,
+            9 => TdfType.Blob,
+            12 => TdfType.ObjectType,
+            13 => TdfType.ObjectId,
+            14 => TdfType.Time,
+            >= 15 and <= 23 => TdfType.Integer, // bool and the whole numbers
+            0xB219C5C1 => TdfType.Integer, // Blaze::PresenceMode, an enumeration
+            0x51FDDF0D => TdfType.List, // list<Blaze::ClientPlatformType>
+            _ => null,
+        };
 
         private static TdfType Kind(byte value, int position, bool inField)
         {

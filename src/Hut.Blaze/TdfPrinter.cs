@@ -80,6 +80,13 @@ public static class TdfPrinter
             case TdfChoice:
                 Line("choice, none set");
                 break;
+            case TdfGeneric { TypeId: { } typeId, Value: { } inner }:
+                Line(Invariant($"generic, type id 0x{typeId:X8}"));
+                Add(lines, depth + 1, "value", inner);
+                break;
+            case TdfGeneric:
+                Line("generic, not set");
+                break;
         }
     }
 

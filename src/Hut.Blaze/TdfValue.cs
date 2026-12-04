@@ -1,8 +1,8 @@
 namespace Hut.Blaze;
 
 /// <summary>
-/// The kind byte of a value on the wire (R-012 section 2). Variable (7) and generic (12)
-/// values are not listed: what they hold is not known.
+/// The kind byte of a value on the wire (R-012 section 2). Variable (7) values are not
+/// listed: what they hold has not been established.
 /// </summary>
 public enum TdfType : byte
 {
@@ -20,6 +20,9 @@ public enum TdfType : byte
 
     /// <summary>A time inside a list or map; never in a field header.</summary>
     Time = 11,
+
+    /// <summary>A value that says its own type. Read only: <see cref="TdfEncoder"/> refuses it.</summary>
+    Generic = 12,
 }
 
 /// <summary>One value of a TDF message, without any meaning attached to it.</summary>
@@ -56,3 +59,7 @@ public sealed record TdfObjectId(ushort Component, ushort Type, long Id) : TdfVa
 public sealed record TdfFloat(float Value) : TdfValue(TdfType.Float);
 
 public sealed record TdfTime(long Value) : TdfValue(TdfType.Time);
+
+/// <param name="TypeId">The game's number for the type of the value; null if no value is set.</param>
+/// <param name="Value">The value, or null if none is set.</param>
+public sealed record TdfGeneric(uint? TypeId, TdfValue? Value) : TdfValue(TdfType.Generic);

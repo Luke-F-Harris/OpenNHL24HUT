@@ -448,9 +448,9 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Last updated: 2026-11-29 (T-050)
 
 ### TDF encoding
-- Status: confirmed (code), except variable and generic contents (inferred). Numbers,
-  text and nested messages confirmed on a connection (R-014); the other kinds not yet
-  seen.
+- Status: confirmed (code), except variable contents (inferred) and the parts of the
+  generic value marked below. Numbers, text and nested messages confirmed on a
+  connection (R-014), generic values as map values in one logged request (T-111).
 - Direction: both
 - Transport: Blaze body and metadata (the game's `Heat2Encoder` and `Heat2Decoder`)
 - Layout: fields in rising tag order, each 3 bytes tag, 1 byte wire type, value; no end
@@ -465,19 +465,41 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 | 4 | list | element type, number (count), elements |
 | 5 | map | key type, value type, number (count), pairs |
 | 6 | choice | index byte, tagged field; `7F` alone if unset |
-| 7, 12 | variable, generic | present byte; type id, tagged value, `00` |
+| 7 | variable | present byte; type id, tagged value, `00` (inferred) |
+| 12 | generic | present byte; if 1: type id, value, `00` (below) |
 | 8 | object type | two numbers |
 | 9 | object id | three numbers |
 | 10 | float | 4 bytes, big-endian |
 | 11 | time value, only as a list or map element type | number |
 
 - Behavior: unknown or ill-typed fields are skipped; missing fields are passed over.
+- Generic value (wire type 12, T-111): one present byte, `00` or `01`; after `00` nothing
+  more. After `01`: the type id (a number, 32 bits, never 0), the value, and one byte
+  `00`.
+
+| Part | Form | Confidence |
+|---|---|---|
+| present byte, type id, closing `00` | as above | confirmed (code: writer `0x7732d75` to `0x7732ef8` and `0x77344d2`, reader `0x77251c1`; logged request) |
+| value of a generic that is a map value | no field header: the bytes of an element of that type | confirmed (code `0x7732bf7`, `0x7724361`: a header only if the generic has one; logged request, 8 values) |
+| value of a generic that is a list element | the same | inferred (same code; not seen) |
+| value of a generic that is a field | a field header with the generic's own tag and the value's wire type, then the value | confirmed in code (writer as above; skipping routine `0x772713c`); not seen |
+| type id of a built-in type | its kind number (R-007): 1 generic, 6 text, 9 blob, 12 object type, 13 object id, 14 time, 15 bool, 16 to 23 whole numbers | confirmed (code: the descriptions at `0xbe67c98` to `0xbe67db8` and `0xbe98b90` to `0xbe98d10`); 6, 9 and 21 also in the logged request. No description of a float was found there |
+| type id of a named type | 32-bit FNV-1 hash (multiply, then exclusive or) of its full name | `Blaze::PresenceMode` = `0xB219C5C1`: confirmed (code `0x6badc3f` passes name and id; the hash agrees; logged request). `list<Blaze::ClientPlatformType>` = `0x51FDDF0D`: inferred (the hash of that name equals the logged id, and the value is a list of one number, 20, which is `ps4` in `ClientPlatformType`; the code that numbers list types was not read) |
+
+  The game finds the type of an id in a table of registered types (`0x77262d7`). The
+  skipping routine reads what follows the id as tagged fields up to `00`, which fits only
+  the field form, so a generic inside a list or map is probably something the game cannot
+  skip (inferred). What the reader does with an id it does not know was not read.
 - Our side: `Hut.Blaze` reads these forms since T-048 and writes them since T-049; it
-  refuses variable and generic values, and reads an element of type 3 as a message. The
-  server decodes request bodies for the log since T-050; the game's `preAuth` and
-  `fetchClientConfig` bodies decode completely.
-- Evidence: `TdfDecodeTests`; `TdfEncodeTests`; R-012 sections 2 to 4; binary `0x7724290`, `0x7727030`, `0x7732b60`.
-- Last updated: 2026-11-29 (T-052)
+  reads an element of type 3 as a message. Since T-111 it reads generic values: any type
+  id where a field header gives the form; in a list or map only the built-in ids above
+  (not 1 or a float) and the two named types, and it refuses any other id by name. It
+  does not write generic values, and refuses variable values. The server decodes request
+  bodies for the log since T-050; the game's `preAuth`, `fetchClientConfig` and
+  `createGameTemplate` bodies decode completely.
+- Evidence: `TdfDecodeTests`; `TdfGenericTests`; `TdfEncodeTests`; R-012 sections 2 to 4;
+  binary `0x7724290`, `0x7727030`, `0x7732b60`; log session `20261203-170257Z-4d1ecc`.
+- Last updated: 2026-12-04 (T-111)
 
 ### Message type descriptions
 - Status: confirmed (R-007). The binary gives each message's fields (four-character tag,
@@ -1532,9 +1554,15 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Replies that were accepted (fields in R-036 sections 1 to 3): 2006 an empty success.
   1022: `UID`, `SQID`, `AACD` 1, `APLM` 0, `CUAP` 0, `HATA` 0. 908: `ELBL` 1, `CAPT` 0, `MESG`, `TID`.
   2072/10: an `OnlineGameSetupConfig` offering only play against the CPU.
-- 4/10: the request holds a "generic" TDF value (wire type 12) our decoder cannot read. It names
-  our template and group name prefix, and game attributes (`NHL_GAMETYPE`
-  `OnlineGameSetup_<mode>` and others). A success with `GID` and `JGS` 0 was accepted: no error,
+- 4/10: the request reads to its end since T-111. Its fields are those of
+  `Blaze::GameManager::CreateGameTemplateRequest` in the binary (description `0xbe3e890`; the
+  pairing with the command is inferred from name and matching tags): `CGD` `CommonGameRequestData`,
+  `PJD` `PlayerJoinData`, `TMPA` templateAttributes (map of text to generic), `TMPN`
+  templateName. Seen: `TMPN` our template name; `TMPA` with 8 entries: text
+  `GAMEGROUP_DESCRIPTION`, `NHL_GAMETYPE` (`OnlineGameSetup_<mode>`), `PERSISTED_GAME_ID` (our
+  group name prefix, user number, time), `mode_type`; uint32 `PLAYER_CAPACITY` 1; enum
+  `PRESENCE_MODE` 0; list `SA_OVERRIDE_CROSSPLAY_PLATFORMS` [20]; blob of 104 bytes
+  `EXTERNAL_SESSION_CUSTOM_DATA` (contents unknown). A success with `GID` and `JGS` 0 was accepted: no error,
   no further request in about 100 s (likely waiting for `GameManager` notifications such as
   `NotifyGameSetup`). Refused: popup, main menu.
 - Crashes: an empty success to 4005 (`0x4bde924`); 707 asked with `SSON` 1 and answered with
@@ -1548,8 +1576,7 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   the finish handler decides by game mode (mask at `0x40d6f44`) and config number 133 of the 106
   table whether that call is made (reading likely). How a normal CPU result is reported, and
   whether it is resent, is unknown.
-- Unknown: everything after 4/10; which reply fields are required; the layout of the generic
-  value; the response type of 4/10.
+- Unknown: everything after 4/10; which reply fields are required; the response type of 4/10.
 - Evidence: R-036; R-008; R-010; sessions `20261203-164303Z-dac38f`, `20261203-165332Z-1ddd15`,
   `20261203-170257Z-4d1ecc`, `20261203-171238Z-a951f3`, `20261203-172027Z-fe4a4d`.
 - Last updated: 2026-12-03 (T-107)

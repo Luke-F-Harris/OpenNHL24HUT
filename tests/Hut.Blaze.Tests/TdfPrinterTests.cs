@@ -55,6 +55,18 @@ public class TdfPrinterTests
     }
 
     [Fact]
+    public void A_generic_is_shown_with_its_type_id_and_value()
+    {
+        var tree = Message(
+            new TdfField("G", new TdfGeneric(0xB219C5C1, new TdfInteger(2))),
+            new TdfField("NONE", new TdfGeneric(null, null)));
+
+        Assert.Equal(
+            "G generic, type id 0xB219C5C1\n  value integer 2\nNONE generic, not set",
+            TdfPrinter.Print(tree));
+    }
+
+    [Fact]
     public void A_message_without_fields_says_so() => Assert.Equal("(no fields)", TdfPrinter.Print(Message()));
 
     // Captured text is data: it must not break lines or steer a terminal.

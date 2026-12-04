@@ -146,9 +146,8 @@ public class TdfDecodeTests
 
     [Theory]
     [InlineData("8A 99 00 07 00", 3, 7)] // variable
-    [InlineData("8A 99 00 0C 00", 3, 12)] // generic
     [InlineData("8A 99 00 04 07 01 00", 4, 7)] // variable as a list element
-    [InlineData("8A 99 00 05 00 0C 00", 5, 12)] // generic as a map value
+    [InlineData("8A 99 00 05 00 07 00", 5, 7)] // variable as a map value
     [InlineData("8A 99 00 0B 01", 3, 11)] // time type in a field header
     [InlineData("8A 99 00 0D", 3, 13)]
     public void RefusesAKindThatIsNotKnownAndSaysWhere(string hex, int position, int kind)

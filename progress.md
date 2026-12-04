@@ -1551,3 +1551,12 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Result: passes=true.
 - Noted, not changed (outside this task): the same pattern (memory reserved from an unchecked claim) remains for the name tree's word count in `TocFile.cs` (`new int[tableWords]`) and for the chunk count in `BundleRecord.ChunkIds`.
 - Next: T-111.
+
+## 2026-12-04 - T-111: TDF decoder, the generic value (build)
+- Changed: `src/Hut.Blaze` reads wire type 12 (`TdfGeneric` in `TdfValue.cs`; `TdfDecoder.cs`; `TdfPrinter.cs` shows it); `TdfEncoder.cs` refuses it, also as a list or map element type; tests (new `TdfGenericTests.cs`, one printer test, two encoder refusals); `docs/protocol.md` ("TDF encoding" and the 4/10 bullet); `feature_list.json` (T-111 passes).
+- Layout, from the 1.60 binary and the logged request: present byte 0 or 1; if 1: type id, value, byte 0. A generic field's value has a field header with the same tag (code only); a map value has none (code and request), so only the type id gives its form. A built-in type's id is its kind number; a named type's is the FNV-1 hash of its full name. Outside a field only the built-in ids and `Blaze::PresenceMode` and `list<Blaze::ClientPlatformType>` are read; any other id is refused by name.
+- Changed test expectations: two rows of `RefusesAKindThatIsNotKnownAndSaysWhere` expected generic to be refused; they were replaced by variable rows. The random encoder round trip leaves generic out, because the encoder does not write it. The new tests were written together with the code and were not run against the old decoder.
+- Verified: `dotnet test Hut.sln` all pass without the game (Blaze tests 144 of 144); `dotnet format --verify-no-changes` clean; `hut-admin unhandled --log` on session `20261203-170257Z-4d1ecc` with `--show 4.10` (and `4.10:2`) printed both requests decoded to the end, with the 8 generic values and the field `TMPN` after them; `scripts/init.ps1` and `check-repo.ps1` exit 0; `snapshot-game.ps1 -Compare` exit 0. No game run, no setting changed. The captured request is not committed.
+- Result: passes=true.
+- Notes: working files under `.local/research/t111/`. The type of `createGameTemplate` is `Blaze::GameManager::CreateGameTemplateRequest` (fields CGD, PJD, TMPA, TMPN; pairing inferred). A later request with a generic of another named type in a list or map will not decode until its id is added to `TdfDecoder.TypeOf` with evidence.
+- Next: T-112.
