@@ -42,7 +42,16 @@ public sealed class ModeScreenConfigTests
     [InlineData("\"opponents\": [ { \"abbreviation\": \"A\" } ]")]
     [InlineData("\"opponents\": [ { \"name\": \"A\" } ]")]
     [InlineData("\"opponents\": [ { \"name\": \"A\", \"abbreviation\": \"ABCDE\" } ]")]
-    [InlineData("\"opponents\": [ { \"name\": \"A\", \"abbreviation\": \"A\", \"overall\": 100 } ]")]
+    [InlineData("\"opponent_count\": 0")]
+    // There are not that many clubs to draw from.
+    [InlineData("\"opponent_count\": 9")]
+    [InlineData("\"opponent_count\": 2, \"opponents\": [ { \"name\": \"A\", \"abbreviation\": \"A\" } ]")]
+    [InlineData("\"opponent_overall_min\": -1")]
+    [InlineData("\"opponent_overall_max\": 100")]
+    [InlineData("\"opponent_overall_min\": 80, \"opponent_overall_max\": 79")]
+    [InlineData("\"opponent_seed\": \"one\"")]
+    // 0 would be a success without a squad.
+    [InlineData("\"unknown_opponent_error_code\": 0")]
     [InlineData("\"opponents\": [ { \"name\": \"A\", \"abbreviation\": \"A\", \"logo\": -1 } ]")]
     [InlineData("\"first_opponent_user_id\": 0")]
     [InlineData("\"first_pool_id\": 0")]
@@ -110,10 +119,14 @@ public sealed class ModeScreenConfigTests
         Assert.Equal((1, 1, 0, 1, 2, 5), (battles.Tier, battles.Rank, battles.RankType, battles.RefreshesLeft, battles.Difficulty, battles.PeriodLength));
         Assert.Equal(Enumerable.Range(0, 25).Select(i => 1000 + (10 * i)), battles.MaxPoints);
         Assert.Equal((2000000101, 11), (battles.FirstOpponentUserId, battles.FirstPoolId));
-        Assert.Equal(["Local Owls", "Local Bears", "Local Foxes", "Local Rams"], battles.Opponents.Select(o => o.Name));
-        Assert.Equal(["LOW", "LBR", "LFX", "LRM"], battles.Opponents.Select(o => o.Abbreviation));
-        Assert.Equal([5, 8, 12, 20], battles.Opponents.Select(o => o.Logo));
-        Assert.All(battles.Opponents, o => Assert.Equal((80, 2), (o.Overall, o.Difficulty)));
+        Assert.Equal(
+            ["Local Owls", "Local Bears", "Local Foxes", "Local Rams", "Local Wolves", "Local Hawks", "Local Otters", "Local Lynx"],
+            battles.Opponents.Select(o => o.Name));
+        Assert.Equal(["LOW", "LBR", "LFX", "LRM", "LWV", "LHK", "LOT", "LLX"], battles.Opponents.Select(o => o.Abbreviation));
+        Assert.Equal([5, 8, 12, 20, 2, 15, 24, 27], battles.Opponents.Select(o => o.Logo));
+        Assert.All(battles.Opponents, o => Assert.Equal(2, o.Difficulty));
+        Assert.Equal((4, 2024, 74, 86), (battles.OpponentCount, battles.OpponentSeed, battles.OpponentOverallMin, battles.OpponentOverallMax));
+        Assert.Equal(1, battles.UnknownOpponentErrorCode);
 
         var rivals = blaze.Rivals;
         Assert.Equal((1, 604800, 1, 1), (rivals.ScheduleId, rivals.SeasonEndsInSeconds, rivals.Division, rivals.DivisionAsset));

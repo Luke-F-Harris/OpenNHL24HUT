@@ -10,8 +10,8 @@ namespace Hut.Server;
 /// </summary>
 public static class SquadReplies
 {
-    // The squad's number: above 0, since 0 means "no current squad" to the game (R-029).
-    private const int SquadId = 1;
+    // The club's own squad's number: above 0, since 0 means "no current squad" to the game (R-029).
+    private const int OwnSquadId = 1;
 
     // TeamLine (R-029 section 5): lines of each type and cards in each line.
     private const int Forwards = 0;
@@ -29,6 +29,8 @@ public static class SquadReplies
     /// <param name="cards">The club's cards in card order.</param>
     /// <param name="lineup">The lineup's cards in slot order; the lines are built from them.</param>
     /// <param name="overall">The team's overall rating, 0 to 99.</param>
+    /// <param name="logo">The logo's team number; if null, that of the first card's team.</param>
+    /// <param name="squadId">The squad's number; if null, that of the club's own squad.</param>
     public static TdfStruct Squad(
         IReadOnlyList<OwnedCard> cards,
         IReadOnlyList<OwnedCard> lineup,
@@ -36,18 +38,20 @@ public static class SquadReplies
         long userId,
         string name,
         string abbreviation,
-        int overall) => new(
+        int overall,
+        int? logo = null,
+        int? squadId = null) => new(
     [
         new TdfField("ACTV", new TdfInteger(1)),
         new TdfField("LN", Lines(lineup)),
         // A team number of the roster: the team bar reads the logo's team number (R-029).
-        new TdfField("LOGO", new TdfInteger(LogoTeam(cards))),
+        new TdfField("LOGO", new TdfInteger(logo ?? LogoTeam(cards))),
         new TdfField("NAME", new TdfText(name)),
         new TdfField("PLRS", PlayerCards.All(cards, grade)),
         // The binary calls it starRating; the game keeps one byte of it and shows it as the team
         // bar's overall rating, from which it also makes the stars (T-106, docs/protocol.md).
         new TdfField("RTNG", new TdfInteger(overall)),
-        new TdfField("SQID", new TdfInteger(SquadId)),
+        new TdfField("SQID", new TdfInteger(squadId ?? OwnSquadId)),
         new TdfField("TMAB", new TdfText(abbreviation)),
         new TdfField("UID", new TdfInteger(userId)),
     ]);

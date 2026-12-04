@@ -1619,6 +1619,31 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Evidence: session `20261204-175001Z-31f6ba`; R-036; `ModeScreenTests`, `ModeScreenConfigTests`.
 - Last updated: 2026-12-04 (T-112)
 
+### CardHouse: opponent squads, 707 `TYPE` 1 and the season numbers (T-113)
+- Status: confirmed (run, our server) that the game lists our generated opponents and shows the
+  squad we return for each as its lines. What EA sends is unknown. No match was set up or started.
+- Direction: both
+- Transport: Blaze (2148 `CardHouse`, 4001 `getSquadBattlesUserState`, 707 `SquadLoad`)
+- 707 request for an opponent (view lines, run): `SQID` = the opponent's `POOL`, `UID` = its
+  `OPPO`, `TYPE` 1, `SSON` 0, `STAT` 0, `SQST` 0, `EMPT` 0, `LOAN` 0, `SQAU` 0, `URWC` 0.
+- 707 reply for an opponent, since T-113: the fields of the own squad's reply (`ACTV` 1, `PLRS`,
+  `LN`, `LOGO`, `NAME`, `RTNG`, `SQID`, `TMAB`, `UID`), with `UID` = `OPPO`, `SQID` = `POOL` (our
+  choice, accepted; the T-107 throwaway server sent 1), the listed club's name, abbreviation and
+  logo, `RTNG` the same number as 4001 `OVRL`. Card ids `CID` from 1000000001, a hundred numbers
+  an opponent (our choice, so none equals a card of the club; accepted). A request of type 1 that
+  names no listed pair of `UID` and `SQID` is refused with a configured error (not run in the game).
+- `STAT` in `CardData` (R-029, R-036 section 8): since T-113 every card of 707 and 401 carries it
+  as a list of five integers, all 0 (nothing is recorded yet). Without it a 707 asked with `SSON` 1
+  crashes the game (T-107); that request with our cards was not run again in T-113.
+- Behavior (run): opponent select showed the four names, the logo of team `LOGO` and `OVRL`
+  (81, 80, 81, 81). View lines of the first two showed two different teams; the first forward line
+  of both, and the first defense pair of the first, matched the players of the logged replies at
+  the places `LN` gives them (the second defense page of the second team was not opened).
+- Unknown: the five `STAT` numbers' meaning; whether the game needs the opponent's `SQID` to be
+  `POOL`; which card values a match accepts.
+- Evidence: session `20261204-181029Z-291ad8` (messages 74 and 79); R-036; `OpponentSquadTests`.
+- Last updated: 2026-12-04 (T-113)
+
 ### CardHouse: My Team, the collection and lineups (T-108)
 - Status: confirmed (five runs with a throwaway server, never committed) for the requests, what
   our made-up replies led to, and a save and load round trip of the lines. What EA sends is

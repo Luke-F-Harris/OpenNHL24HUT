@@ -1,12 +1,16 @@
 using System.Text.Json;
+using Hut.Core.Starter;
 
 namespace Hut.Core.Config;
 
 /// <summary>One tier of a Squad Battles season: sent in the season state and, as a rank, in the ranks.</summary>
 public sealed record SquadBattlesTierConfig(string Name, string Description, int BattlePoints);
 
-/// <summary>One listed Squad Battles opponent. It names no players (T-113 generates them).</summary>
-public sealed record SquadBattlesOpponentConfig(string Name, string Abbreviation, int Logo, int Overall, int Difficulty);
+/// <summary>
+/// One club of the local list the Squad Battles opponents are drawn from (REQ-042). It names no
+/// players: they are generated from the catalog (T-113).
+/// </summary>
+public sealed record SquadBattlesClubConfig(string Name, string Abbreviation, int Logo, int Difficulty);
 
 /// <summary>
 /// What the Squad Battles replies hold (T-112, R-036 sections 1 and 2): the season state (4000),
@@ -18,6 +22,11 @@ public sealed record SquadBattlesOpponentConfig(string Name, string Abbreviation
 /// </param>
 /// <param name="Tier">The user's tier, its place in <paramref name="Tiers"/> from 1.</param>
 /// <param name="MaxPoints">At least <see cref="SmallestPoints"/> numbers, sent with each opponent.</param>
+/// <param name="Opponents">The local list of clubs; <paramref name="OpponentCount"/> of them are listed.</param>
+/// <param name="OpponentSeed">With the season's number and the same catalog it gives the same opponents.</param>
+/// <param name="OpponentOverallMin">Lowest overall rating of a player of an opponent.</param>
+/// <param name="OpponentOverallMax">Highest overall rating of a player of an opponent.</param>
+/// <param name="UnknownOpponentErrorCode">The error a squad request for no listed opponent gets; never 0.</param>
 public sealed record SquadBattlesConfig(
     int SeasonId,
     string SeasonName,
@@ -34,7 +43,12 @@ public sealed record SquadBattlesConfig(
     IReadOnlyList<int> MaxPoints,
     int FirstOpponentUserId,
     int FirstPoolId,
-    IReadOnlyList<SquadBattlesOpponentConfig> Opponents)
+    IReadOnlyList<SquadBattlesClubConfig> Opponents,
+    int OpponentCount,
+    int OpponentSeed,
+    int OpponentOverallMin,
+    int OpponentOverallMax,
+    int UnknownOpponentErrorCode)
 {
     /// <summary>The length of the points list that was run (R-036); what the game does with less is unknown.</summary>
     public const int SmallestPoints = 25;
@@ -56,11 +70,20 @@ public sealed record SquadBattlesConfig(
         2000000101,
         11,
         [
-            new("Local Owls", "LOW", 5, 80, 2),
-            new("Local Bears", "LBR", 8, 80, 2),
-            new("Local Foxes", "LFX", 12, 80, 2),
-            new("Local Rams", "LRM", 20, 80, 2),
-        ]);
+            new("Local Owls", "LOW", 5, 2),
+            new("Local Bears", "LBR", 8, 2),
+            new("Local Foxes", "LFX", 12, 2),
+            new("Local Rams", "LRM", 20, 2),
+            new("Local Wolves", "LWV", 2, 2),
+            new("Local Hawks", "LHK", 15, 2),
+            new("Local Otters", "LOT", 24, 2),
+            new("Local Lynx", "LLX", 27, 2),
+        ],
+        4,
+        2024,
+        74,
+        86,
+        1);
 }
 
 /// <summary>One of the two tiers of the Rivals user state.</summary>
@@ -148,11 +171,10 @@ public sealed partial record HutConfig
         var opponents = Items(section, "opponents", $"{Label}.opponents")?.Select(item =>
         {
             var where = $"each entry of {Label}.opponents";
-            return new SquadBattlesOpponentConfig(
+            return new SquadBattlesClubConfig(
                 Name(item, "name", "", $"{where}: name", 64),
                 Name(item, "abbreviation", "", $"{where}: abbreviation", 4),
                 Bounded(item, "logo", 0, $"{where}: logo", 0, int.MaxValue),
-                Bounded(item, "overall", 80, $"{where}: overall", 0, 99),
                 Bounded(item, "difficulty", difficulty, $"{where}: difficulty", 0, byte.MaxValue));
         }).ToList() ?? fallback.Opponents;
         if (opponents.Count is 0 or > byte.MaxValue)
@@ -160,8 +182,23 @@ public sealed partial record HutConfig
             throw new ConfigException($"{Label}.opponents must hold 1 to {byte.MaxValue} opponents.");
         }
 
+        var count = Value("opponent_count", Math.Min(fallback.OpponentCount, opponents.Count), 1, opponents.Count);
+        var lowest = Value("opponent_overall_min", fallback.OpponentOverallMin, 0, StarterSquad.HighestRating);
+        var highest = Value("opponent_overall_max", fallback.OpponentOverallMax, 0, StarterSquad.HighestRating);
+        if (highest < lowest)
+        {
+            throw new ConfigException($"{Label}.opponent_overall_max must not be below opponent_overall_min.");
+        }
+
+        var unknown = Number(
+            section, "unknown_opponent_error_code", fallback.UnknownOpponentErrorCode, $"{Label}.unknown_opponent_error_code");
+        if (unknown == 0)
+        {
+            throw new ConfigException($"{Label}.unknown_opponent_error_code must not be 0, which means success.");
+        }
+
         var firstUser = Value("first_opponent_user_id", fallback.FirstOpponentUserId, 1, int.MaxValue - byte.MaxValue);
-        if (userId >= firstUser && userId < (long)firstUser + opponents.Count)
+        if (userId >= firstUser && userId < (long)firstUser + count)
         {
             throw new ConfigException(
                 $"{Label}.first_opponent_user_id gives an opponent the number of the signed-in user (blaze.login.blaze_id).");
@@ -191,7 +228,12 @@ public sealed partial record HutConfig
             points.Select(p => (int)p).ToList(),
             firstUser,
             Value("first_pool_id", fallback.FirstPoolId, 1, int.MaxValue - byte.MaxValue),
-            opponents);
+            opponents,
+            count,
+            Number(section, "opponent_seed", fallback.OpponentSeed, $"{Label}.opponent_seed"),
+            lowest,
+            highest,
+            unknown);
     }
 
     private static RivalsConfig ParseRivals(JsonElement? blaze)

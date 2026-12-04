@@ -1,5 +1,6 @@
 using Hut.Blaze;
 using Hut.Core.Config;
+using Hut.Core.Opponents;
 
 namespace Hut.Server;
 
@@ -32,11 +33,11 @@ public static class ModeReplies
     ]);
 
     /// <summary>
-    /// The 4001 reply: the user's standing, with nothing played, and the listed opponents. An
-    /// opponent's user number and pool number are what the game asks its squad with (707, R-036
-    /// section 2).
+    /// The 4001 reply: the user's standing, with nothing played, and the listed opponents, each
+    /// with the rating of its generated team (T-113). An opponent's user number and pool number are
+    /// what the game asks its squad with (707, R-036 section 2).
     /// </summary>
-    public static TdfStruct UserState(SquadBattlesConfig battles) => new(
+    public static TdfStruct UserState(SquadBattlesConfig battles, IReadOnlyList<Opponent> opponents) => new(
     [
         Number("DIFF", battles.Difficulty),
         Number("FRST", 0),
@@ -44,7 +45,7 @@ public static class ModeReplies
         Number("HITR", battles.Tier),
         Number("LOSS", 0),
         Number("LPRI", battles.PeriodLength),
-        Messages("MYBT", battles.Opponents.Select((opponent, at) => Opponent(battles, opponent, at))),
+        Messages("MYBT", opponents.Select((opponent, at) => Listed(battles, opponent, at))),
         Number("OTLS", 0),
         Number("PNTS", 0),
         Number("RANK", battles.Rank),
@@ -107,29 +108,29 @@ public static class ModeReplies
         Number("VLSC", 1),
     ]);
 
-    private static TdfStruct Opponent(SquadBattlesConfig battles, SquadBattlesOpponentConfig opponent, int at) => new(
+    private static TdfStruct Listed(SquadBattlesConfig battles, Opponent opponent, int at) => new(
     [
-        Text("ABBR", opponent.Abbreviation),
+        Text("ABBR", opponent.Club.Abbreviation),
         // activeSlot 1, as run; what it means is unknown.
         Number("ACTV", 1),
         Number("BTPT", 0),
-        Number("LOGO", opponent.Logo),
+        Number("LOGO", opponent.Club.Logo),
         new TdfField("MPTS", new TdfList(
             TdfType.Integer, battles.MaxPoints.Select(p => (TdfValue)new TdfInteger(p)).ToList())),
-        Number("MTDF", opponent.Difficulty),
-        Text("NAME", opponent.Name),
+        Number("MTDF", opponent.Club.Difficulty),
+        Text("NAME", opponent.Club.Name),
         Number("OPID", at + 1),
-        Number("OPPO", battles.FirstOpponentUserId + at),
+        Number("OPPO", opponent.UserId),
         Number("OVRL", opponent.Overall),
-        Number("POOL", battles.FirstPoolId + at),
+        Number("POOL", opponent.PoolId),
         Number("REPL", 0),
         Number("RIDX", 0),
         Number("RSLT", 0),
         Number("SID", battles.SeasonId),
         new TdfField("STGY", new TdfList(TdfType.Integer, [])),
         Text("SYNS", ""),
-        Number("TMDF", opponent.Difficulty),
-        Text("TNME", opponent.Name),
+        Number("TMDF", opponent.Club.Difficulty),
+        Text("TNME", opponent.Club.Name),
     ]);
 
     private static TdfStruct Tier(RivalsTierConfig tier) => new(

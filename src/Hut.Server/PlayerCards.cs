@@ -5,12 +5,17 @@ namespace Hut.Server;
 /// <summary>
 /// A player of the saved club as the CardData message (R-029 section 3). Only fields R-029 names
 /// are written. That the picture, game and asset numbers are the roster's is inferred from
-/// sample data; so is that the shown position takes the card type's numbers.
+/// sample data; so is that the shown position takes the card type's numbers. Every card carries the
+/// five season numbers (T-113): the game reads them when it asks a squad with them, and crashes
+/// without them (R-036 section 8).
 /// </summary>
 public static class PlayerCards
 {
     // R-029: the sample cards' asset number is this plus game_id.
     private const int CardAssetBase = 100000;
+
+    // R-036 section 8: five season numbers are read. No match is recorded yet, so all are 0.
+    private const int SeasonNumbers = 5;
 
     /// <summary>
     /// The cards of the saved club in the order given: the squad, or the starter pack's cards
@@ -39,6 +44,7 @@ public static class PlayerCards
         Field("GMID", player.GameId),
         Field("CAID", CardAssetBase + player.GameId),
         Field("GRAD", grade),
+        Numbers("STAT", Enumerable.Repeat(0, SeasonNumbers)),
     ]);
 
     private static TdfField Field(string tag, long value) => new(tag, new TdfInteger(value));

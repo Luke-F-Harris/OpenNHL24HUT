@@ -93,7 +93,7 @@ public sealed class ModeScreenTests : IDisposable
                        { "name": "High", "description": "Highest", "battle_points": 900 } ],
             "tier": 2, "rank": 12, "rank_type": 1, "refreshes_left": 3, "difficulty": 4, "period_length": 6,
             "first_opponent_user_id": 55, "first_pool_id": 9,
-            "opponents": [ { "name": "Made-up Moles", "abbreviation": "MMO", "logo": 3, "overall": 71, "difficulty": 1 } ]
+            "opponents": [ { "name": "Made-up Moles", "abbreviation": "MMO", "logo": 3, "difficulty": 1 } ]
             """));
 
         var seasons = session.Send(SeasonsState).Body();
@@ -109,7 +109,7 @@ public sealed class ModeScreenTests : IDisposable
         Assert.Equal((3, 4, 6), (Number(user, "REFR"), Number(user, "DIFF"), Number(user, "LPRI")));
         var opponent = Assert.Single(Messages(user, "MYBT"));
         Assert.Equal(("Made-up Moles", "MMO"), (Text(opponent, "NAME"), Text(opponent, "ABBR")));
-        Assert.Equal((3, 71), (Number(opponent, "LOGO"), Number(opponent, "OVRL")));
+        Assert.Equal(3, Number(opponent, "LOGO"));
         Assert.Equal((1, 1), (Number(opponent, "MTDF"), Number(opponent, "TMDF")));
         Assert.Equal((55, 9, 7), (Number(opponent, "OPPO"), Number(opponent, "POOL"), Number(opponent, "SID")));
         Assert.Equal([0L, 900], Messages(ranks, "LIST").Select(r => Number(r, "BPS")));

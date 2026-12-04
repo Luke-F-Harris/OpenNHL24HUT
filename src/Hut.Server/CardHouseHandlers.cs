@@ -1,5 +1,6 @@
 using Hut.Blaze;
 using Hut.Core.Config;
+using Hut.Core.Opponents;
 using Hut.Core.Starter;
 using Hut.Core.Strength;
 using Hut.Data;
@@ -26,7 +27,9 @@ namespace Hut.Server;
 /// settings (R-036, T-112): the Squad Battles season and user state and ranks, the Rivals user state
 /// and the tutorial flag; the two Rivals reward requests are refused. None of these needs a saved club.
 /// The squad reply carries the lineup's overall rating (design 3.7), and the logout that leaving the
-/// mode sends gets an empty success (T-106).
+/// mode sends gets an empty success (T-106). The listed Squad Battles opponents are teams generated
+/// from catalog.db, and a squad request of type 1 gets the one asked for (T-113); neither needs a
+/// saved club.
 /// </summary>
 public static class CardHouseHandlers
 {
@@ -56,6 +59,14 @@ public static class CardHouseHandlers
 
     private const string PackSource = "starter_pack";
     private const string SquadSource = "starter_squad";
+
+    // SquadType SQUAD_BATTLES (R-008 section 3): the squad of a listed opponent.
+    private const int OpponentSquadType = 1;
+
+    // An opponent's cards are numbered from here, a hundred numbers for each opponent, so that none
+    // carries the number of a card of the club: the game keeps cards by their number (R-029).
+    private const long FirstOpponentCardId = 1_000_000_000;
+    private const int CardIdsPerOpponent = 100;
 
     // StockInfoRequestType (R-029): the player types.
     private const int PlayerTypes = 3;
@@ -128,7 +139,9 @@ public static class CardHouseHandlers
                         "CDAT",
                         PlayerCards.All(saved.Cards.Where(c => saved.Packed.Contains(c.Id)), config.CardHouseCardGrade))]),
                     Note: "the starter pack from the saved club, nothing is saved (R-029)"),
-            [(Component, SquadLoad)] = request => Saved(store, catalogPath, starter) is not { } saved
+            [(Component, SquadLoad)] = request => Has(request.Body, "TYPE", OpponentSquadType)
+                ? OpponentSquad(request.Body, config, starter, catalogPath, weights)
+                : Saved(store, catalogPath, starter) is not { } saved
                 ? new BlazeReply(Declined: true)
                 : new BlazeReply(
                     SquadReplies.Squad(
@@ -181,9 +194,12 @@ public static class CardHouseHandlers
             [(Component, GetSquadBattlesSeasonsState)] = _ => new BlazeReply(
                 ModeReplies.SeasonsState(config.SquadBattles, time.GetUtcNow()),
                 Note: "the Squad Battles season from the settings (R-036)"),
-            [(Component, GetSquadBattlesUserState)] = _ => new BlazeReply(
-                ModeReplies.UserState(config.SquadBattles),
-                Note: "the Squad Battles standing and opponents from the settings (R-036)"),
+            [(Component, GetSquadBattlesUserState)] = _ => catalogPath is null
+                ? new BlazeReply(Declined: true)
+                : new BlazeReply(
+                    ModeReplies.UserState(
+                        config.SquadBattles, Opponents(CatalogReader.Open(catalogPath), config, starter, weights)),
+                    Note: "the Squad Battles standing from the settings, the opponents generated (R-036, T-113)"),
             // Never an empty success or an empty list: either crashes the game (R-036 section 8).
             [(Component, GetSquadBattlesRanks)] = request => new BlazeReply(
                 ModeReplies.Ranks(config.SquadBattles, Season(request.Body, config.SquadBattles)),
@@ -250,6 +266,57 @@ public static class CardHouseHandlers
                 new TdfField("UID", new TdfInteger(config.Login.BlazeId)),
             ]),
             Note: "the entry login: success for the saved club (R-034, T-102)");
+    }
+
+    // The same catalog and settings give the same teams, so the list (4001) and a squad asked for
+    // later (707) agree without anything being kept.
+    private static IReadOnlyList<Opponent> Opponents(
+        CatalogReader catalog, BlazeConfig config, StarterSquadConfig starter, StrengthWeights weights) =>
+        OpponentSquads.Generate(catalog.Players(), starter, config.SquadBattles, weights);
+
+    // The squad of a listed opponent: the request names its user number and, as the squad's
+    // number, its pool number (R-036 section 2). Any other pair is refused with the error of the
+    // settings, never with an empty success.
+    private static BlazeReply OpponentSquad(
+        TdfStruct body, BlazeConfig config, StarterSquadConfig starter, string? catalogPath, StrengthWeights weights)
+    {
+        if (catalogPath is null)
+        {
+            return new BlazeReply(Declined: true);
+        }
+
+        var catalog = CatalogReader.Open(catalogPath);
+        var found = Opponents(catalog, config, starter, weights)
+            .Select((opponent, at) => (Team: opponent, At: at))
+            .Where(o => Has(body, "UID", o.Team.UserId) && Has(body, "SQID", o.Team.PoolId))
+            .ToList();
+        if (found.Count == 0)
+        {
+            return new BlazeReply(
+                ErrorCode: config.SquadBattles.UnknownOpponentErrorCode,
+                Note: "no listed opponent has this user and squad number (T-113)");
+        }
+
+        var (team, place) = found[0];
+        var teams = catalog.TeamIds();
+        var cards = team.Cards
+            .Select((card, n) => new OwnedCard(
+                FirstOpponentCardId + (place * CardIdsPerOpponent) + n + 1,
+                CardPlayer.From(card.Player, starter, teams)
+                    ?? throw new InvalidOperationException("An eligible player gave no card.")))
+            .ToList();
+        return new BlazeReply(
+            SquadReplies.Squad(
+                cards,
+                cards,
+                config.CardHouseCardGrade,
+                team.UserId,
+                team.Club.Name,
+                team.Club.Abbreviation,
+                team.Overall,
+                team.Club.Logo,
+                team.PoolId),
+            Note: $"the squad of listed opponent {place + 1}, generated from the catalog (R-036, T-113)");
     }
 
     // The season the ranks were asked for, if the request names one that fits the reply's field.
@@ -333,6 +400,6 @@ public static class CardHouseHandlers
 
     // Whether the request's field is that number. R-028 section 3: "Open starter pack"
     // sends the login with createPlayer (CP) 1; the entry sends it with 0.
-    private static bool Has(TdfStruct body, string tag, int value) =>
+    private static bool Has(TdfStruct body, string tag, long value) =>
         body.Fields.FirstOrDefault(f => f.Tag == tag)?.Value is TdfInteger number && number.Value == value;
 }

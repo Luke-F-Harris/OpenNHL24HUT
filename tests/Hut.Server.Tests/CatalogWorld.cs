@@ -88,7 +88,8 @@ internal sealed class CatalogWorld : IDisposable
         public Dispatched Send(ushort command, TdfStruct? body = null)
         {
             var uid = new TdfField("UID", new TdfInteger(7));
-            var withUser = new TdfStruct([.. (body ?? new TdfStruct([])).Fields, uid]);
+            var fields = (body ?? new TdfStruct([])).Fields;
+            var withUser = new TdfStruct(fields.Any(f => f.Tag == "UID") ? fields : [.. fields, uid]);
             return dispatcher.Dispatch(new Frame(CardHouseHandlers.Component, command, 9, FrameKind.Request)
             {
                 Body = TdfEncoder.Encode(withUser),

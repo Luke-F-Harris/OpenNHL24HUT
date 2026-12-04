@@ -91,16 +91,12 @@ public sealed class StarterSquad
                 $"{config.LastTeam}, overall {config.OverallMin} to {config.OverallMax}).");
         }
 
-        var random = new SplitMix(unchecked((ulong)config.Seed));
+        var random = new SeededRandom(config.Seed);
         var cards = new List<StarterCard>(Size);
         for (var position = 0; position < PositionNames.Length; position++)
         {
             var pool = eligible.Where(p => p.Position == position).ToList();
-            for (var i = pool.Count - 1; i > 0; i--)
-            {
-                var j = (int)random.Below((ulong)(i + 1));
-                (pool[i], pool[j]) = (pool[j], pool[i]);
-            }
+            random.Shuffle(pool);
 
             cards.AddRange(pool.Take(InSquad[position])
                 .Select((p, at) => new StarterCard(p, Ratings(p, config), at < InPack[position])));
@@ -111,21 +107,4 @@ public sealed class StarterSquad
 
     private static RatingFormula FormulaFor(CatalogPlayer player, StarterSquadConfig config) =>
         player.Position == 5 ? config.GoalieRatings : config.SkaterRatings;
-
-    // A small generator of our own, so a seed gives the same squad on every machine and .NET version.
-    private sealed class SplitMix(ulong state)
-    {
-        public ulong Next()
-        {
-            unchecked
-            {
-                var z = state += 0x9E3779B97F4A7C15UL;
-                z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
-                z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
-                return z ^ (z >> 31);
-            }
-        }
-
-        public ulong Below(ulong bound) => Next() % bound;
-    }
 }
