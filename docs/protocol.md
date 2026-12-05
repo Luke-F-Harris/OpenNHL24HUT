@@ -2097,6 +2097,41 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `CollectionSearchTests`, `LineupSquadTests`.
 - Last updated: 2026-12-05 (T-121)
 
+### CardHouse: My Collection and its card search (799, 802, 700) (T-122)
+- Status: confirmed (one agent run, our server) for what the game sends and what our replies led
+  to. What EA sends is unknown; the reply fields of 799 and 700 are not described in the binary.
+- Direction: both
+- Transport: Blaze (component 2148)
+- 799 `getCollectionInfo` (`UID`, `CAID`, `FID`, `FLTR`, `PAGE`, `STOK` 0), opening My Collection:
+  empty success; the screen opens with nothing listed and offers Search and Manage inbox.
+- 802 `collectionSearch`, the collection's search (same request and reply as the T-121 entry):
+  the 20 cards of the club shown as "20 ITEMS", pages of 12 and 8 (`STRT` 0 and 12, `NUMR` 12).
+  `TOTC` 0 with an empty `SRES` shows "NO RESULTS FOUND", "0 ITEMS" (run: item type "Team
+  Information", `CAT` 3).
+- 700 `getAHPrice` (`CARD` list of one card definition number, `UID`), selecting a card in the
+  results: empty success; the card's menu opens, holding only "Player info" for our cards (not
+  pressed). 777 follows, answered as before.
+- Filter list for item type Players, top to bottom (run): Item Type, Collection Type, Synergy
+  Style, Zone Ability, Superstar Ability, Position, League, Team (greyed while League is "Any"),
+  Handedness, Country, Level, OVR Rating, Trade Eligibility, Loan Type. No sort choice was seen in
+  it; `SOOP` -1 and `SOOR` 1 in every search seen.
+- The League filter's list held only "Any" (cause unknown), so neither a league nor a team could
+  be chosen in the game.
+- Filter choice and what the game sent (run): OVR Rating 78 to 78: `RGMN` 78, `RGMX` 78. Position
+  "DEF": `POS` -3; "C": `POS` 0. Handedness "Right": `HAND` 1. Level "Bronze": `LEV` 1. Country
+  "Austria": `NAT` 78. Trade Eligibility "Non-Tradeable": `FCFP` 1.
+- Applied and seen in a run: `CAT`, `POS`, `RGMN`, `RGMX` (6 cards rated 78, 6 defensemen,
+  4 centers), paging. Applied from the field names only (tests only): `TEAM`, `DBID`, `IGCD`.
+- Not applied: `LEAG` (the catalog has a league number per team, but that the game's number is that
+  one is not established), `LEV` (which card value makes a level is unknown), `HAND` and `NAT` (the
+  catalog holds neither), `FCFP`, `LOAN`, `SYID`, `ZBTY`, `ABTY` (what our cards count as is
+  unknown), the Collection Type choice (field not identified), `SOOP`, `SOOR` and every other
+  field. A search with only these set returns cards it should leave out (run: handedness, country,
+  level and trade eligibility set together still found all 20).
+- Evidence: session `20261205-232554Z-0e95e6`, pictures `.local\agent-test\20261205-232555Z\`;
+  R-037, R-038; `CollectionSearchTests`.
+- Last updated: 2026-12-05 (T-122)
+
 ### CardHouse and FirstPartyCommerce: the store, packs and quick sell (T-109)
 - Status: confirmed (two runs with a throwaway server, never committed) for the requests and
   what our made-up replies led to. What EA sends is unknown. No real-money path was followed.

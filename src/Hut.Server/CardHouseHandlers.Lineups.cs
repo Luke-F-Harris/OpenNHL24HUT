@@ -8,8 +8,8 @@ using Hut.Data;
 namespace Hut.Server;
 
 // Editing a lineup (T-121, R-037): the save (708) and the search of the club's cards (802) that
-// "Substitute" asks. Swaps, substitutes and removals stay in the game until the one save that holds
-// the whole lineup.
+// "Substitute" and My Collection (T-122) ask. Swaps, substitutes and removals stay in the game
+// until the one save that holds the whole lineup.
 public static partial class CardHouseHandlers
 {
     // The fields of a save that ask for something other than saving an edited lineup (R-037

@@ -4,14 +4,18 @@ using Hut.Core.Config;
 namespace Hut.Server.Tests;
 
 /// <summary>
-/// The search over the club's own cards that "Substitute" asks (CardHouse 802, T-121, R-037
-/// section 2): only cards of the club, filtered and paged as asked. The request's fields are those
-/// the game sent in the runs of R-037. Every player is made up.
+/// The search over the club's own cards that My Collection and "Substitute" ask (CardHouse 802,
+/// T-121, R-037 section 2): only cards of the club, filtered and paged as asked. And what My
+/// Collection asks around it: 799 on opening and 700 on selecting a card (T-122). The requests'
+/// fields are those the game sent in the runs of R-037. Every player is made up.
 /// </summary>
 public sealed class CollectionSearchTests : IDisposable
 {
     private const ushort SquadLoad = 707;
     private const ushort Search = 802;
+    private const ushort SquadSave = 708;
+    private const ushort GetCollectionInfo = 799;
+    private const ushort GetAhPrice = 700;
 
     private static readonly long User = HutConfig.Parse("{}", Path.GetTempPath()).Blaze.Login.BlazeId;
 
@@ -142,6 +146,77 @@ public sealed class CollectionSearchTests : IDisposable
         Assert.Equal(FrameKind.ErrorReply, answer.Reply!.Kind);
     }
 
+    // The squad reply lists the lineup's cards only (T-121); the search is over the whole club.
+    [Fact]
+    public void A_card_in_no_lineup_is_found_with_the_fields_it_has_in_the_squad_reply()
+    {
+        var session = world.Created();
+        var squad = Items(session.Send(SquadLoad).Body(), "PLRS");
+        var positions = world.Store.Load()!.ActiveLineup.Positions;
+        var removed = positions[12];
+        var saved = session.Send(SquadSave, new TdfStruct(
+        [
+            new TdfField("LNS", new TdfList(
+                TdfType.Integer,
+                positions.Select(c => (TdfValue)new TdfInteger(c == removed ? 0 : c)).ToList())),
+            new TdfField("SQID", new TdfInteger(1)),
+            new TdfField("UID", new TdfInteger(User)),
+        ])).Body();
+        Assert.DoesNotContain(Items(saved, "PLRS"), c => Number(c, "CID") == removed);
+
+        var found = Items(session.Send(Search, Request(("NUMR", 50))).Body(), "SRES");
+
+        Assert.Equal(squad.Select(Encoded), found.Select(Encoded));
+    }
+
+    // Every card found is one of the club's, with the club's number: a player of the catalog the
+    // club has no card of, and the cards of the generated opponents, are never found.
+    [Fact]
+    public void A_search_never_finds_a_card_the_club_does_not_own()
+    {
+        var session = world.Created();
+        var owned = world.Store.Load()!.Cards.ToDictionary(c => c.Id, c => (long)c.CatalogId);
+
+        var found = Items(session.Send(Search, Request(("NUMR", 500))).Body(), "SRES");
+
+        Assert.Equal(owned.Count, found.Count);
+        Assert.All(found, c => Assert.Equal(owned[Number(c, "CID")], Number(c, "DBID")));
+        var other = world.Pool.Select(p => (long)p.ToCatalogPlayer().GameId).First(id => !owned.ContainsValue(id));
+        Assert.Empty(Found(session, ("DBID", other)));
+    }
+
+    // 799 as the game sent it when My Collection opened; an empty success opens the empty screen
+    // with its search (R-037, run B). Its reply fields are unknown.
+    [Fact]
+    public void Opening_the_collection_gets_an_empty_success()
+    {
+        var answer = world.Created().Send(GetCollectionInfo, new TdfStruct(
+        [
+            new TdfField("CAID", new TdfInteger(0)),
+            new TdfField("FID", new TdfInteger(0)),
+            new TdfField("FLTR", new TdfInteger(0)),
+            new TdfField("PAGE", new TdfInteger(0)),
+            new TdfField("STOK", new TdfInteger(0)),
+            new TdfField("UID", new TdfInteger(User)),
+        ]));
+
+        AssertEmptySuccess(answer);
+    }
+
+    // 700 as the game sent it when a card of the results was selected; an empty success opens the
+    // card's menu (R-038). Its reply fields are unknown.
+    [Fact]
+    public void Selecting_a_card_gets_an_empty_success()
+    {
+        var answer = world.Created().Send(GetAhPrice, new TdfStruct(
+        [
+            new TdfField("CARD", new TdfList(TdfType.Integer, [new TdfInteger(14058)])),
+            new TdfField("UID", new TdfInteger(User)),
+        ]));
+
+        AssertEmptySuccess(answer);
+    }
+
     [Fact]
     public void A_search_without_a_club_is_not_answered()
     {
@@ -206,6 +281,13 @@ public sealed class CollectionSearchTests : IDisposable
         var found = Items(body, "SRES").Select(c => Number(c, "CID")).ToList();
         Assert.Equal(found.Count, Number(body, "TOTC"));
         return found;
+    }
+
+    private static void AssertEmptySuccess(Dispatched answer)
+    {
+        Assert.True(answer.Handled);
+        Assert.Equal(FrameKind.Reply, answer.Reply!.Kind);
+        Assert.Empty(answer.Reply.Body.ToArray());
     }
 
     private static string Encoded(TdfStruct card) => Convert.ToHexString(TdfEncoder.Encode(card).ToArray());

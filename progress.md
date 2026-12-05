@@ -1714,3 +1714,12 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Owner approved ("continue with next steps and your recommendations"): design 3.6, 3.8 and 3.10 amended to what T-119 built (score from the offline game report, how a repeat is recognised, extra match columns).
 - Added T-132 (spike: jerseys and skater numbers, R-043), to be worked on after T-127. Battle points and the Squad Battles rank are left for later planning.
 - No product code changed.
+
+## 2026-12-05 - T-122: Lineups, My Collection and card search (build, manual; agent run)
+- Changed: `src\Hut.Server\CardHouseHandlers.cs` (799 `getCollectionInfo` and 700 `getAHPrice` answered with empty successes), `src\Hut.Admin\CommandNames.cs` (their names for `unhandled`), `CollectionSearchTests` (799, 700, a card in no lineup is found with the squad reply's fields, no card the club does not own is found). The 802 search is T-121's, unchanged.
+- Verified: (1) `dotnet test Hut.sln` passes (in `scripts\init.ps1`). (2) MANUAL, one agent run, protocol log session `20261205-232554Z-0e95e6`, pictures `.local\agent-test\20261205-232555Z\`: My Collection opened empty; its search showed "20 ITEMS" (the club holds 20), pages of 12 and 8; OVR 78 to 78 gave 6, position DEF 6, C 4; item type "Team Information" gave "NO RESULTS FOUND"; selecting a card opened its menu ("Player info" only, not pressed). No error popup, no crash. (3) `net-report.ps1` (strict) exit 0 for emulator log `20261205-232557-310Z`, `snapshot-game.ps1 -Compare` exit 0, no setting changed; the club was backed up (`.local\data\backups\club-20261205-232545Z.db`) and put back from the batch copy (sha256 32409f03..., as before the run). (4) `docs\protocol.md` updated; `check-repo.ps1` (in init) and `scripts\init.ps1` exit 0.
+- Search filters still not applied: league, level, handedness, country, trade eligibility, loan type, collection type, synergy, zone and superstar ability. Reasons in `docs\protocol.md` (T-122): the catalog holds no handedness or nation; which card value makes a level, and what our cards count as for the others, is unknown; the game's League list held only "Any", so a league's number was never seen (and a team could not be chosen). A search with only these set returns too many cards. No sort choice was seen in the filter list.
+- The tiles My Team and Strategies were not opened. Tools: `.local\research\t122\`.
+- Seen, not changed: the pink colour cast in some pictures; the control character in the T-104 entry of `docs\protocol.md`.
+- Result: passes=true.
+- Next: T-123.

@@ -36,7 +36,8 @@ namespace Hut.Server;
 /// it go back with it. Before a match's setup the ability calculation of the lineup says that nothing changed,
 /// and the eligibility check of the modes the settings name lets the match go on (T-114). A save of
 /// an edited lineup is checked, stored and answered with the saved squad, and the substitute search
-/// lists the club's own cards (T-121).
+/// lists the club's own cards (T-121). So does the search of My Collection; opening it and selecting a
+/// card there get empty successes (T-122).
 /// </summary>
 public static partial class CardHouseHandlers
 {
@@ -49,6 +50,8 @@ public static partial class CardHouseHandlers
     public const ushort SquadLoad = 707;
     public const ushort SquadSave = 708;
     public const ushort CollectionSearch = 802;
+    public const ushort GetCollectionInfo = 799;
+    public const ushort AhGetPrice = 700;
     public const ushort DeckInfo = 301;
     public const ushort GamerGetInfo = 104;
     public const ushort GetConfig = 106;
@@ -162,6 +165,12 @@ public static partial class CardHouseHandlers
             // Editing a lineup (R-037, T-121).
             [(Component, SquadSave)] = request => SaveSquad(request.Body, config, store, catalogPath, starter, weights),
             [(Component, CollectionSearch)] = request => Search(request.Body, config, store, catalogPath, starter),
+            // My Collection (R-037, R-038, T-122). Neither reply's fields are described in the
+            // binary; an empty success of each was accepted. No club data goes with them.
+            [(Component, GetCollectionInfo)] = _ => new BlazeReply(
+                Note: "the collection's sets: an empty success, nothing listed (R-037, T-122)"),
+            [(Component, AhGetPrice)] = _ => new BlazeReply(
+                Note: "the price of a selected card: an empty success, the card's menu opens (R-038, T-122)"),
             [(Component, DeckInfo)] = request => store?.Load() is not { } club
                 ? new BlazeReply(Declined: true)
                 : new BlazeReply(
