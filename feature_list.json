@@ -1556,5 +1556,18 @@
       "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
     "passes": true
+  },
+  {
+    "id": "T-132",
+    "milestone": "M5",
+    "description": "Spike: jerseys and skater numbers. In a Squad Battles match both teams wear the same black jersey and every skater number shows 0. Find where the game takes a team's jersey and a player's number from in such a match and whether server replies alone can set them. Finding in docs/research/R-043-jerseys-numbers.md.",
+    "req_ids": ["REQ-030", "REQ-041", "REQ-111", "REQ-150"],
+    "verification_steps": [
+      "docs/research/R-043-jerseys-numbers.md exists with question, method, evidence, conclusion.",
+      "The finding states, with a confidence for each and the log sessions or binary addresses it rests on: what decides each side's jersey and the skater numbers (or that this was not determined); what was tried and what the game showed; whether server replies alone can fix each, or what else it would need; the proposed build work with its size; the questions left to the owner; and what is unknown.",
+      "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs/protocol.md is updated; check-repo.ps1 exits 0."
+    ],
+    "passes": false
   }
 ]

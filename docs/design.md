@@ -376,6 +376,18 @@ Result handling rules, independent of the wire format:
   `hut-admin void-match <id>` reverses it (REQ-023).
 - Matchmaking and peer-to-peer requests get a defined failure (REQ-054).
 
+Reporting as found and built (amended 2026-12-05, R-040, T-119; owner approved):
+
+- **[C]** (run, R-040) For Squad Battles the score comes from the offline game report
+  (GameReporting 28/2): both scores and the overtime and shootout flags. This replaces the
+  open question above for that mode. Rivals reports are **[U]**.
+- The report holds no match number. It is recorded only into the one open match; a repeated
+  report is recognised by identical content (`report_hash`) or by no match being open, and
+  changes nothing.
+- An unranked match left without a result is removed when the next match starts, and its
+  number is never given again. Until then it stays open, so a late report can still be
+  recorded. A ranked one becomes `abandoned`, as above.
+
 ### 3.7 Opponent generator (D8)
 
 Traces to: REQ-040, 041, 042, 043. Unknowns: U3, U4, U8, U11.
@@ -455,6 +467,9 @@ ADR-0009.
   rewards. Designed after Rivals works.
 - **Local Rush**: E10 and E11 hint at a solo form. Designed after a spike.
 
+**[C]** (run, R-040; added 2026-12-05) For a Squad Battles match the score comes from the
+offline game report; U7 is answered for that mode (section 3.6).
+
 Period length: `rivals.period_matches` in `config\hut.jsonc`, default 10 (requirements
 section 2.1, ADR-0006).
 
@@ -517,7 +532,7 @@ Two SQLite files under `.local\data\`:
 | `lineup_slot` | lineup_id, slot, card_id | 75 positions per lineup; unique (lineup_id, slot); a card may repeat in a lineup; a position may be empty |
 | `ledger` | id, at, kind, coins_delta, ref_type, ref_id, note | every coin change; kinds include match_reward, pack_purchase, quick_sell, admin_grant, period_reward, void |
 | `pack_open` | id, at, pack_def, cards_json, ticket, opened_at | one row per bought pack; `ticket` is unique; `opened_at` is empty until the pack is opened |
-| `match` | id, mode, state (started, finished, abandoned, voided), seed, opponent_json, difficulty, started_at, finished_at, score_for, score_against, outcome, report_hash | report_hash makes result recording idempotent |
+| `match` | id, mode, state (started, finished, abandoned, voided), seed, opponent_json, difficulty, started_at, finished_at, score_for, score_against, outcome, report_hash | report_hash makes result recording idempotent. As built in T-119 (schema 3) it also has `ranked`, `period_length`, `home`, `overtime`, `shootout` and `reward` |
 | `ladder` | mode, division, points, streak, period_no, period_matches_played | one row per mode |
 | `period_history` | mode, period_no, division, points, record, rewards_json, closed_at | |
 | `kv_blob` | scope, key, value | opaque settings the game saves and reads back, before their meaning is known |

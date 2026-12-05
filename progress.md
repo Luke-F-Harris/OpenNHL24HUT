@@ -1708,3 +1708,9 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - `.local\data\group-number.txt` was not touched by these runs (no match). Tools: `.local\research\t121\`.
 - Result: passes=true.
 - Next: T-122.
+
+
+## 2026-12-05 - Plan: design amendments and T-132
+- Owner approved ("continue with next steps and your recommendations"): design 3.6, 3.8 and 3.10 amended to what T-119 built (score from the offline game report, how a repeat is recognised, extra match columns).
+- Added T-132 (spike: jerseys and skater numbers, R-043), to be worked on after T-127. Battle points and the Squad Battles rank are left for later planning.
+- No product code changed.
