@@ -2050,11 +2050,52 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - `RTNG`: as T-106, now over the places of the forward lines, defense pairs and goalies; empty
   places do not count (our own rule).
 - `PLRS`: every card of the club, as before.
+  Correction (T-121, 2026-12-05): now only the cards the lineup's positions name, since the game
+  takes every card listed there to be in the lineup (T-121 entry below).
 - Run (agent run, protocol log session `20261204-204711Z-1f616a`): the saved club, migrated at
   the server's start; the two 707 replies (hub, Edit lineup) decode to the same text as those of
   the earlier server in session `20261204-203256Z-6508e7`.
 - Evidence: R-037 sections 3, 4 and 6; `LineupSquadTests`.
 - Last updated: 2026-12-04 (T-120)
+
+### CardHouse: editing and saving a lineup (708, 802, 707 `PLRS`) (T-121)
+- Status: confirmed (three agent runs, our server) for what the game sends and what our replies led
+  to; a swap, a removal and an added player were saved and shown again after a restart of game and
+  server. What EA sends is unknown. A refused save was not made from the game (tests only).
+- Direction: both
+- Transport: Blaze (component 2148)
+- 708 `SquadSave` of an edited lineup (fields as the T-108 entry): checked, then stored in one
+  transaction: `SQID` a lineup of the club, `TYPE` 0, `UID` the one user, `MNGR` 0 (the club has no
+  coach cards), `LNS` 75 numbers each 0 or a card of the club, and every key of `ABTY`, if sent, a
+  card of the club (`ABTY` never seen in a run). `STGY`, `ABTY`, `AUCT`, `AUGH`, `AUTM` replace the
+  kept values; one not sent is dropped. Reply: the 707 reply of that lineup. Refused: error
+  `blaze.card_house.lineup_refusal_error_code` (ours), nothing changed. With `NEWS`, `COPY` or
+  `MACT` set (new lineup, make active): not built, the default reply.
+- 707 `PLRS` (inferred from two runs): the cards the game counts as being in the lineup. With every
+  card of the club listed, a removed player was refused when added again ("Substitution error", "already
+  an active player in the current lineup") although no position named him, and the search results
+  marked him like the others; listing only the cards the positions name, he had no mark and could
+  be added. Our reply now lists those only. The logo's team number is still taken from all cards.
+- "Remove from lineup" sets every position that held the card to 0 (run: six positions of one
+  defenseman), not only the selected one.
+- 802 `collectionSearch`, 31 fields as logged; the binary's description also names `IGCD`
+  (`ignoreCardIds`, list), never seen sent. `CAT` is `AuctionType` (1 players, -1 any). `POS` (run):
+  0 C, 1 LW, 2 RW, 3 LD, 4 RD, 5 goalie, -1 any (collection search, R-037), **-2 "FWD"** (the
+  forwards), **-3 "DEF"** (the defensemen). `STRT` and `NUMR` 12 page (run: 20 results as 12 and 8).
+  Our reply: `SRES` the club's cards as in 707, `TOTC` all results. Applied: `CAT`, `POS`; from the
+  field names only (inferred, tests only): `TEAM`, `DBID`, `RGMN`, `RGMX`, `IGCD`. Not applied:
+  every other field, among them level (`LEV`), league, handedness, nation, the Ability and synergy
+  filters and the sort fields; the game's filter list offers several of them, and a search with one
+  set returns cards it should leave out. A `POS` of another value finds nothing.
+- Filter list of a substitute search (run): the position choices depend on the place edited (a
+  forward's: FWD, C, LW, RW; a left defenseman's include LD and DEF).
+- 1022 is answered as T-114 built it, also with empty positions (run).
+- Evidence: sessions `20261205-224040Z-ddcc32` (swap, removal, searches),
+  `20261205-225232Z-4c1386` (restart; "Substitution error"; FWD and DEF), `20261205-225837Z-6171bf`
+  (adding a removed player, saving) and `20261205-230621Z-625cc0` (restart after it); pictures
+  `.local\agent-test\20261205-224040Z\` and the three folders after it; `LineupSaveTests`,
+  `CollectionSearchTests`, `LineupSquadTests`.
+- Last updated: 2026-12-05 (T-121)
 
 ### CardHouse and FirstPartyCommerce: the store, packs and quick sell (T-109)
 - Status: confirmed (two runs with a throwaway server, never committed) for the requests and

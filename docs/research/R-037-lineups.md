@@ -191,6 +191,16 @@ The strategies crash comes after 707 with no further request, so the server cann
 by refusing something. `STYL` is shown on the card as the player type (with 1: "DFD" where
 the card otherwise repeats the position; confirmed, run C).
 
+## Corrections (2026-12-05, T-121, agent runs with the real server)
+- Section 2, 802 `POS`: besides -1 (any) and the positions 0 to 5 the game sends **-2** for "FWD"
+  (all forwards) and **-3** for "DEF" (all defensemen).
+- Section 2, "Remove from lineup: the slot becomes 0": every position that held the card becomes 0,
+  not only the selected one.
+- Sections 2 and 4, adding a player: the game takes every card of the squad reply's `PLRS` to be in
+  the lineup. With all cards of the club listed (as this spike and the server then did) a removed
+  player cannot be added again; the reply must list the lineup's cards only (inferred from two
+  runs). "Our 20-card club has no other player" did not show this.
+
 ## Conclusion
 | Question | Answer | Confidence |
 |---|---|---|
