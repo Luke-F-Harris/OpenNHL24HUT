@@ -33,7 +33,8 @@ public sealed class LineupSquadTests : IDisposable
 
         Assert.Equal(positions, Sent(body));
         Assert.Equal(23, Items(body, "LN").Count);
-        Assert.Equal(20, Items(body, "PLRS").Count);
+        // Only the lineup's cards: the game takes every card listed here to be in the lineup (T-121).
+        Assert.Equal([5L, 20], Items(body, "PLRS").Select(c => Number(c, "CID")));
         var lineup = new int?[LineupShape.Positions];
         lineup[0] = OverallOf(5);
         lineup[65] = OverallOf(20);

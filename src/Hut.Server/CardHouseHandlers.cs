@@ -326,9 +326,12 @@ public static partial class CardHouseHandlers
         // A card the catalog gives no player for leaves its positions empty.
         var overall = saved.Cards.ToDictionary(c => c.Id, c => c.Player.Overall);
         var positions = lineup.Positions.Select(card => overall.ContainsKey(card) ? card : 0).ToList();
+        // The squad lists the lineup's cards only: the game takes each card listed to be in the
+        // lineup and refuses to add it (T-121). The rest of the club is found by the search (802).
+        var listed = saved.Cards.Where(c => positions.Contains(c.Id)).ToList();
         return new BlazeReply(
             SquadReplies.Squad(
-                saved.Cards,
+                listed,
                 positions,
                 config.CardHouseCardGrade,
                 UserId(body),
@@ -336,6 +339,8 @@ public static partial class CardHouseHandlers
                 saved.Club.Abbreviation,
                 TeamStrength.OverallOfLineup(
                     positions.Select(card => card == 0 ? (int?)null : overall[card]).ToList(), weights),
+                // The logo stays the club's, whichever cards play.
+                SquadReplies.LogoTeam(saved.Cards),
                 squadId: lineup.Id,
                 active: lineup.IsActive,
                 kept: LineupFields.Kept(lineup.Values)),

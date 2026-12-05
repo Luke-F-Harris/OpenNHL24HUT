@@ -62,6 +62,33 @@ public sealed class LineupSaveTests : IDisposable
         Assert.Equal(positions, world.Store.Load()!.ActiveLineup.Positions);
     }
 
+    // The game refuses to add a player the squad reply lists as "already an active player" of the
+    // lineup (run of T-121), so a removed card must not be listed, or it could not come back.
+    [Fact]
+    public void The_squad_lists_the_cards_of_its_lineup_only_so_that_a_removed_one_can_be_added_again()
+    {
+        var session = world.Created();
+        var positions = world.Store.Load()!.ActiveLineup.Positions;
+        var removed = positions[12];
+        var without = positions.Select(card => card == removed ? 0 : card).ToList();
+
+        var reply = session.Send(SquadSave, Save(1, without)).Body();
+
+        Assert.Equal(without.Where(c => c != 0).Distinct().Order(), Listed(reply));
+        Assert.DoesNotContain(removed, Listed(reply));
+        var logo = Number(reply, "LOGO");
+
+        // Added again, it is listed again, and the team's logo never changed with the lineup.
+        var back = session.Send(SquadSave, Save(1, positions)).Body();
+
+        Assert.Contains(removed, Listed(back));
+        Assert.Equal(logo, Number(back, "LOGO"));
+    }
+
+    private static List<long> Listed(TdfStruct body) => Assert.IsType<TdfList>(Value(body, "PLRS")).Items
+        .Select(c => Number(Assert.IsType<TdfStruct>(c), "CID"))
+        .ToList();
+
     [Fact]
     public void A_lineup_with_every_position_empty_is_accepted()
     {

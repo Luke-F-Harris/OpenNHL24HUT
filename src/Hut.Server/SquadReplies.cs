@@ -6,7 +6,7 @@ namespace Hut.Server;
 /// <summary>
 /// The replies of a team that was just created: the squad (707), the team info (301) and
 /// the gamer info (104), R-029 section 5. They are built from the saved club (T-093): the
-/// squad is the club's cards, the lines are the 75 positions of a saved lineup (T-120). Only fields R-029 and R-034 name are written.
+/// squad lists the cards of the lineup, the lines are the 75 positions of a saved lineup (T-120). Only fields R-029 and R-034 name are written.
 /// </summary>
 public static class SquadReplies
 {
@@ -14,7 +14,7 @@ public static class SquadReplies
     private const int FirstSquadId = 1;
 
     /// <summary>The 707 reply: active, the cards, the lines, name, abbreviation, logo, rating.</summary>
-    /// <param name="cards">The squad's cards in card order.</param>
+    /// <param name="cards">The cards of the squad (those of its lineup) in card order.</param>
     /// <param name="positions">The lineup's 75 positions (<see cref="LineupShape"/>): a card number, or 0.</param>
     /// <param name="overall">The team's overall rating, 0 to 99.</param>
     /// <param name="logo">The logo's team number; if null, that of the first card's team.</param>
@@ -53,8 +53,8 @@ public static class SquadReplies
         return new TdfStruct(fields.OrderBy(f => f.Tag, StringComparer.Ordinal).ToList());
     }
 
-    // The first card's team that is a team of the roster; the free agent number only if no card has one.
-    private static int LogoTeam(IReadOnlyList<OwnedCard> cards) => cards
+    /// <summary>The first card's team that is a team of the roster; the free agent number only if no card has one.</summary>
+    public static int LogoTeam(IReadOnlyList<OwnedCard> cards) => cards
         .Select(card => card.Player.TeamId)
         .FirstOrDefault(team => team != CardPlayer.FreeAgentTeam, CardPlayer.FreeAgentTeam);
 
