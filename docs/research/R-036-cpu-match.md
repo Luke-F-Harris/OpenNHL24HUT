@@ -171,6 +171,10 @@ wrong (checked with `urn.py`: it finds the names of R-035 and of this finding).
 only config sections fetched are `NHL_CTS_CONNECTION`, `NHL_DYNAMIC_MSG`, `NHL_DYNAMIC_ADS`,
 `NHL_ROSTER`): a fact for T-088.
 
+**Correction (T-118, 2026-12-04), confirmed (code).** The row "Which matches send it" reads the
+branch the wrong way round: the call is left out only for a mode **outside** the mask with a game
+time above config 133. A finished match reports its result by `GameReporting` 28/2 (R-040).
+
 ## Conclusion
 | Question | Answer | Confidence |
 |---|---|---|

@@ -497,6 +497,8 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   does not write generic values, and refuses variable values. The server decodes request
   bodies for the log since T-050; the game's `preAuth`, `fetchClientConfig` and
   `createGameTemplate` bodies decode completely.
+- Variable value (wire type 7): seen in the offline game report (28/2) in the same form as a
+  generic field (T-118, R-040 section 3). Confirmed (five logged requests).
 - Evidence: `TdfDecodeTests`; `TdfGenericTests`; `TdfEncodeTests`; R-012 sections 2 to 4;
   binary `0x7724290`, `0x7727030`, `0x7732b60`; log session `20261203-170257Z-4d1ecc`.
 - Last updated: 2026-12-04 (T-111)
@@ -1586,6 +1588,8 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   table whether that call is made (reading likely). How a normal CPU result is reported, and
   whether it is resent, is unknown.
 - Unknown: everything after 4/10; which reply fields are required; the response type of 4/10.
+- Correction (T-118): the reading of config number 133 above was the wrong way round for the
+  modes in the mask; a finished match reports by 406 and 28/2 (see the T-118 entry).
 - Evidence: R-036; R-008; R-010; sessions `20261203-164303Z-dac38f`, `20261203-165332Z-1ddd15`,
   `20261203-170257Z-4d1ecc`, `20261203-171238Z-a951f3`, `20261203-172027Z-fe4a4d`.
 - Last updated: 2026-12-03 (T-107)
@@ -1894,6 +1898,48 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `AttributeTextTests`, `MatchSetupTests`.
 - Last updated: 2026-12-04 (T-131)
 
+### GameSetup, HutGameModes, CardHouse, GameReporting: the end of a CPU match (T-118)
+- Status: confirmed (three runs with a throwaway server, never committed: five Squad Battles
+  matches played to their end, two quit) for the requests and what our made-up replies led to.
+  What EA sends is unknown. Which reply fields are required is not narrowed down.
+- Direction: both
+- Transport: Blaze (2188 `HutGameModes`, 2148 `CardHouse`, 28 `GameReporting`, 9 `Util`)
+- Start: 9/28 (`MODE` 0), 2188/8 (reply `ID`, our match number), 2148/305 `playGame` (`STAT` 1,
+  `ACID` 20 cards; empty success), 9/28 (`MODE` 2). `EVID`, `TID` are the opponent's `OPID` of
+  4001 (likely meaning).
+- End: 2148/406 `changePlayers` (`CARD` 20 cards, `STAT`: skater games, goals, assists,
+  plus/minus, penalty minutes; goalie games, wins, seconds, goals against, shots against; the
+  places partly likely; shootout goals are in none), 28/2 1 to 3 s later, 25/5; when the
+  post-game screens open 2089/4, 2168/4, 4004 (`BID` = opponent's `OPID`, `UID`) and 1101
+  (`GMID` = our match number, `UID`). No 305 and, when 406 and 28/2 are accepted, no 2188/9.
+- 28/2 `submitOfflineGameReport`, request `SubmitGameReportRequest` (`FNSH`, `PRVT`, `RPRT`):
+  **holds variable values, wire type 7**, whose form is that of the generic value (present byte,
+  type id, a field with the same tag, `00`); read by a throwaway decoder, not by `Hut.Blaze`.
+  `RPRT.GAME.GAME.GAMR`: `GTIM`, `ISGO`, `OVRT`, `SHOO`, `PLEN`, `TYPE` 102, `CGRT` (`CHAL`
+  opponent's `OPID` (likely), `GMDF`, `PLEN`). `...GAME.PLYR[user]`: `SCOR` own score, `OSCO`
+  opponent's (equal to the end screen; a shootout counts one goal), `TSID` 0 home, 1 away,
+  `CPRT` team numbers, `PCL`, `OPCL` the two squads' player database numbers. `WINS`, `LOSS`,
+  `OTL` were 0 in every report. `GRID` 0: no match number.
+- Replies that gave the normal post-game screens and the way back to Squad Battles: 406 empty
+  success; 28/2 empty success with notification 28/114 `ResultNotification` (number: binary
+  `0x76d2840`; `EROR` 0, `FNL` 1, `GHID`, `GRID` 0; without the notification not run); 4004
+  `ID`, `SEAS`, `MCMP`, `MRST`, `GOAL`, `SKIL`, `MODI`, `DIFF`, `PNTS`, `PRBP`, `FNBP`, `RNKS`;
+  1101 `GMID`, `COML`, `SKIL`, `FANA`, `CONS`, `TTLC`, `WONG`, `BONU`, `GMDF`, `HHIS`, `HHMO`,
+  `PKID` (the coin tab adds up `COML`, `SKIL`, `FANA`).
+- Refused or not answered: 406 and 28/2, the screens run, nothing is resent (also not in the
+  next run), and leaving sends 2188/9 (`STAT` 3, our number, cards, `GMTM` 76800, meaning
+  unknown). Not answered 28/2 holds the game 10 to 17 s. 4004 refused: popup "Unexpected
+  error", main menu (seen once with 28/2 also refused; likely 4004's).
+- Quit: 2188/9 only (`STAT` 3, `ID`, `GMTM` game seconds played, `PLRS`, `UID`); success or no
+  answer, no popup, no resend.
+- Server stopped mid-match: the game tried the redirector again (the emulator's picture had
+  hung before; screens, further play and later reports unknown).
+- Config number 133 (code `0x40d6fd9` to `0x40d75d7`): the "not finished" call is left out only
+  for a mode outside the mask `0x40d6f44` with a game time above it; Squad Battles is inside.
+- Evidence: R-040; sessions `20261204-234626Z-a891c9`, `20261205-000516Z-445a37`,
+  `20261205-013922Z-f9c293`.
+- Last updated: 2026-12-04 (T-118)
+
 ### CardHouse: My Team, the collection and lineups (T-108)
 - Status: confirmed (five runs with a throwaway server, never committed) for the requests, what
   our made-up replies led to, and a save and load round trip of the lines. What EA sends is
@@ -2082,6 +2128,8 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Last updated: 2026-11-29 (T-070)
 
 ### Match registration and result
+- Seen in runs since T-118 (see that entry): the score comes in 28/2 `submitOfflineGameReport`;
+  2188/9 is not sent for a finished match whose end reports were accepted.
 - Status: confirmed (commands and when the client code sends them); request types
   inferred from names.
 - Direction: game to server
