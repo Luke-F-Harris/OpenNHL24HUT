@@ -1675,3 +1675,14 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - For the owner (R-040): whether T-119 should store win, loss and overtime loss with own rewards; battle points, rank and card statistics are in no task; the PC needs a restart.
 - `.local\data\group-number.txt` went up with the runs, on purpose. Throwaway server and tools: `.local\research\t118\` (repo, spike-full.jsonc, boot.sh, match.sh, drive.py, dec.py, check.py).
 - Next: T-119.
+
+## 2026-12-04 - WIP T-119: Match, record the result (build, first stage: no game run)
+- Changed: `src\Hut.Blaze` (wire type 7, "variable", read as a field; new `TdfVariable`); `src\Hut.Core\Matches\MatchRules.cs` and `Config\MatchConfig.cs` (new), `config\hut.jsonc` section `matches` (mode kinds: 72 unranked, citing the owner and ADR-0011; placeholder rewards win 600, overtime loss 400, loss 300; refusal error 1); `src\Hut.Data` (migration 3, table `match`; `ClubStore.Matches.cs`); `src\Hut.Server\MatchHandlers.cs`, `MatchReport.cs`, `MatchReplies.cs` (2188/8 and 9, 2148/305, 406, 1101, 4004, GameReporting 28/2 with notification 28/114; a login ends an open ranked match); `hut-admin club` lists the matches; `docs\protocol.md`, `AGENTS.md` command table.
+- Behaviour: an unranked match left without a result is removed from `club.db` (its number is not given again); a ranked one becomes an abandoned loss. A repeated report is known by its bytes or by no match being open.
+- Tests: written for the new behaviour (`TdfVariableTests`, `MatchRulesTests`, `MatchConfigTests`, `MatchStorageTests`, `MatchHandlerTests`, an addition to `ClubCommandTests`). Existing tests changed because of this task: type 7 is no longer an unknown kind (`TdfDecodeTests`, `TdfGenericTests`, `TdfEncodeTests`), and the newest schema is 3 (`LineupMigrationTests`).
+- Local check, not committed (`.local\research\t119\replay\`): the requests logged in the three T-118 runs and the T-131 run, sent to the built server on a temporary data folder with a copy of the club from before the batch: it moved to schema 3 after a copy; the five reports were read and recorded as 1-0 (win), 0-5 (loss), 1-0 shootout (win), 0-1 overtime (overtime loss), 0-1 shootout (overtime loss), equal to R-040 section 1; each report's `OPCL` equalled the players stored for the opponent; the quits recorded nothing; coins equalled the ledger.
+- Verified: step 1 (`dotnet test Hut.sln`) and step 5 (`check-repo.ps1`, `scripts\init.ps1`). NOT run: the manual steps 2 and 3 and step 4. `.local\data\club.db` untouched (schema 1, sha256 32409f03...).
+- For the owner: proposed `docs\design.md` updates are not made (3.6: the score comes from the offline game report, which holds no match number; 3.8 sentence of R-040; 3.10: the `match` table as built).
+- The stuck `nhl24.exe` 7672 of T-118 was still there at the start; not touched.
+- Result: passes=false.
+- Next: the manual stage of T-119, after a PC restart.

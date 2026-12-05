@@ -66,12 +66,14 @@ public static class TdfDecoder
         }
 
         // The tag is that of the field the value belongs to; null for an element of a
-        // list or map. Only a generic value is written differently in the two places.
+        // list or map. A generic value is written differently in the two places; a
+        // variable value is only known as a field.
         private TdfValue Value(TdfType type, int depth, string? tag = null)
         {
             var start = _position;
             if (depth >= MaxDepth
-                && type is TdfType.Message or TdfType.List or TdfType.Map or TdfType.Choice or TdfType.Generic)
+                && type is TdfType.Message or TdfType.List or TdfType.Map or TdfType.Choice or TdfType.Generic
+                    or TdfType.Variable)
             {
                 throw new TdfException(start, $"values nested more than {MaxDepth} deep");
             }
@@ -135,7 +137,11 @@ public static class TdfDecoder
 
                     return new TdfMap(keyType, valueType, entries);
                 case TdfType.Generic:
-                    return Generic(depth, tag);
+                    var (generic, held) = Typed(depth, tag, "generic");
+                    return new TdfGeneric(generic, held);
+                case TdfType.Variable: // Kind lets it through only in a field header.
+                    var (variable, inside) = Typed(depth, tag, "variable");
+                    return new TdfVariable(variable, inside);
                 default: // Choice: Kind lets nothing else through.
                     var index = Take(1)[0];
                     return index == 0x7F
@@ -145,20 +151,20 @@ public static class TdfDecoder
         }
 
         // docs/protocol.md "TDF encoding": a present byte; if 1, the type id, the value
-        // and a zero byte. The value of a generic field has a field header with the same
-        // tag; an element of a list or map has none, and only the type id says its form.
-        private TdfGeneric Generic(int depth, string? tag)
+        // and a zero byte. The value of a field has a field header with the same tag; a
+        // generic element of a list or map has none, and only the type id says its form.
+        private (uint? TypeId, TdfValue? Value) Typed(int depth, string? tag, string kind)
         {
             var start = _position;
             var present = Take(1)[0];
             if (present == 0)
             {
-                return new TdfGeneric(null, null);
+                return (null, null);
             }
 
             if (present != 1)
             {
-                throw new TdfException(start, $"a generic value marked {present}, not 0 or 1");
+                throw new TdfException(start, $"a {kind} value marked {present}, not 0 or 1");
             }
 
             start = _position;
@@ -173,7 +179,7 @@ public static class TdfDecoder
             if (tag is null)
             {
                 var type = TypeOf(typeId) ?? throw new TdfException(
-                    start, $"a generic value of the unknown type id 0x{typeId:X8}");
+                    start, $"a {kind} value of the unknown type id 0x{typeId:X8}");
                 value = Value(type, depth + 1);
             }
             else
@@ -182,12 +188,12 @@ public static class TdfDecoder
                 var field = Field(depth + 1);
                 value = field.Tag == tag
                     ? field.Value
-                    : throw new TdfException(start, "a generic value under another tag than its field's");
+                    : throw new TdfException(start, $"a {kind} value under another tag than its field's");
             }
 
             return Take(1)[0] == 0
-                ? new TdfGeneric(typeId, value)
-                : throw new TdfException(_position - 1, "a generic value without its zero byte");
+                ? (typeId, value)
+                : throw new TdfException(_position - 1, $"a {kind} value without its zero byte");
         }
 
         // The wire type of the types whose ids are known (docs/protocol.md). A built-in
@@ -209,7 +215,7 @@ public static class TdfDecoder
         private static TdfType Kind(byte value, int position, bool inField)
         {
             var type = (TdfType)value;
-            return Enum.IsDefined(type) && !(inField && type == TdfType.Time)
+            return Enum.IsDefined(type) && !(inField ? type == TdfType.Time : type == TdfType.Variable)
                 ? type
                 : throw new TdfException(position, $"wire type {value} is not known here");
         }

@@ -11,7 +11,11 @@ namespace Hut.Core.Opponents;
 /// <param name="Cards">Its players in lineup slot order: by position, the first of one in the first line.</param>
 /// <param name="Overall">The team's strength (design 3.7) as a whole number.</param>
 public sealed record Opponent(
-    long UserId, int PoolId, SquadBattlesClubConfig Club, IReadOnlyList<StarterCard> Cards, int Overall);
+    long UserId, int PoolId, SquadBattlesClubConfig Club, IReadOnlyList<StarterCard> Cards, int Overall)
+{
+    /// <summary>The seed its players were chosen with (design 3.7: kept with a match).</summary>
+    public int Seed { get; init; }
+}
 
 /// <summary>
 /// The Squad Battles opponents (T-113, design 3.7): clubs drawn from the local list, each with a
@@ -46,7 +50,10 @@ public static class OpponentSquads
             };
             var cards = StarterSquad.Choose(players, rules).Cards;
             var overall = TeamStrength.Overall(cards.Select(c => (c.Player.Position, c.Player.Overall!.Value)), weights);
-            return new Opponent(battles.FirstOpponentUserId + at, battles.FirstPoolId + at, club, cards, overall);
+            return new Opponent(battles.FirstOpponentUserId + at, battles.FirstPoolId + at, club, cards, overall)
+            {
+                Seed = rules.Seed,
+            };
         }).ToList();
     }
 }

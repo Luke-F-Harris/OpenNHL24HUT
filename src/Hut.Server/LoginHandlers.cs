@@ -20,8 +20,9 @@ public static class LoginHandlers
 
     /// <param name="config">The Blaze settings.</param>
     /// <param name="groups">The game groups; while one prepares a match the lookup holds less.</param>
+    /// <param name="sessionBegins">Run at each login, which begins a session; its text goes into the log.</param>
     public static Dictionary<(ushort Component, ushort Command), BlazeHandler> Create(
-        BlazeConfig config, GameManagerHandlers.Groups? groups = null)
+        BlazeConfig config, GameManagerHandlers.Groups? groups = null, Func<string?>? sessionBegins = null)
     {
         // The platform block of the last login, which the lookup of the user sends back.
         TdfStruct? platform = null;
@@ -30,7 +31,7 @@ public static class LoginHandlers
             [(Authentication, Login)] = request =>
             {
                 Volatile.Write(ref platform, Field(request.Body, "AIDS") as TdfStruct);
-                return Answer(config.Login, request);
+                return Answer(config.Login, request) with { Note = sessionBegins?.Invoke() };
             },
             // UserOptions: telemetry opt-out (0). No telemetry or ticker server is named.
             [(UtilHandlers.Component, PostAuth)] = _ => new BlazeReply(Message(

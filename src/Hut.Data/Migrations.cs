@@ -91,5 +91,30 @@ public static class Migrations
                 CREATE UNIQUE INDEX lineup_one_active ON lineup (is_active) WHERE is_active = 1;
                 """,
         },
+        // T-119, design 3.6 and 3.10: the matches. Their numbers are never given twice; one is
+        // open (started) at a time. ranked is the mode's kind when the match started (REQ-031).
+        new(3, """
+            CREATE TABLE "match" (
+                id            INTEGER PRIMARY KEY AUTOINCREMENT,
+                mode          INTEGER NOT NULL,
+                ranked        INTEGER NOT NULL CHECK (ranked IN (0, 1)),
+                state         TEXT    NOT NULL CHECK (state IN ('started', 'finished', 'abandoned', 'voided')),
+                seed          INTEGER NOT NULL,
+                opponent_json TEXT    NOT NULL,
+                difficulty    INTEGER NOT NULL,
+                period_length INTEGER NOT NULL,
+                home          INTEGER NOT NULL CHECK (home IN (0, 1)),
+                started_at    TEXT    NOT NULL,
+                finished_at   TEXT,
+                score_for     INTEGER,
+                score_against INTEGER,
+                overtime      INTEGER CHECK (overtime IN (0, 1)),
+                shootout      INTEGER CHECK (shootout IN (0, 1)),
+                outcome       TEXT    CHECK (outcome IN ('win', 'loss', 'overtime_loss')),
+                reward        INTEGER NOT NULL DEFAULT 0 CHECK (reward >= 0),
+                report_hash   TEXT    UNIQUE
+            );
+            CREATE UNIQUE INDEX match_one_open ON "match" (state) WHERE state = 'started';
+            """),
     ];
 }

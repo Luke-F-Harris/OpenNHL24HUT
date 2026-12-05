@@ -10,13 +10,14 @@ namespace Hut.Data;
 /// logging). Only one club exists; saving a new one replaces it after copying the file to a
 /// dated backup.
 /// </summary>
-public sealed class ClubStore
+public sealed partial class ClubStore
 {
     private const string StartingCoinsKind = "starting_coins";
     private const string LineupName = "Main";
 
-    // The first schema with 75 positions per lineup.
+    // The first schema with 75 positions per lineup, and the first with matches.
     private const int PositionsVersion = 2;
+    private const int MatchesVersion = 3;
 
     private readonly string path;
     private readonly TimeProvider clock;
@@ -114,7 +115,7 @@ public sealed class ClubStore
     public SavedClub? Load() => Guard(() =>
     {
         using var connection = Connect();
-        return Read(connection, withLineups: true);
+        return Read(connection, Migrations.All[^1].Version);
     });
 
     // The club of a database of any schema this program knows, left as it is: an earlier schema's
@@ -131,10 +132,10 @@ public sealed class ClubStore
                     : $"The club database is at version {version}, newer than this program knows ({Migrations.All[^1].Version}).");
         }
 
-        return Read(connection, version >= PositionsVersion);
+        return Read(connection, version);
     });
 
-    private static SavedClub? Read(SqliteConnection connection, bool withLineups)
+    private static SavedClub? Read(SqliteConnection connection, int version)
     {
         string name;
         string abbreviation;
@@ -165,7 +166,7 @@ public sealed class ClubStore
         }
 
         IReadOnlyList<SavedLineup> lineups = [];
-        if (withLineups)
+        if (version >= PositionsVersion)
         {
             lineups = ReadLineups(connection);
         }
@@ -177,7 +178,10 @@ public sealed class ClubStore
             command.ExecuteScalar();
         }
 
-        return new SavedClub(name, abbreviation, coins, LedgerSum(connection), createdAt, cards, lineups);
+        return new SavedClub(name, abbreviation, coins, LedgerSum(connection), createdAt, cards, lineups)
+        {
+            Matches = version >= MatchesVersion ? ReadMatches(connection, null) : [],
+        };
     }
 
     private static List<SavedLineup> ReadLineups(SqliteConnection connection)
@@ -309,7 +313,7 @@ public sealed class ClubStore
 
         using var connection = Connect();
         using var transaction = connection.BeginTransaction();
-        foreach (var table in new[] { "lineup_slot", "lineup", "card", "ledger", "club" })
+        foreach (var table in new[] { "lineup_slot", "lineup", "card", "ledger", "\"match\"", "club" })
         {
             Run(connection, transaction, $"DELETE FROM {table}");
         }

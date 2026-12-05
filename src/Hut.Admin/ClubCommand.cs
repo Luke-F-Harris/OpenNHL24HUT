@@ -1,4 +1,5 @@
 using Hut.Core.Lineups;
+using Hut.Core.Matches;
 using Hut.Data;
 
 namespace Hut.Admin;
@@ -69,6 +70,18 @@ public static class ClubCommand
             }
         }
 
+        output.WriteLine($"Matches: {club.Matches.Count}");
+        foreach (var match in club.Matches)
+        {
+            var started = match.Started;
+            output.WriteLine(
+                $"  match {match.Id}  mode {started.Mode} ({(started.Ranked ? "ranked" : "unranked")})  against "
+                + $"{started.Opponent.Name} [{started.Opponent.Abbreviation}], opponent {started.Opponent.Place}, "
+                + $"overall {started.Opponent.Overall}  {(started.Home ? "home" : "away")}  difficulty {started.Difficulty}  "
+                + $"period {started.PeriodLength}");
+            output.WriteLine($"    started {match.StartedAt:u}; {Ending(match)}");
+        }
+
         if (club.Coins == club.LedgerSum)
         {
             return 0;
@@ -76,5 +89,26 @@ public static class ClubCommand
 
         error.WriteLine($"The club's balance ({club.Coins}) differs from the ledger's sum ({club.LedgerSum}).");
         return 1;
+    }
+
+    private static string Ending(SavedMatch match)
+    {
+        if (match.State == MatchState.Started)
+        {
+            return "open: no result yet";
+        }
+
+        var state = $"{match.State.ToString().ToLowerInvariant()} {match.FinishedAt:u}";
+        var outcome = match.Outcome switch
+        {
+            MatchOutcome.Win => "win",
+            MatchOutcome.Loss => "loss",
+            MatchOutcome.OvertimeLoss => "overtime loss",
+            _ => "no outcome",
+        };
+        var score = match.Score is { } s
+            ? $" {s.For}-{s.Against}{(s.Shootout ? " after a shootout" : s.Overtime ? " after overtime" : "")}"
+            : "";
+        return $"{state}: {outcome}{score}, {match.Reward} coins";
     }
 }

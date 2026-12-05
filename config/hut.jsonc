@@ -498,6 +498,30 @@
       "goalies": [3.0, 0.3]
     }
   },
+  // What is kept of a played match (T-119, R-040). A match is stored when the game registers its
+  // start and gets its result from the game's offline report, once.
+  "matches": {
+    // REQ-031: which kind each game mode's matches are, by the game's mode number: "ranked" or
+    // "unranked". A ranked match with no reported result by the next match or the next sign-in is
+    // stored as an "abandoned" loss with no coins; an unranked one records no result. A mode not
+    // named here is not stored at all. 72 is Squad Battles, unranked: the owner's decision of
+    // 2026-12-04 (ADR-0011, docs\tasks.md "T-128 to T-131").
+    "mode_kinds": {
+      "72": "unranked"
+    },
+    // REQ-020: the coins a finished match credits, by its outcome, 0 to 1000000 each. Made-up
+    // placeholders to adjust; a shootout counts as overtime (owner, 2026-12-04). An abandoned
+    // match credits nothing.
+    "rewards": {
+      "win": 600,
+      "overtime_loss": 400,
+      "loss": 300
+    },
+    // The error number a result report that cannot be recorded is answered with (another
+    // opponent than the open match's, a level score, a report that lacks the score). Nothing
+    // changes; the game goes on and does not send it again (R-040 section 6). Not 0.
+    "refusal_error_code": 1
+  },
   "extract": {
     // Design 3.9, R-009: unpacking the game's archives (hut-extract) needs an Oodle library
     // the owner already has: oo2core_9_win64.dll, which R-009 found in the Steam install of

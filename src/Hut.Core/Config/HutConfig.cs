@@ -173,6 +173,7 @@ public sealed partial record HutConfig(
     BlazeConfig Blaze,
     StarterSquadConfig StarterClub,
     StrengthWeights Strength,
+    MatchConfig Matches,
     string OodleLibrary = "")
 {
     private static readonly JsonDocumentOptions JsonOptions = new()
@@ -247,6 +248,7 @@ public sealed partial record HutConfig(
                 ParseBlaze(Section(root, "blaze")),
                 ParseStarterClub(Section(root, "starter_club")),
                 ParseStrength(Section(root, "strength")),
+                ParseMatches(Section(root, "matches")),
                 ParseOodleLibrary(Section(root, "extract"), baseDirectory));
         }
         catch (JsonException e)

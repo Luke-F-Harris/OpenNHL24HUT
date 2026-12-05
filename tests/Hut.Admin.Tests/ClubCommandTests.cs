@@ -1,3 +1,4 @@
+using Hut.Core.Matches;
 using Hut.Data;
 using Hut.Tests.Shared;
 using Microsoft.Data.Sqlite;
@@ -117,6 +118,42 @@ public sealed class ClubCommandTests : IDisposable
         Assert.Contains("Lineups: 1", output);
         Assert.Contains("goalies 1:", output);
         Assert.Equal(before, ClubOfVersion1.Dump(path));
+    }
+
+    [Fact]
+    public void The_stored_matches_are_printed_with_opponent_score_outcome_time_and_coins()
+    {
+        Save("Keepers", "KEP", 1000);
+        var clock = new Clock();
+        var store = ClubStore.Open(ClubStore.PathIn(root), clock);
+        var rewards = new MatchRewards(600, 400, 300);
+        NewMatch Against(bool ranked, int place) => new(
+            72, ranked, new MatchOpponent(place, 2000000100 + place, "Local Owls", "LOW", 79, []), 1, 2, 3, place == 1);
+        store.StartMatch(Against(false, 1));
+        store.RecordResult(new MatchResult("a", 1, new(2, 1, false, false)), rewards);
+        store.StartMatch(Against(false, 2));
+        store.RecordResult(new MatchResult("b", 2, new(0, 1, true, true)), rewards);
+        store.StartMatch(Against(true, 2));
+        store.EndOpenMatch();
+        store.StartMatch(Against(false, 1));
+
+        var (code, output, error) = Run();
+
+        Assert.Equal(0, code);
+        Assert.Empty(error);
+        Assert.Contains("Coins: 2000 (ledger sum 2000)", output);
+        Assert.Contains("Matches: 4", output);
+        Assert.Contains(
+            "match 1  mode 72 (unranked)  against Local Owls [LOW], opponent 1, overall 79  home  difficulty 2  period 3", output);
+        Assert.Contains("started 2026-12-04 12:00:00Z; finished 2026-12-04 12:00:00Z: win 2-1, 600 coins", output);
+        Assert.Contains("overtime loss 0-1 after a shootout, 400 coins", output);
+        Assert.Contains("abandoned 2026-12-04 12:00:00Z: loss, 0 coins", output);
+        Assert.Contains("open: no result yet", output);
+    }
+
+    private sealed class Clock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(2026, 12, 4, 12, 0, 0, TimeSpan.Zero);
     }
 
     [Fact]

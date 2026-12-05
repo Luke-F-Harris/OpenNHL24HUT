@@ -39,7 +39,7 @@ public sealed class LineupMigrationTests : IDisposable
 
         var store = ClubStore.Open(DbPath);
 
-        Assert.Equal(2, store.SchemaVersion);
+        Assert.Equal(Migrations.All.Count, store.SchemaVersion);
         var club = store.Load()!;
         Assert.Equal(("Keepers", "KEP", 5000L, 5000L), (club.Name, club.Abbreviation, club.Coins, club.LedgerSum));
         Assert.Equal(DateTimeOffset.Parse(ClubOfVersion1.CreatedAt, CultureInfo.InvariantCulture), club.CreatedAt);
@@ -68,7 +68,7 @@ public sealed class LineupMigrationTests : IDisposable
 
         var copy = Assert.IsType<string>(store.MigrationBackupPath);
         Assert.Equal(copy, Assert.Single(Directory.GetFiles(Backups)));
-        Assert.EndsWith("-before-v2.db", copy);
+        Assert.EndsWith($"-before-v{Migrations.All.Count}.db", copy);
         Assert.Equal(before, ClubOfVersion1.Dump(copy));
         Assert.Null(ClubStore.Open(DbPath).MigrationBackupPath);
         Assert.Single(Directory.GetFiles(Backups));

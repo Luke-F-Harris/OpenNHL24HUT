@@ -152,7 +152,7 @@ public class TdfGenericTests
     [InlineData("8A 99 00 0C 01 80 80 80 80 20 8A 99 00 00 07 00", 5)] // type id above 32 bits
     [InlineData("8A 99 00 0C 01 06 BA 1B 65 00 07 00", 6)] // another tag than the generic's
     [InlineData("8A 99 00 0C 01 06 8A 99 00 0B 07 00", 9)] // time type in a field header
-    [InlineData("8A 99 00 0C 01 06 8A 99 00 07 07 00", 9)] // variable inside
+    [InlineData("8A 99 00 0C 01 06 8A 99 00 07 07 00", 10)] // a variable inside, marked 7
     [InlineData("8A 99 00 0C 01 06 8A 99 00 00 07 01", 11)] // no zero byte after the value
     [InlineData("8A 99 00 0C 01 06 8A 99 00 00 07 8A 99 00 00 07 00", 11)] // a second value
     [InlineData("8A 99 00 04 0C 01 01 15 05 07", 9)] // no zero byte, in a list

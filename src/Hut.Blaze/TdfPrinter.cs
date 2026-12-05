@@ -87,6 +87,13 @@ public static class TdfPrinter
             case TdfGeneric:
                 Line("generic, not set");
                 break;
+            case TdfVariable { TypeId: { } typeId, Value: { } inner }:
+                Line(Invariant($"variable, type id 0x{typeId:X8}"));
+                Add(lines, depth + 1, "value", inner);
+                break;
+            case TdfVariable:
+                Line("variable, not set");
+                break;
         }
     }
 

@@ -448,8 +448,8 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Last updated: 2026-11-29 (T-050)
 
 ### TDF encoding
-- Status: confirmed (code), except variable contents (inferred) and the parts of the
-  generic value marked below. Numbers, text and nested messages confirmed on a
+- Status: confirmed (code), except where the variable value and the parts of the generic
+  value are marked otherwise below. Numbers, text and nested messages confirmed on a
   connection (R-014), generic values as map values in one logged request (T-111).
 - Direction: both
 - Transport: Blaze body and metadata (the game's `Heat2Encoder` and `Heat2Decoder`)
@@ -465,7 +465,7 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 | 4 | list | element type, number (count), elements |
 | 5 | map | key type, value type, number (count), pairs |
 | 6 | choice | index byte, tagged field; `7F` alone if unset |
-| 7 | variable | present byte; type id, tagged value, `00` (inferred) |
+| 7 | variable | present byte; if 1: type id, a field with the same tag, `00` (below) |
 | 12 | generic | present byte; if 1: type id, value, `00` (below) |
 | 8 | object type | two numbers |
 | 9 | object id | three numbers |
@@ -494,14 +494,18 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   reads an element of type 3 as a message. Since T-111 it reads generic values: any type
   id where a field header gives the form; in a list or map only the built-in ids above
   (not 1 or a float) and the two named types, and it refuses any other id by name. It
-  does not write generic values, and refuses variable values. The server decodes request
-  bodies for the log since T-050; the game's `preAuth`, `fetchClientConfig` and
+  does not write generic values. Since T-119 it reads variable values where they are a field,
+  with any type id, and refuses one as a list element or map value; it does not write them.
+  The server decodes request bodies for the log since T-050; the game's `preAuth`, `fetchClientConfig` and
   `createGameTemplate` bodies decode completely.
 - Variable value (wire type 7): seen in the offline game report (28/2) in the same form as a
-  generic field (T-118, R-040 section 3). Confirmed (five logged requests).
-- Evidence: `TdfDecodeTests`; `TdfGenericTests`; `TdfEncodeTests`; R-012 sections 2 to 4;
-  binary `0x7724290`, `0x7727030`, `0x7732b60`; log session `20261203-170257Z-4d1ecc`.
-- Last updated: 2026-12-04 (T-111)
+  generic field (T-118, R-040 section 3): one present byte; after `01` the type id, one field
+  with the variable's own tag, and `00`; after `00` nothing. Confirmed (five logged requests:
+  fields, one of them absent). As a list element or map value: unknown, not seen.
+- Evidence: `TdfDecodeTests`; `TdfGenericTests`; `TdfVariableTests`; `TdfEncodeTests`; R-012
+  sections 2 to 4; R-040 section 3; binary `0x7724290`, `0x7727030`, `0x7732b60`; log session
+  `20261203-170257Z-4d1ecc`.
+- Last updated: 2026-12-04 (T-119)
 
 ### Message type descriptions
 - Status: confirmed (R-007). The binary gives each message's fields (four-character tag,
@@ -1914,7 +1918,8 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   (`GMID` = our match number, `UID`). No 305 and, when 406 and 28/2 are accepted, no 2188/9.
 - 28/2 `submitOfflineGameReport`, request `SubmitGameReportRequest` (`FNSH`, `PRVT`, `RPRT`):
   **holds variable values, wire type 7**, whose form is that of the generic value (present byte,
-  type id, a field with the same tag, `00`); read by a throwaway decoder, not by `Hut.Blaze`.
+  type id, a field with the same tag, `00`); read in the spike by a throwaway decoder, by
+  `Hut.Blaze` since T-119.
   `RPRT.GAME.GAME.GAMR`: `GTIM`, `ISGO`, `OVRT`, `SHOO`, `PLEN`, `TYPE` 102, `CGRT` (`CHAL`
   opponent's `OPID` (likely), `GMDF`, `PLEN`). `...GAME.PLYR[user]`: `SCOR` own score, `OSCO`
   opponent's (equal to the end screen; a shootout counts one goal), `TSID` 0 home, 1 away,
@@ -1939,6 +1944,40 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Evidence: R-040; sessions `20261204-234626Z-a891c9`, `20261205-000516Z-445a37`,
   `20261205-013922Z-f9c293`.
 - Last updated: 2026-12-04 (T-118)
+
+### CardHouse, HutGameModes, GameReporting: the server's handling of a played match (T-119)
+- Status: our own behaviour. The requests are those of the T-118 entry. Not yet run against the
+  game: the logged requests of the T-118 runs were sent again to the built server on a temporary
+  data folder, where all five reports were read and recorded with the scores of R-040 section 1,
+  and the players of each report's `OPCL` were those stored for the opponent (local check, the
+  game's side unknown).
+- Direction: both
+- Transport: Blaze (2188 `HutGameModes`, 2148 `CardHouse`, 28 `GameReporting`, 1
+  `Authentication`)
+- 2188/8: ends a match still open (below), stores a new open one for the Squad Battles opponent
+  at the place `EVID`, with `GMOD`, `DIFF`, `PDLN`, `USHM`; reply `ID` our match number (from 1,
+  never given twice). A mode the settings do not name (`matches.mode_kinds`) or a place without
+  an opponent: refused.
+- 305, 406: empty success; nothing is read.
+- 28/2: reads `CHAL`, `OVRT`, `SHOO` of `RPRT.GAME.GAME.GAMR` and the one user's `SCOR`, `OSCO`
+  of `PLYR`. Recorded into the open match when `CHAL` is its opponent's place and the scores
+  differ: outcome win, loss, or overtime loss (`OVRT` or `SHOO` not 0), with the reward of
+  `matches.rewards`. Reply: empty success and notification 28/114 (`EROR` 0, `FNL` 1, `GHID` our
+  match number, `GRID` the report's). The same report bytes again, or any report while no match
+  is open: the same success, nothing changes (`GHID` 0 without a known match). Another
+  opponent, a level score or a missing field: refused (`matches.refusal_error_code`).
+- 2188/9: empty success; if `ID` is the open match it ends without a result.
+- Without a result (that way, at the next 2188/8, and for ranked ones at the next 1/10 login):
+  unranked, nothing is kept; ranked, an abandoned loss with no coins.
+- 4004: always a success: `ID` the request's `BID`, `SEAS` the season of the settings, `MODI`,
+  `DIFF` 1.0, every other number 0, `RNKS` the tiers of the settings. Zeros in these numbers
+  have not been run (the spike sent made-up non-zero ones).
+- 1101: always a success: `GMID` the request's; for a recorded match `COML` and `CONS` its
+  reward and `TTLC` the coins now, else 0; `SKIL`, `FANA`, `WONG`, `HHIS`, `PKID` 0, `GMDF`,
+  `HHMO` 1.0, `BONU` empty.
+- Still the default refusal: 9/28, 25/5, 2089/4.
+- Evidence: `MatchHandlerTests`; `MatchStorageTests`; R-040.
+- Last updated: 2026-12-04 (T-119)
 
 ### CardHouse: My Team, the collection and lineups (T-108)
 - Status: confirmed (five runs with a throwaway server, never committed) for the requests, what
@@ -2128,6 +2167,7 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Last updated: 2026-11-29 (T-070)
 
 ### Match registration and result
+- Our answer since T-119: see "the server's handling of a played match".
 - Seen in runs since T-118 (see that entry): the score comes in 28/2 `submitOfflineGameReport`;
   2188/9 is not sent for a finished match whose end reports were accepted.
 - Status: confirmed (commands and when the client code sends them); request types

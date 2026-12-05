@@ -119,6 +119,7 @@ public class TdfEncodeTests
         { "half a character", Text("\uD800") },
         { "a generic, which is only read", new TdfGeneric(null, null) },
         { "a list of generics", new TdfList(TdfType.Generic, []) },
+        { "a variable, which is only read", new TdfVariable(null, null) },
         { "a tag twice", Message(new TdfField("A", Int(0)), new TdfField("A", Int(1))) },
     };
 
@@ -169,7 +170,7 @@ public class TdfEncodeTests
     {
         var kinds = Enum.GetValues<TdfType>()
             .Where(k => inside || k != TdfType.Time)
-            .Where(k => k != TdfType.Generic) // read only
+            .Where(k => k is not (TdfType.Generic or TdfType.Variable)) // read only
             .Where(k => depth < 3 || k is not (TdfType.Message or TdfType.List or TdfType.Map or TdfType.Choice))
             .ToArray();
         return kinds[random.Next(kinds.Length)];

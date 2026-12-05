@@ -1,3 +1,5 @@
+using Hut.Core.Matches;
+
 namespace Hut.Data;
 
 /// <summary>A card to save with a new club.</summary>
@@ -43,6 +45,9 @@ public sealed record SavedClub(
 {
     /// <summary>The one active lineup.</summary>
     public SavedLineup ActiveLineup => Lineups.Single(l => l.IsActive);
+
+    /// <summary>The stored matches, oldest first (T-119).</summary>
+    public IReadOnlyList<SavedMatch> Matches { get; init; } = [];
 }
 
 /// <summary>The saved club as the server will see it, read without changing the file.</summary>
@@ -52,3 +57,82 @@ public sealed record ClubPreview(SavedClub? Club, bool NeedsMigration);
 /// <summary>What a creation did.</summary>
 /// <param name="BackupPath">The copy of the club it replaced; null when there was none.</param>
 public sealed record CreateResult(string? BackupPath);
+
+/// <summary>The opponent of a match, as it was listed when the match started.</summary>
+/// <param name="Place">Its place in the list of opponents, from 1 (the game names it by this).</param>
+/// <param name="UserId">The user number it was listed with.</param>
+/// <param name="Players">Its players' catalog numbers.</param>
+public sealed record MatchOpponent(
+    int Place, long UserId, string Name, string Abbreviation, int Overall, IReadOnlyList<int> Players);
+
+/// <summary>A match the game has registered as started (T-119).</summary>
+/// <param name="Mode">The game's mode number.</param>
+/// <param name="Ranked">The mode's kind at the start (REQ-031).</param>
+/// <param name="Seed">The seed the opponent's players were chosen with (design 3.7).</param>
+/// <param name="Difficulty">As the game sent it.</param>
+/// <param name="PeriodLength">As the game sent it.</param>
+/// <param name="Home">The club plays at home.</param>
+public sealed record NewMatch(
+    int Mode, bool Ranked, MatchOpponent Opponent, int Seed, long Difficulty, long PeriodLength, bool Home);
+
+/// <summary>Where a stored match stands (design 3.6 and 3.10).</summary>
+public enum MatchState
+{
+    /// <summary>Open: no result yet.</summary>
+    Started,
+
+    /// <summary>Its result is recorded.</summary>
+    Finished,
+
+    /// <summary>A ranked match left without a result: a loss with no reward (REQ-031).</summary>
+    Abandoned,
+
+    /// <summary>Reversed by the admin tool (REQ-023); nothing makes one yet.</summary>
+    Voided,
+}
+
+/// <summary>A stored match.</summary>
+/// <param name="FinishedAt">When the result was recorded or the match was abandoned; null while open.</param>
+/// <param name="Score">The reported score; null without a result.</param>
+/// <param name="Outcome">The outcome; an abandoned match is a loss; null while open.</param>
+/// <param name="Reward">The coins it credited.</param>
+public sealed record SavedMatch(
+    long Id,
+    NewMatch Started,
+    MatchState State,
+    DateTimeOffset StartedAt,
+    DateTimeOffset? FinishedAt,
+    MatchScore? Score,
+    MatchOutcome? Outcome,
+    long Reward);
+
+/// <summary>What ending the open match without a result did (REQ-031).</summary>
+/// <param name="Abandoned">
+/// True: it was ranked and is now an abandoned loss; false: it was unranked and no result of it is
+/// kept.
+/// </param>
+public sealed record EndedMatch(long Id, bool Abandoned);
+
+/// <summary>A result the game reports (R-040 section 3).</summary>
+/// <param name="Hash">Identifies the report's bytes, so that the same report is known again.</param>
+/// <param name="OpponentPlace">The opponent's place the report names.</param>
+public sealed record MatchResult(string Hash, long OpponentPlace, MatchScore Score);
+
+/// <summary>What recording a result did.</summary>
+public enum RecordingKind
+{
+    /// <summary>The open match is finished and its reward credited.</summary>
+    Recorded,
+
+    /// <summary>This very report was recorded before: nothing changed.</summary>
+    Repeated,
+
+    /// <summary>No match is open: nothing changed.</summary>
+    NoOpenMatch,
+
+    /// <summary>The report names another opponent than the open match's: nothing changed.</summary>
+    OtherOpponent,
+}
+
+/// <param name="Match">The match recorded now or before; else the open match, if any.</param>
+public sealed record Recording(RecordingKind Kind, SavedMatch? Match);

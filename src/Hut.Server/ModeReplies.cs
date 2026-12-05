@@ -65,15 +65,20 @@ public static class ModeReplies
     /// </summary>
     public static TdfStruct Ranks(SquadBattlesConfig battles, long season) => new(
     [
-        Messages("LIST", battles.Tiers.Select((tier, at) => new TdfStruct(
+        new TdfField("LIST", RankList(battles)),
+        Number("SEAS", season),
+    ]);
+
+    /// <summary>The ranks, one for each tier: of the 4005 reply and of the match info (4004).</summary>
+    public static TdfList RankList(SquadBattlesConfig battles) => new(TdfType.Message, battles.Tiers
+        .Select((tier, at) => (TdfValue)new TdfStruct(
         [
             Text("ASST", ""),
             Number("BPS", tier.BattlePoints),
             Number("TIER", at + 1),
             Text("TNAM", tier.Name),
-        ]))),
-        Number("SEAS", season),
-    ]);
+        ]))
+        .ToList());
 
     /// <summary>The 4103 reply: a running schedule, the division, the two tiers and the match settings.</summary>
     public static TdfStruct RivalsState(RivalsConfig rivals, DateTimeOffset now) => new(
