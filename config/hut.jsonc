@@ -73,6 +73,13 @@
       // club.db to <local_root>\data\backups\club-<date>-<time>Z.db.
       "login_error_code": 67684,
 
+      // T-121 (REQ-013): the error number a lineup save (708) or a search of the club's cards
+      // (802) is refused with, for example a save naming a card the club does not own; the
+      // previous lineup is then kept. Not 0. R-037 section 5: the game turns any error of a
+      // save into the same popup ("Failed to retrieve data") and goes to the main menu; what
+      // EA sends is unknown, and the number is our own.
+      "lineup_refusal_error_code": 1,
+
       // R-034 section 5 (T-102): what the entry into Hockey Ultimate Team (login with
       // createPlayer 0) answers when club.db holds a club. true: a success, so the game opens
       // the hub with that club. The club is used only if all of it can be: club.db readable,

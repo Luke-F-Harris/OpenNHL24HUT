@@ -137,6 +137,7 @@ public sealed record EntryConfig(bool OpenSavedClub, int ConsecutiveDays)
 /// <param name="SquadBattles">The values of the Squad Battles replies.</param>
 /// <param name="Rivals">The values of the Rivals replies.</param>
 /// <param name="MatchSetup">The values of the replies before match setup.</param>
+/// <param name="LineupRefusalErrorCode">The error a refused lineup save or card search is answered with; never 0.</param>
 public sealed record BlazeConfig(
     int MaxPacketBytes,
     int HandlerErrorCode,
@@ -151,7 +152,8 @@ public sealed record BlazeConfig(
     EntryConfig Entry,
     SquadBattlesConfig SquadBattles,
     RivalsConfig Rivals,
-    MatchSetupConfig MatchSetup)
+    MatchSetupConfig MatchSetup,
+    int LineupRefusalErrorCode)
 {
     public int DefaultReplyError(ushort component) =>
         ComponentReplyErrorCodes.TryGetValue(component, out var code) ? code : DefaultReplyErrorCode;
@@ -377,7 +379,7 @@ public sealed partial record HutConfig(
             max, handlerError, defaultError, codes, ParsePreAuth(blaze), login,
             ParseCardHouseLogin(blaze), ParseCardGrade(blaze), ParseStartingCoins(blaze), ParseHub(blaze),
             ParseEntry(blaze), ParseSquadBattles(blaze, login.BlazeId), ParseRivals(blaze),
-            ParseMatchSetup(blaze));
+            ParseMatchSetup(blaze), ParseLineupRefusal(blaze));
     }
 
     // R-027: CARDHOUSE_ERR_NO_PLAYER_INFO. A success (0) with no club data crashes the game.
@@ -386,6 +388,15 @@ public sealed partial record HutConfig(
         const string Label = "blaze.card_house.login_error_code";
         var section = blaze is { } b ? Section(b, "card_house", "blaze.card_house") : null;
         var code = Number(section, "login_error_code", 67684, Label);
+        return code != 0 ? code : throw new ConfigException($"{Label} must not be 0, which means success.");
+    }
+
+    // R-037 section 5: any error of a save becomes the same popup in the game.
+    private static int ParseLineupRefusal(JsonElement? blaze)
+    {
+        const string Label = "blaze.card_house.lineup_refusal_error_code";
+        var section = blaze is { } b ? Section(b, "card_house", "blaze.card_house") : null;
+        var code = Number(section, "lineup_refusal_error_code", 1, Label);
         return code != 0 ? code : throw new ConfigException($"{Label} must not be 0, which means success.");
     }
 

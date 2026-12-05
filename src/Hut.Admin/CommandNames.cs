@@ -37,6 +37,8 @@ public static class CommandNames
         [(2148, 305)] = "playGame",
         [(2148, 406)] = "changePlayers",
         [(2148, 707)] = "SquadLoad",
+        [(2148, 708)] = "SquadSave",
+        [(2148, 802)] = "collectionSearch",
         [(2148, 908)] = "trnmntEligibility",
         [(2148, 1022)] = "specialAbilityCalculation",
         [(2148, 1101)] = "getGameRewards",

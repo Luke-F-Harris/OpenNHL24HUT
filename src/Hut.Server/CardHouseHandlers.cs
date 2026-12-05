@@ -34,9 +34,11 @@ namespace Hut.Server;
 /// saved club. The own squad is a saved lineup (T-120): the active one, or the one whose number a
 /// request of type 0 names; its 75 positions are the lines, 0 where empty, and the values kept with
 /// it go back with it. Before a match's setup the ability calculation of the lineup says that nothing changed,
-/// and the eligibility check of the modes the settings name lets the match go on (T-114).
+/// and the eligibility check of the modes the settings name lets the match go on (T-114). A save of
+/// an edited lineup is checked, stored and answered with the saved squad, and the substitute search
+/// lists the club's own cards (T-121).
 /// </summary>
-public static class CardHouseHandlers
+public static partial class CardHouseHandlers
 {
     public const ushort Component = 2148;
     public const ushort Login = 101;
@@ -45,6 +47,8 @@ public static class CardHouseHandlers
     public const ushort GetCardEnhancementInfo = 5002;
     public const ushort CreatePack = 401;
     public const ushort SquadLoad = 707;
+    public const ushort SquadSave = 708;
+    public const ushort CollectionSearch = 802;
     public const ushort DeckInfo = 301;
     public const ushort GamerGetInfo = 104;
     public const ushort GetConfig = 106;
@@ -155,6 +159,9 @@ public static class CardHouseHandlers
                 || (UserId(request.Body) != 0 && UserId(request.Body) != config.Login.BlazeId)
                 ? OpponentSquad(request.Body, config, starter, catalogPath, weights)
                 : OwnSquad(request.Body, config, store, catalogPath, starter, weights),
+            // Editing a lineup (R-037, T-121).
+            [(Component, SquadSave)] = request => SaveSquad(request.Body, config, store, catalogPath, starter, weights),
+            [(Component, CollectionSearch)] = request => Search(request.Body, config, store, catalogPath, starter),
             [(Component, DeckInfo)] = request => store?.Load() is not { } club
                 ? new BlazeReply(Declined: true)
                 : new BlazeReply(
