@@ -49,10 +49,25 @@ public sealed class CollectionSearchTests : IDisposable
         Assert.Equal(wanted, Found(session, ("POS", position)));
     }
 
-    [Fact]
-    public void A_position_no_card_has_gives_an_empty_result()
+    // The game's groups: -2 "FWD", the forwards, and -3 "DEF", the defensemen (run of T-121).
+    [Theory]
+    [InlineData(-2, new long[] { 0, 1, 2 })]
+    [InlineData(-3, new long[] { 3, 4 })]
+    public void A_position_group_gives_the_cards_of_its_positions(long group, long[] positions)
     {
-        Assert.Empty(Found(world.Created(), ("POS", 7)));
+        var session = world.Created();
+        var wanted = Cards(session).Where(c => positions.Contains(Number(c, "POSI"))).Select(c => Number(c, "CID")).ToList();
+        Assert.NotEmpty(wanted);
+
+        Assert.Equal(wanted, Found(session, ("POS", group)));
+    }
+
+    [Theory]
+    [InlineData(7)]
+    [InlineData(-4)]
+    public void A_position_or_group_that_is_not_known_gives_an_empty_result(long position)
+    {
+        Assert.Empty(Found(world.Created(), ("POS", position)));
     }
 
     // CardHouse AuctionType: 1 players, -1 any; 20 jersey numbers, 2 staff: the club has none.
