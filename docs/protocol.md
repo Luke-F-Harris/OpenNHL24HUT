@@ -1946,11 +1946,12 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Last updated: 2026-12-04 (T-118)
 
 ### CardHouse, HutGameModes, GameReporting: the server's handling of a played match (T-119)
-- Status: our own behaviour. The requests are those of the T-118 entry. Not yet run against the
-  game: the logged requests of the T-118 runs were sent again to the built server on a temporary
-  data folder, where all five reports were read and recorded with the scores of R-040 section 1,
-  and the players of each report's `OPCL` were those stored for the opponent (local check, the
-  game's side unknown).
+- Status: our own behaviour, confirmed in runs with the real server (see "Runs") for a match
+  lost in regulation, a quit and a game closed mid-match. A win, an overtime loss and a shootout
+  have not been run against this server: the logged requests of the T-118 runs were sent again to
+  the built server on a temporary data folder, where all five reports were read and recorded with
+  the scores of R-040 section 1, and the players of each report's `OPCL` were those stored for
+  the opponent (local check). A ranked mode has been tested only without the game.
 - Direction: both
 - Transport: Blaze (2188 `HutGameModes`, 2148 `CardHouse`, 28 `GameReporting`, 1
   `Authentication`)
@@ -1970,14 +1971,25 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Without a result (that way, at the next 2188/8, and for ranked ones at the next 1/10 login):
   unranked, nothing is kept; ranked, an abandoned loss with no coins.
 - 4004: always a success: `ID` the request's `BID`, `SEAS` the season of the settings, `MODI`,
-  `DIFF` 1.0, every other number 0, `RNKS` the tiers of the settings. Zeros in these numbers
-  have not been run (the spike sent made-up non-zero ones).
+  `DIFF` 1.0, every other number 0, `RNKS` the tiers of the settings. Run with the zeros: the
+  tab shows 0 everywhere, "Modifier" 1.00 and the bar from tier 1 to tier 2.
 - 1101: always a success: `GMID` the request's; for a recorded match `COML` and `CONS` its
   reward and `TTLC` the coins now, else 0; `SKIL`, `FANA`, `WONG`, `HHIS`, `PKID` 0, `GMDF`,
   `HHMO` 1.0, `BONU` empty.
 - Still the default refusal: 9/28, 25/5, 2089/4.
-- Evidence: `MatchHandlerTests`; `MatchStorageTests`; R-040.
-- Last updated: 2026-12-04 (T-119)
+- Runs (agent runs, 2026-12-05): a Squad Battles match, difficulty Pro, periods of 2 minutes,
+  nobody playing, ended 0 to 1 in regulation (end screen and box score: the goal in the 3rd, no
+  overtime). 406, then 28/2, recorded once as a loss of 0-1 with 300 coins; 28/114 with `GHID` 1
+  (small match numbers were accepted); 4004 and 1101 at the post-game screens. The coin tab
+  showed "Completion" +300 and "Total coin reward" +300; "Finish game" led to the opponent screen
+  and the hub with 10,300 coins, no popup; no 2188/9 followed. Result and coins were unchanged
+  after a restart of game and server. A quit sent 2188/9: nothing kept. A game closed mid-match
+  sent nothing about the match, then or in the next session (this confirms what R-040 section 8
+  held likely, for a close of the game window); the unranked match stayed open and was dropped at
+  the next 2188/8.
+- Evidence: `MatchHandlerTests`; `MatchStorageTests`; R-040; sessions `20261205-213721Z-1384d6`,
+  `20261205-215708Z-68dc49`, `20261205-221042Z-5007e9`.
+- Last updated: 2026-12-05 (T-119)
 
 ### CardHouse: My Team, the collection and lineups (T-108)
 - Status: confirmed (five runs with a throwaway server, never committed) for the requests, what
