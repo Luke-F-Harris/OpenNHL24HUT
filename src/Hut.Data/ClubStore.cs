@@ -278,6 +278,42 @@ public sealed partial class ClubStore
         transaction.Commit();
     });
 
+    /// <summary>Gives a lineup another name.</summary>
+    /// <exception cref="ClubStoreException">No such lineup; nothing changed.</exception>
+    public void RenameLineup(long id, string name) => Guard(() =>
+    {
+        using var connection = Connect();
+        using var transaction = connection.BeginTransaction();
+        var found = Run(
+            connection,
+            transaction,
+            "UPDATE lineup SET name = $name, updated_at = $at WHERE id = $id",
+            ("$name", name),
+            ("$at", Now()),
+            ("$id", id));
+        if (found == 0)
+        {
+            throw new ClubStoreException($"The club has no lineup {id}.");
+        }
+
+        transaction.Commit();
+    });
+
+    /// <summary>Removes a lineup that is not the active one, with its positions, in one transaction.</summary>
+    /// <exception cref="ClubStoreException">No such lineup, or the active one; nothing changed.</exception>
+    public void DeleteLineup(long id) => Guard(() =>
+    {
+        using var connection = Connect();
+        using var transaction = connection.BeginTransaction();
+        Run(connection, transaction, "DELETE FROM lineup_slot WHERE lineup_id = $id", ("$id", id));
+        if (Run(connection, transaction, "DELETE FROM lineup WHERE id = $id AND is_active = 0", ("$id", id)) == 0)
+        {
+            throw new ClubStoreException($"The club has no lineup {id} that is not the active one.");
+        }
+
+        transaction.Commit();
+    });
+
     internal static void InsertPositions(
         SqliteConnection connection, SqliteTransaction transaction, long lineup, IReadOnlyList<long> positions)
     {

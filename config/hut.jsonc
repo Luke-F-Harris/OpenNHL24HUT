@@ -75,7 +75,9 @@
 
       // T-121 (REQ-013): the error number a lineup save (708) or a search of the club's cards
       // (802) is refused with, for example a save naming a card the club does not own; the
-      // previous lineup is then kept. Not 0. R-037 section 5: the game turns any error of a
+      // previous lineup is then kept. So are the requests of Manage lineups (T-123: the list 709,
+      // rename 710, delete 712, and the new lineup and make active saves), for example one that
+      // names no lineup of the club or would delete the active one. Not 0. R-037 section 5: the game turns any error of a
       // save into the same popup ("Failed to retrieve data") and goes to the main menu; what
       // EA sends is unknown, and the number is our own.
       "lineup_refusal_error_code": 1,

@@ -37,7 +37,8 @@ namespace Hut.Server;
 /// and the eligibility check of the modes the settings name lets the match go on (T-114). A save of
 /// an edited lineup is checked, stored and answered with the saved squad, and the substitute search
 /// lists the club's own cards (T-121). So does the search of My Collection; opening it and selecting a
-/// card there get empty successes (T-122).
+/// card there get empty successes (T-122). Lineups are listed, created, made active, renamed and
+/// deleted, and Ability limits gets an empty success (T-123).
 /// </summary>
 public static partial class CardHouseHandlers
 {
@@ -49,6 +50,10 @@ public static partial class CardHouseHandlers
     public const ushort CreatePack = 401;
     public const ushort SquadLoad = 707;
     public const ushort SquadSave = 708;
+    public const ushort SquadList = 709;
+    public const ushort SquadRename = 710;
+    public const ushort SquadDelete = 712;
+    public const ushort GetSuperstars = 5004;
     public const ushort CollectionSearch = 802;
     public const ushort GetCollectionInfo = 799;
     public const ushort AhGetPrice = 700;
@@ -162,8 +167,15 @@ public static partial class CardHouseHandlers
                 || (UserId(request.Body) != 0 && UserId(request.Body) != config.Login.BlazeId)
                 ? OpponentSquad(request.Body, config, starter, catalogPath, weights)
                 : OwnSquad(request.Body, config, store, catalogPath, starter, weights),
-            // Editing a lineup (R-037, T-121).
+            // Editing a lineup (R-037, T-121), and the lineup actions of the same save (T-123).
             [(Component, SquadSave)] = request => SaveSquad(request.Body, config, store, catalogPath, starter, weights),
+            // Managing lineups (R-037, T-123).
+            [(Component, SquadList)] = request => Lineups(request.Body, config, store, catalogPath, starter, weights),
+            [(Component, SquadRename)] = request => Rename(request.Body, config, store),
+            [(Component, SquadDelete)] = request => Delete(request.Body, config, store),
+            // Ability limits: no club data. The empty success shows "No superstars" (R-037).
+            [(Component, GetSuperstars)] = _ => new BlazeReply(
+                Note: "the Ability limits: an empty success, no superstars (R-037, T-123)"),
             [(Component, CollectionSearch)] = request => Search(request.Body, config, store, catalogPath, starter),
             // My Collection (R-037, R-038, T-122). Neither reply's fields are described in the
             // binary; an empty success of each was accepted. No club data goes with them.
@@ -332,9 +344,7 @@ public static partial class CardHouseHandlers
             return new BlazeReply(Declined: true, Note: "the club has no lineup of this number (T-120)");
         }
 
-        // A card the catalog gives no player for leaves its positions empty.
-        var overall = saved.Cards.ToDictionary(c => c.Id, c => c.Player.Overall);
-        var positions = lineup.Positions.Select(card => overall.ContainsKey(card) ? card : 0).ToList();
+        var (positions, rating) = Played(saved, lineup, weights);
         // The squad lists the lineup's cards only: the game takes each card listed to be in the
         // lineup and refuses to add it (T-121). The rest of the club is found by the search (802).
         var listed = saved.Cards.Where(c => positions.Contains(c.Id)).ToList();
@@ -346,14 +356,26 @@ public static partial class CardHouseHandlers
                 UserId(body),
                 saved.Club.Name,
                 saved.Club.Abbreviation,
-                TeamStrength.OverallOfLineup(
-                    positions.Select(card => card == 0 ? (int?)null : overall[card]).ToList(), weights),
+                rating,
                 // The logo stays the club's, whichever cards play.
                 SquadReplies.LogoTeam(saved.Cards),
                 squadId: lineup.Id,
                 active: lineup.IsActive,
                 kept: LineupFields.Kept(lineup.Values)),
             Note: "the squad from the saved club (R-029): a saved lineup (T-120) with its overall rating (T-106)");
+    }
+
+    // A lineup's positions as they are played, with its overall rating (design 3.7): a card the
+    // catalog gives no player for leaves its positions empty.
+    private static (List<long> Positions, int Overall) Played(
+        SavedSquad saved, SavedLineup lineup, StrengthWeights weights)
+    {
+        var overall = saved.Cards.ToDictionary(c => c.Id, c => c.Player.Overall);
+        var positions = lineup.Positions.Select(card => overall.ContainsKey(card) ? card : 0).ToList();
+        return (
+            positions,
+            TeamStrength.OverallOfLineup(
+                positions.Select(card => card == 0 ? (int?)null : overall[card]).ToList(), weights));
     }
 
     // The same catalog and settings give the same teams, so the list (4001) and a squad asked for

@@ -3,6 +3,9 @@ using Hut.Core.Lineups;
 
 namespace Hut.Server;
 
+/// <summary>One squad of the 709 reply: its number, name and overall rating.</summary>
+public sealed record ListedSquad(long Id, string Name, int Overall);
+
 /// <summary>
 /// The replies of a team that was just created: the squad (707), the team info (301) and
 /// the gamer info (104), R-029 section 5. They are built from the saved club (T-093): the
@@ -52,6 +55,21 @@ public static class SquadReplies
         ];
         return new TdfStruct(fields.OrderBy(f => f.Tag, StringComparer.Ordinal).ToList());
     }
+
+    /// <summary>The 709 reply: the active squad's number and every squad (R-037 section 2).</summary>
+    public static TdfStruct SquadList(long active, IReadOnlyList<ListedSquad> squads) => new(
+    [
+        new TdfField("ACTV", new TdfInteger(active)),
+        new TdfField("SQDS", new TdfList(
+            TdfType.Message,
+            squads.Select(squad => (TdfValue)new TdfStruct(
+            [
+                new TdfField("ATV", new TdfInteger(squad.Id == active ? 1 : 0)),
+                new TdfField("RTNG", new TdfInteger(squad.Overall)),
+                new TdfField("SQID", new TdfInteger(squad.Id)),
+                new TdfField("SQNM", new TdfText(squad.Name)),
+            ])).ToList())),
+    ]);
 
     /// <summary>The first card's team that is a team of the roster; the free agent number only if no card has one.</summary>
     public static int LogoTeam(IReadOnlyList<OwnedCard> cards) => cards

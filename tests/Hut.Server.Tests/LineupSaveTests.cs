@@ -192,12 +192,13 @@ public sealed class LineupSaveTests : IDisposable
         Assert.Equal(before, Stored());
     }
 
-    // New lineup and make active are not built yet (T-123): neither may pass as a save.
+    // A save with its positions and an action's flag besides is no form the game was seen to send
+    // (R-037 section 3; the actions: ManageLineupsTests): it may not pass as a save.
     [Theory]
     [InlineData("NEWS")]
     [InlineData("COPY")]
     [InlineData("MACT")]
-    public void A_lineup_action_that_is_not_built_is_left_to_the_default_reply(string flag)
+    public void A_save_that_also_asks_for_a_lineup_action_is_refused(string flag)
     {
         var session = world.Created();
         var before = Stored();
@@ -205,7 +206,7 @@ public sealed class LineupSaveTests : IDisposable
 
         var answer = session.Send(SquadSave, Replace(Save(1, changed), flag, new TdfInteger(1)));
 
-        Assert.False(answer.Handled);
+        Assert.Equal(1, ErrorCode(answer));
         Assert.Equal(before, Stored());
     }
 

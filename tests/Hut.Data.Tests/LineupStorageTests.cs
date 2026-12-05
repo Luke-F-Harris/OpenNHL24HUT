@@ -129,6 +129,59 @@ public sealed class LineupStorageTests : IDisposable
     }
 
     [Fact]
+    public void A_lineup_is_renamed_and_nothing_else_of_it_changes()
+    {
+        var store = Club();
+        store.SaveLineup(1, Repeating(), Values);
+
+        store.RenameLineup(1, "Renamed");
+
+        var lineup = Assert.Single(ClubStore.Open(DbPath).Load()!.Lineups);
+        Assert.Equal(("Renamed", true), (lineup.Name, lineup.IsActive));
+        Assert.Equal(Repeating(), lineup.Positions);
+        Assert.Equal(Values.Strategies, lineup.Values.Strategies);
+    }
+
+    [Fact]
+    public void A_lineup_that_is_not_active_is_deleted_with_its_positions()
+    {
+        var store = Club();
+        var second = store.AddLineup("Second", Repeating(), Values, activate: false);
+
+        store.DeleteLineup(second);
+
+        Assert.Equal([(1L, true)], Active(store));
+        // Its positions are gone too: the number can be given again.
+        Assert.Equal(second, store.AddLineup("Again", new long[75], LineupValues.None, activate: false));
+        store.Verify();
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(99)]
+    public void The_active_lineup_and_an_unknown_one_cannot_be_deleted(long id)
+    {
+        var store = Club();
+        store.AddLineup("Second", Repeating(), Values, activate: false);
+        var before = store.Load()!.ActiveLineup.Positions;
+
+        Assert.Throws<ClubStoreException>(() => store.DeleteLineup(id));
+
+        Assert.Equal([(1L, true), (2L, false)], Active(store));
+        Assert.Equal(before, store.Load()!.ActiveLineup.Positions);
+    }
+
+    [Fact]
+    public void An_unknown_lineup_cannot_be_renamed()
+    {
+        var store = Club();
+
+        Assert.Throws<ClubStoreException>(() => store.RenameLineup(7, "Renamed"));
+
+        Assert.Equal("Main", Assert.Single(store.Load()!.Lineups).Name);
+    }
+
+    [Fact]
     public void The_database_itself_refuses_a_second_active_lineup()
     {
         var store = Club();

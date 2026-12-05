@@ -18,6 +18,48 @@ public sealed class UtilHandlerTests
         Assert.Equal(1_796_000_000, Assert.IsType<TdfInteger>(field.Value).Value);
     }
 
+    // The name check before a rename and a new lineup (R-037 section 2): every text passes.
+    [Fact]
+    public void The_profanity_check_passes_every_text_and_gives_it_back()
+    {
+        var result = Dispatch(Defaults(), UtilHandlers.FilterForProfanity, Check("first name", "second"));
+
+        Assert.True(result.Handled);
+        var body = Body(result);
+        Assert.Equal(["CTDT", "TLST"], body.Fields.Select(f => f.Tag));
+        Assert.Equal(0, Assert.IsType<TdfInteger>(body.Fields[0].Value).Value);
+        var items = Assert.IsType<TdfList>(body.Fields[1].Value).Items.Cast<TdfStruct>().ToList();
+        Assert.Equal(2, items.Count);
+        foreach (var (item, text) in items.Zip(["first name", "second"]))
+        {
+            Assert.Equal(["DIRT", "ISCR", "UTXT"], item.Fields.Select(f => f.Tag));
+            Assert.Equal(0, Assert.IsType<TdfInteger>(item.Fields[0].Value).Value);
+            Assert.Equal(text, Assert.IsType<TdfText>(item.Fields[2].Value).Value);
+        }
+    }
+
+    [Fact]
+    public void A_profanity_check_without_texts_is_not_answered()
+    {
+        var result = Dispatch(Defaults(), UtilHandlers.FilterForProfanity);
+
+        Assert.False(result.Handled);
+    }
+
+    // As the game sends it: DIRT 2 before the check (R-037).
+    private static TdfStruct Check(params string[] texts) => new(
+    [
+        new TdfField("CTDT", new TdfInteger(0)),
+        new TdfField("TLST", new TdfList(TdfType.Message, texts
+            .Select(text => (TdfValue)new TdfStruct(
+            [
+                new TdfField("DIRT", new TdfInteger(2)),
+                new TdfField("ISCR", new TdfInteger(0)),
+                new TdfField("UTXT", new TdfText(text)),
+            ]))
+            .ToList())),
+    ]);
+
     [Fact]
     public void The_preAuth_reply_holds_the_proposed_fields_with_the_default_values()
     {
@@ -159,10 +201,13 @@ public sealed class UtilHandlerTests
 
     private static BlazeConfig Defaults() => HutConfig.Parse("{}", Path.GetTempPath()).Blaze;
 
-    private static Dispatched Dispatch(BlazeConfig config, ushort command)
+    private static Dispatched Dispatch(BlazeConfig config, ushort command, TdfStruct? body = null)
     {
         var dispatcher = new Dispatcher(config, UtilHandlers.Create(config, new FixedClock()));
-        return dispatcher.Dispatch(new Frame(UtilHandlers.Component, command, 5, FrameKind.Request));
+        return dispatcher.Dispatch(new Frame(UtilHandlers.Component, command, 5, FrameKind.Request)
+        {
+            Body = body is null ? ReadOnlyMemory<byte>.Empty : TdfEncoder.Encode(body),
+        });
     }
 
     // Decoded from the reply's bytes, as the game would read them.
