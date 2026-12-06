@@ -130,6 +130,31 @@
       // not in catalog.db and the game's numbering is not read, so it is not sent.
       "player_type": 1,
 
+      // The strategy values (STGY: 182 whole numbers, entry n is strategy number n, R-041 section
+      // 4) a lineup is sent while it has never saved any, T-134. A placeholder by the owner's
+      // decision of 2026-12-05 (R-041): a set of our own, not EA's. The game's own start is all 0,
+      // which gives every power play line the same player as Distributor and Finisher, and its
+      // Strategies screen then cannot be left ("Duplicated roles"). Entries 127, 141, 156 and 171
+      // are the Finisher of power play lines 1 and 2 and of the 4 man power play lines 1 and 2 (a
+      // place within the line); 1, 1, 2, 2 is what the game saved when its screen showed no
+      // errors. Every other entry stays 0; their meaning is unknown. A save is kept as the game
+      // sends it, and a lineup that has saved is sent its own values, not these. Exactly 182 numbers.
+      "default_strategies": [
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      ],
+
       // The coins a new team starts with: shown on the team bar and the welcome screens
       // (REQ-010). A placeholder, adjusted later (owner, 2026-12-01, design 3.5). It is
       // saved when a team is created (the first ledger row, T-093); changing it later

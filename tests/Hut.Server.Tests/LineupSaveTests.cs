@@ -219,6 +219,92 @@ public sealed class LineupSaveTests : IDisposable
         Assert.Null(world.Store.Load());
     }
 
+    // T-134, R-041 section 4: the game's own start is all zeros, and its Strategies screen then
+    // cannot be left. A lineup that never saved strategy values is sent our own set.
+    [Fact]
+    public void A_lineup_that_never_saved_strategy_values_is_sent_the_placeholder_set()
+    {
+        var session = world.Created();
+
+        var values = Strategy(session.Send(SquadLoad).Body());
+
+        Assert.Equal(StrategyValues, values.Count);
+        Assert.Equal(LineupShape.PlaceholderStrategies, values);
+        // Distinct roles: the four Finisher places are no longer the Distributor's 0.
+        Assert.Equal([1L, 1L, 2L, 2L], new[] { 127, 141, 156, 171 }.Select(n => values[n]));
+        Assert.Null(world.Store.Load()!.ActiveLineup.Values.Strategies);
+    }
+
+    [Fact]
+    public void The_set_sent_to_a_lineup_without_strategy_values_is_the_one_in_the_settings()
+    {
+        var made = string.Join(",", Enumerable.Range(0, StrategyValues).Select(n => n % 5));
+        var session = world.Created($$"""{ "blaze": { "card_house": { "default_strategies": [{{made}}] } } }""");
+
+        Assert.Equal(Enumerable.Range(0, StrategyValues).Select(n => (long)(n % 5)), Strategy(session.Send(SquadLoad).Body()));
+    }
+
+    [Fact]
+    public void Saved_strategy_values_are_sent_as_received_not_replaced_by_the_set()
+    {
+        var session = world.Created();
+        var positions = world.Store.Load()!.ActiveLineup.Positions;
+        var own = new TdfList(
+            TdfType.Integer, Enumerable.Range(0, StrategyValues).Select(n => (TdfValue)new TdfInteger(n % 7)).ToList());
+
+        session.Send(SquadSave, Save(1, positions, With(("STGY", own))));
+
+        var next = world.Start(store: ClubStore.Open(world.ClubPath)).Send(SquadLoad).Body();
+        Assert.Equal(Enumerable.Range(0, StrategyValues).Select(n => (long)(n % 7)), Strategy(next));
+    }
+
+    // A list of the wrong length is refused with the lineup refusal error and nothing changes.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(181)]
+    [InlineData(183)]
+    public void A_save_with_a_strategy_list_of_another_length_is_refused_and_changes_nothing(int length)
+    {
+        var session = world.Created();
+        var before = Stored();
+        var changed = Swapped(world.Store.Load()!.ActiveLineup.Positions, 0, 3);
+        var list = new TdfList(
+            TdfType.Integer, Enumerable.Repeat((TdfValue)new TdfInteger(1), length).ToList());
+
+        var answer = session.Send(SquadSave, Save(1, changed, With(("STGY", list))));
+
+        Assert.Equal(1, ErrorCode(answer));
+        Assert.Equal(before, Stored());
+    }
+
+    [Fact]
+    public void A_strategy_field_that_is_no_list_of_numbers_is_refused_and_changes_nothing()
+    {
+        var session = world.Created();
+        var before = Stored();
+        var positions = world.Store.Load()!.ActiveLineup.Positions;
+
+        Assert.Equal(1, ErrorCode(session.Send(SquadSave, Save(1, positions, With(("STGY", new TdfInteger(3)))))));
+        Assert.Equal(before, Stored());
+    }
+
+    [Fact]
+    public void A_new_lineup_with_a_strategy_list_of_another_length_is_refused()
+    {
+        var session = world.Created();
+        var before = Stored();
+        var positions = world.Store.Load()!.ActiveLineup.Positions;
+        var request = Replace(Replace(Save(0, positions, With(("STGY", ShortStrategies()))), "NEWS", new TdfInteger(1)),
+            "NAME", new TdfText("Second"));
+
+        Assert.Equal(1, ErrorCode(session.Send(SquadSave, request)));
+        Assert.Equal(before, Stored());
+    }
+
+    private static List<long> Strategy(TdfStruct body) => Assert.IsType<TdfList>(Value(body, "STGY")).Items
+        .Select(i => Assert.IsType<TdfInteger>(i).Value)
+        .ToList();
+
     // The request as the game sends it when an edited lineup is saved (R-037 section 3).
     private static TdfStruct Save(long squad, IReadOnlyList<long> positions, params TdfField[] values)
     {
@@ -244,6 +330,9 @@ public sealed class LineupSaveTests : IDisposable
 
     private static TdfField[] With(params (string Tag, TdfValue Value)[] values) =>
         values.Select(v => new TdfField(v.Tag, v.Value)).ToArray();
+
+    private static TdfList ShortStrategies() => new(
+        TdfType.Integer, Enumerable.Repeat((TdfValue)new TdfInteger(1), 10).ToList());
 
     private static TdfList Strategies(int value) => new(
         TdfType.Integer, Enumerable.Repeat((TdfValue)new TdfInteger(value), StrategyValues).ToList());

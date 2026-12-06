@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
+using Hut.Core.Lineups;
 using Hut.Core.Packs;
 using Hut.Core.Starter;
 using Hut.Core.Strength;
@@ -157,6 +158,7 @@ public sealed record StoreConfig(
 /// <param name="MatchSetup">The values of the replies before match setup.</param>
 /// <param name="LineupRefusalErrorCode">The error a refused lineup save or card search is answered with; never 0.</param>
 /// <param name="Store">How the store's requests are answered.</param>
+/// <param name="DefaultStrategies">The 182 strategy values a lineup that never saved any is sent (a placeholder, T-134).</param>
 public sealed record BlazeConfig(
     int MaxPacketBytes,
     int HandlerErrorCode,
@@ -174,7 +176,8 @@ public sealed record BlazeConfig(
     RivalsConfig Rivals,
     MatchSetupConfig MatchSetup,
     int LineupRefusalErrorCode,
-    StoreConfig Store)
+    StoreConfig Store,
+    IReadOnlyList<long> DefaultStrategies)
 {
     public int DefaultReplyError(ushort component) =>
         ComponentReplyErrorCodes.TryGetValue(component, out var code) ? code : DefaultReplyErrorCode;
@@ -402,7 +405,8 @@ public sealed partial record HutConfig(
             max, handlerError, defaultError, codes, ParsePreAuth(blaze), login,
             ParseCardHouseLogin(blaze), ParseCardGrade(blaze), ParsePlayerType(blaze), ParseStartingCoins(blaze), ParseHub(blaze),
             ParseEntry(blaze), ParseSquadBattles(blaze, login.BlazeId), ParseRivals(blaze),
-            ParseMatchSetup(blaze), ParseLineupRefusal(blaze), ParseStore(blaze));
+            ParseMatchSetup(blaze), ParseLineupRefusal(blaze), ParseStore(blaze),
+            ParseDefaultStrategies(blaze));
     }
 
     // R-027: CARDHOUSE_ERR_NO_PLAYER_INFO. A success (0) with no club data crashes the game.
@@ -421,6 +425,18 @@ public sealed partial record HutConfig(
         var section = blaze is { } b ? Section(b, "card_house", "blaze.card_house") : null;
         var code = Number(section, "lineup_refusal_error_code", 1, Label);
         return code != 0 ? code : throw new ConfigException($"{Label} must not be 0, which means success.");
+    }
+
+    // T-134, R-041 section 4: one value per strategy number. The range of a value is not known, so only
+    // the kind of number is checked; the length is what the game's own read needs.
+    private static IReadOnlyList<long> ParseDefaultStrategies(JsonElement? blaze)
+    {
+        const string Label = "blaze.card_house.default_strategies";
+        var section = blaze is { } b ? Section(b, "card_house", "blaze.card_house") : null;
+        var values = List(section, "default_strategies", LineupShape.PlaceholderStrategies, Label, 0, int.MaxValue);
+        return values.Count == LineupShape.StrategyValues
+            ? values
+            : throw new ConfigException($"{Label} must hold {LineupShape.StrategyValues} numbers, not {values.Count}.");
     }
 
     private static StoreConfig ParseStore(JsonElement? blaze)

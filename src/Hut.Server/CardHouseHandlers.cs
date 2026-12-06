@@ -391,7 +391,7 @@ public static partial class CardHouseHandlers
                 SquadReplies.LogoTeam(saved.Cards),
                 squadId: lineup.Id,
                 active: lineup.IsActive,
-                kept: LineupFields.Kept(lineup.Values),
+                kept: LineupFields.Kept(lineup.Values, config.DefaultStrategies),
                 quickSell: c => packs.QuickSellValue(c.Player.Overall)),
             Note: "the squad from the saved club (R-029): a saved lineup (T-120) with its overall rating (T-106)");
     }

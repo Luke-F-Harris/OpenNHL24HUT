@@ -101,8 +101,8 @@ public sealed class StarterPackTests : IDisposable
         Assert.Equal(player.Overall!.Value, Number(card, "RTNG"));
         var names = Assert.IsType<TdfList>(Value(card, "STRD"));
         Assert.Equal(TdfType.Text, names.ElementType);
-        // The last name stands first.
-        Assert.Equal([player.LastName, player.FirstName], names.Items.Select(i => Assert.IsType<TdfText>(i).Value));
+        // The first name stands first: the Strategies list reads entry 0 as the first name (T-134).
+        Assert.Equal([player.FirstName, player.LastName], names.Items.Select(i => Assert.IsType<TdfText>(i).Value));
         Assert.Equal(expectedCard.Ratings.Select(r => (long)r), Numbers(card, "ATTR"));
         Assert.Equal(new long[] { 0, 0, 0, 0, 0 }, Numbers(card, "TRNG"));
         Assert.Equal(

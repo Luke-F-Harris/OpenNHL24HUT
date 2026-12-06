@@ -77,7 +77,7 @@ public sealed class SavedClubTests : IDisposable
             Assert.Equal(player.Team, Number(card, "TMID"));
             Assert.Equal(player.Overall!.Value, Number(card, "RTNG"));
             var names = Assert.IsType<TdfList>(Value(card, "STRD")).Items.Select(i => Assert.IsType<TdfText>(i).Value);
-            Assert.Equal([player.LastName, player.FirstName], names);
+            Assert.Equal([player.FirstName, player.LastName], names);
         });
     }
 

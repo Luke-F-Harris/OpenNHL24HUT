@@ -42,9 +42,11 @@ public static class PlayerCards
         Field("DBID", player.GameId),
         Field("SUB", player.Position),
         Field("POSI", player.Position),
-        // The last name stands first.
+        // The first name stands first (T-134, R-041 section 3): the Strategies and Player Stats lists read
+        // entry 0 as the first name and showed "B. ZACH" for the order R-029 gave. The card faces and the
+        // other screens looked at show the same names either way.
         new TdfField("STRD", new TdfList(
-            TdfType.Text, [new TdfText(player.LastName), new TdfText(player.FirstName)])),
+            TdfType.Text, [new TdfText(player.FirstName), new TdfText(player.LastName)])),
         Numbers("ATTR", player.Ratings),
         // Five boosts: the game reads as many ratings as this list holds.
         Numbers("TRNG", Enumerable.Repeat(0, player.Ratings.Count)),

@@ -14,6 +14,21 @@ public static class LineupShape
 {
     public const int Positions = 75;
 
+    /// <summary>The strategy values of a lineup (STGY): one per strategy number 0 to 181 (R-041 section 4).</summary>
+    public const int StrategyValues = 182;
+
+    /// <summary>
+    /// A set of strategy values of our own for a lineup that never saved any (T-134, owner's decision
+    /// of 2026-12-05): all 0 but the four power play Finisher roles of R-041 section 4 (numbers 127,
+    /// 141, 156, 171), which the game saved as 1, 1, 2, 2 when its screen showed no duplicated roles.
+    /// A placeholder; it is also what the setting in config\hut.jsonc holds, and the value used when
+    /// that setting is left out.
+    /// </summary>
+    public static IReadOnlyList<long> PlaceholderStrategies { get; } =
+        Enumerable.Range(0, StrategyValues)
+            .Select(number => number switch { 127 or 141 => 1L, 156 or 171 => 2L, _ => 0L })
+            .ToList();
+
     private const int Forwards = 0;
     private const int Defense = 1;
     private const int PowerPlay5 = 2;

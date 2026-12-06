@@ -117,12 +117,12 @@ public sealed class SquadAndTeamTests : IDisposable
     }
 
     [Fact]
-    public void The_squad_holds_no_field_beyond_those_of_R029()
+    public void The_squad_holds_no_field_beyond_those_of_R029_and_the_default_strategies_of_T134()
     {
         var body = world.Created().Send(SquadLoad).Body();
 
         Assert.Equal(
-            ["ACTV", "LN", "LOGO", "NAME", "PLRS", "RTNG", "SQID", "TMAB", "UID"],
+            ["ACTV", "LN", "LOGO", "NAME", "PLRS", "RTNG", "SQID", "STGY", "TMAB", "UID"],
             body.Fields.Select(f => f.Tag).Order(StringComparer.Ordinal));
     }
 

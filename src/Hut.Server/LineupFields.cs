@@ -13,16 +13,24 @@ public static class LineupFields
     /// <summary>The bytes to keep for a field.</summary>
     public static byte[] Pack(TdfField field) => TdfEncoder.Encode(new TdfStruct([field])).ToArray();
 
-    /// <summary>The fields kept with a lineup.</summary>
+    /// <summary>
+    /// The fields kept with a lineup. A lineup that never saved strategy values (STGY) gets
+    /// <paramref name="defaultStrategies"/>, our own set (T-134, R-041 section 4): the Strategies
+    /// screen cannot be left with the game's own all-zero start. Kept values are sent as received.
+    /// </summary>
     /// <exception cref="InvalidOperationException">Kept bytes are not the one field they stand for.</exception>
-    public static IReadOnlyList<TdfField> Kept(LineupValues values) => new (string Tag, byte[]? Value)[]
+    public static IReadOnlyList<TdfField> Kept(LineupValues values, IReadOnlyList<long> defaultStrategies) =>
+        new (string Tag, byte[]? Value)[]
         {
-            ("STGY", values.Strategies), ("ABTY", values.Abilities), ("AUCT", values.AudioCity),
-            ("AUGH", values.GoalHorn), ("AUTM", values.AudioTeam),
+            ("STGY", values.Strategies ?? Pack(Strategies(defaultStrategies))), ("ABTY", values.Abilities),
+            ("AUCT", values.AudioCity), ("AUGH", values.GoalHorn), ("AUTM", values.AudioTeam),
         }
         .Where(kept => kept.Value is not null)
         .Select(kept => TdfDecoder.Decode(kept.Value).Fields is [var field] && field.Tag == kept.Tag
             ? field
             : throw new InvalidOperationException($"The kept value of {kept.Tag} is not that field."))
         .ToList();
+
+    private static TdfField Strategies(IReadOnlyList<long> values) => new(
+        "STGY", new TdfList(TdfType.Integer, values.Select(v => (TdfValue)new TdfInteger(v)).ToList()));
 }

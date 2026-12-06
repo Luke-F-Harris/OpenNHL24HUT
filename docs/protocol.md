@@ -1071,7 +1071,7 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Layout (401): `CreatePackResponse` `CDAT`, at least one card; `RUND`, `NRND`,
   `CRRD`, `NSEL` left out. Others may be absent.
 - Layout (`CardData`, player): `CID` not 0; `SUB` 0 C, 1 LW, 2 RW, 3 LD, 4 RD, 5
-  goalie; `DBID` above 0; `STRD` last name then first name; `ATTR` and `TRNG` (boosts)
+  goalie; `DBID` above 0; `STRD` first name then last name (corrected 2026-12-06, T-134; it was written last then first); `ATTR` and `TRNG` (boosts)
   five entries or more each; `RTNG`, `POSI`, `TMID` (777 free agent), `ARTI`. Sent on
   to the screen: `CAID`, `GMID`, `PCTY`, `STYL`, `HAND`, `GRAD`, `RARE` and others
   (R-029 section 3). Inferred: `ARTI` is the roster picture number `artid`, `GMID` the
@@ -1089,7 +1089,7 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   other field; without the list the default error reply. 707, 301 and 104 stay the
   default error reply.
 - Our cards (T-090): `CID` the player's place in the list from 1, `DBID` the roster
-  number `game_id`, `SUB` and `POSI` the position number, `STRD` last name then first
+  number `game_id`, `SUB` and `POSI` the position number, `STRD` first name then last (corrected 2026-12-06, T-134; it was last then first)
   name, `ATTR` five ratings and `TRNG` five zeros, `RTNG`, `TMID`, `ARTI`, `GMID`,
   `CAID` 100000 + `game_id`, `GRAD` the placeholder `blaze.card_house.card_grade`
   (1). Nothing else. That `POSI` takes the position numbers of `SUB` is inferred.
@@ -1232,7 +1232,7 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   with the saved club's `starter_pack` cards (10), 707 with its 20 cards, both rebuilt from
   the catalog and the rules on every request (only card number, game number and source are
   saved). A card holds the fields of the T-090 entry: `DBID` and `GMID` the catalog's game
-  number, `ARTI` its picture number (`art_id`), `STRD` last then first name, `SUB` and `POSI`
+  number, `ARTI` its picture number (`art_id`), `STRD` first then last name (corrected 2026-12-06, T-134), `SUB` and `POSI`
   the position, `RTNG` the catalog's overall, `ATTR` the five ratings of the rules (a
   weighted average of catalog attributes, `starter_club` in `config\hut.jsonc`; placeholder),
   `TRNG` five zeros, `TMID` the player's team number when it is a team of the catalog's
@@ -2229,6 +2229,27 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   game (tests only).
 - Evidence: `tests\Hut.Server.Tests\DetailedCardTests.cs`; progress.md T-133.
 - Last updated: 2026-12-06 (T-133)
+
+### CardHouse: default strategy values, the strategy list check and the name order (T-134)
+- Status: confirmed (agent runs with the real server, 2026-12-06, protocol logs `20261206-141956Z-2d8169`,
+  `20261206-142601Z-00cf52` (after a restart of game and server), `20261206-143018Z-268904`). Details: R-041,
+  notes of 2026-12-06.
+- Direction: both
+- Transport: Blaze (2148 `CardHouse`, 707 and 708)
+- 707 reply `STGY`: the lineup's kept list as received; for a lineup that never saved one, 182 integers from
+  `blaze.card_house.default_strategies` (placeholder of our own: entries 127 and 141 are 1, 156 and 171 are 2,
+  all others 0). With it the Strategies screen is left without "Duplicated roles".
+- 708 save: `STGY` must be a list of 182 integers, else the lineup refusal error and nothing is stored (also for
+  a save asking for a new lineup). The game's own saves hold 182 (strategies or horn changes), `LNS` 75, and the
+  three audio numbers as integers; `ABTY` was not sent.
+- Restart: a changed starting line, a Carry/Dump value and the goal horn were still there after a restart of
+  game and server (run).
+- `CardData` `STRD`: entry 0 first name, entry 1 last name (corrects T-103 and R-029; the Strategies and Player
+  Stats lists showed reversed names with the other order).
+- Unknown: the meaning of the other strategy entries; whether the game has defaults of its own (it sent no
+  default itself: all 0 when the server sent none).
+- Evidence: `tests\Hut.Server.Tests\LineupSaveTests.cs`, `tests\Hut.Core.Tests\Config\LineupConfigTests.cs`.
+- Last updated: 2026-12-06 (T-134)
 
 ### CardHouse and FirstPartyCommerce: the store, packs and quick sell (T-109)
 - Status: confirmed (two runs with a throwaway server, never committed) for the requests and

@@ -214,3 +214,7 @@ For the owner:
 - What `PTYP` 1001 and `FVTM` 29 mean (29 is probably the favourite team).
 - The synergy stock use in detail, the squad data flags `+0x74b` and `+0x74c`, and how a
   filled 301 reply is stored.
+
+## Correction 2026-12-06 (T-134)
+Section 3 says `STRD` entry 0 is the last name. For the Strategies and Player Stats lists the game reads entry 0
+as the first name (R-041, note of 2026-12-06); the server sends first name, last name since T-134.

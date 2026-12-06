@@ -165,3 +165,31 @@ T-132 (jerseys and skater numbers): the empty away jersey on the My Team screen 
   wait:800 up:l2"`).
 - From the hub: `l1`, then `pad_right pad_down pad_down` is Strategies, `pad_right` is My Team.
   On the My Team screen triangle is "Delete team": do not press it.
+
+## Note 2026-12-06 (T-134): the reversed names
+Cause found (confirmed, code and run). The screen data of a card (`0x401e9c0`, at `0x4020da3` to `0x4020ddb`) writes
+`STRD` entry 0 to the field `FirstName` and entry 1 to `LastName`. The Strategies roster builder (`0x4514180`) and
+the Player Stats list build "initial of the first name, then last name" from those, so with our order (last name
+first, as R-029 had it) they showed "B. ZACH" for Zach Benson. R-029's statement that entry 0 is the last name was
+wrong for these screens. Fix: `STRD` is now sent as first name, last name (`PlayerCards`). Agent run with the real
+server (protocol log `20261206-143018Z-268904`, pictures `.local\agent-test\20261206-143018Z\`): the Strategies
+lineup, Player Stats, the Edit lineup card faces, the My Team tile and the My Collection search all show every
+name the right way round. The card faces and the My Team tile were right before the change as well, so they do not
+read `STRD` for the name (unknown what they read; likely the game's own player data by `GMID`). Not looked at:
+the opponent's squad screens, a pack opening and the item inbox (the cards there come from the same function).
+
+## Note 2026-12-06 (T-134): strategy defaults and the save
+- A lineup that never saved `STGY` is sent 182 values from `blaze.card_house.default_strategies`, our own
+  placeholder (owner's decision of 2026-12-05): all 0 except entries 127, 141 (value 1) and 156, 171 (value 2).
+  Evidence that this set is enough: in the T-124 run these four values were what the game saved when its screen
+  stopped reporting "Duplicated roles" (saves of messages 214, 274, 344); in the T-134 run the Strategies screen
+  opened with this set, could be left without any error, and a changed starting line (75 = 1) and Carry/Dump
+  slider (12 = 3) were saved with the four values unchanged (protocol log `20261206-141956Z-2d8169`, 708 at
+  `14:24:37`, 182 values). So distinct roles are "Finisher at place 1 or 2, Distributor at place 0"; that the
+  other entries stay 0 is the game's own start.
+- What the game sends in a save (708 after Strategies or after the goal horn): `LNS` 75 numbers, `STGY` 182
+  integers, `AUCT` -1, `AUGH` (22 for the horn chosen), `AUTM` 0, `MNGR` 0, `NAME` empty, `NEWS` 0, `COPY` 0,
+  `MACT` 0, `SQID`, `TYPE` 0, `UID`; no `ABTY` (as before: not sent while empty). All lists keep their length
+  of 182 and 75.
+- The server now refuses a 708 (also with `NEWS`) whose `STGY` is not a list of 182 integers with the lineup
+  refusal error and changes nothing. Kept values are sent as received.

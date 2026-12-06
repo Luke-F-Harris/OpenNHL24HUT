@@ -163,6 +163,16 @@ public static partial class CardHouseHandlers
             return null;
         }
 
+        // The game's own read takes one value per strategy number (R-041 section 4): a list of any
+        // other length is no save it was seen to send, and a read of it would go past its end.
+        if (Field(body, "STGY") is { } strategies
+            && (strategies.Value is not TdfList list || list.Items.Count != LineupShape.StrategyValues
+                || !list.Items.All(i => i is TdfInteger)))
+        {
+            why = $"its strategy values (STGY) are not a list of {LineupShape.StrategyValues} numbers";
+            return null;
+        }
+
         byte[]? Kept(string tag) => Field(body, tag) is { } field ? LineupFields.Pack(field) : null;
         return (positions, new LineupValues(Kept("STGY"), Kept("ABTY"), Kept("AUCT"), Kept("AUGH"), Kept("AUTM")));
     }
