@@ -2202,6 +2202,34 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Evidence: R-041; session `20261206-002309Z-b47f53`.
 - Last updated: 2026-12-05 (T-124)
 
+### CardHouse and ContentReporter: the detailed ratings, the player type and the My Team tile in our server (T-133)
+- Status: confirmed (agent run with the real server, 2026-12-06, protocol log `20261206-135536Z-a7bcc8`).
+  The format is R-041's; nothing new about the wire was learned.
+- Direction: both
+- Transport: Blaze (2148 `CardHouse`, 2089 `ContentReporter`)
+- Every `CardData` the server sends carries `ATRT` and `STYL`: the squad (707, ours and an opponent's),
+  the collection and substitute search (802 `SRES`), the starter pack and an opened pack (401 `CDAT`)
+  and the item inbox (414 `CDAT`). All of them are made by one function, so no reply lacks them.
+- `ATRT`: 27 bytes for a skater and 23 for a goalie (position 5), the catalog attributes in the order
+  of R-041 section 2, each 0 to 99. A place the catalog has no value for is sent as 0 so that the list
+  keeps its length; R-041 does not say what the game does with a 0. In the real catalog every player
+  has every place (checked: 8109 skaters, 958 goalies). The places the game does not show (Fighting,
+  Potential, Consistency, PaddleDown, PuckPlayFrequency) are sent too.
+- `STYL`: one integer, the same on every card, from `blaze.card_house.player_type` (1). A placeholder by
+  the owner's decision of 2026-12-05: the real type of each player is not in the catalog and its
+  numbering is not read. R-041 shows only that 1 reads "DFD" on a skater and "HYB" on a goalie; the run
+  showed "DFD" on skaters (goalie not looked at in this run).
+- 2089/2 `getUGCRestrictions`: reply `RSTR`, one message with `LOCK`, `RCNT`, `REST`, `TYPE` all 0
+  (R-041 section 5). Other ContentReporter requests (2089/3, 2089/4) still get the default refusal.
+- Run: Strategies and the My Team tile open without a crash; Player Stats shows `C/DFD/LH` on the card;
+  the player info page of one skater (reached from Edit lineup with R3) showed 24 values, each equal
+  to the catalog's `c_*` value of that player. A Squad Battles match started and the clock ran.
+- Not reached in this run: R3 "Player info" on the Player Stats screen (the footer did not offer it,
+  unlike in the T-124 run; cause unknown), a goalie's info page, the opponent squad with `ATRT` in the
+  game (tests only).
+- Evidence: `tests\Hut.Server.Tests\DetailedCardTests.cs`; progress.md T-133.
+- Last updated: 2026-12-06 (T-133)
+
 ### CardHouse and FirstPartyCommerce: the store, packs and quick sell (T-109)
 - Status: confirmed (two runs with a throwaway server, never committed) for the requests and
   what our made-up replies led to. What EA sends is unknown. No real-money path was followed.

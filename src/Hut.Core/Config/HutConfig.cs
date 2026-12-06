@@ -148,6 +148,7 @@ public sealed record StoreConfig(
 /// <param name="ComponentReplyErrorCodes">The same, for single components.</param>
 /// <param name="CardHouseLoginErrorCode">The error the card login is answered with; never 0.</param>
 /// <param name="CardHouseCardGrade">The grade every player card is sent with, 0 to 255.</param>
+/// <param name="CardHousePlayerType">The player type STYL every player card is sent with (a placeholder, T-133).</param>
 /// <param name="CardHouseStartingCoins">The coins a new team starts with, 0 or more (a placeholder).</param>
 /// <param name="Hub">The values of the replies of the hub start.</param>
 /// <param name="Entry">What the entry login answers when a club is saved.</param>
@@ -165,6 +166,7 @@ public sealed record BlazeConfig(
     LoginConfig Login,
     int CardHouseLoginErrorCode,
     int CardHouseCardGrade,
+    int CardHousePlayerType,
     int CardHouseStartingCoins,
     HubConfig Hub,
     EntryConfig Entry,
@@ -398,7 +400,7 @@ public sealed partial record HutConfig(
         var login = ParseLogin(blaze);
         return new BlazeConfig(
             max, handlerError, defaultError, codes, ParsePreAuth(blaze), login,
-            ParseCardHouseLogin(blaze), ParseCardGrade(blaze), ParseStartingCoins(blaze), ParseHub(blaze),
+            ParseCardHouseLogin(blaze), ParseCardGrade(blaze), ParsePlayerType(blaze), ParseStartingCoins(blaze), ParseHub(blaze),
             ParseEntry(blaze), ParseSquadBattles(blaze, login.BlazeId), ParseRivals(blaze),
             ParseMatchSetup(blaze), ParseLineupRefusal(blaze), ParseStore(blaze));
     }
@@ -558,6 +560,16 @@ public sealed partial record HutConfig(
         var section = blaze is { } b ? Section(b, "card_house", "blaze.card_house") : null;
         var grade = Number(section, "card_grade", 1, Label);
         return grade is >= 0 and <= 255 ? grade : throw new ConfigException($"{Label} must be from 0 to 255.");
+    }
+
+    // T-133, R-041 section 2 and the owner's decision of 2026-12-05: one fixed player type for every card.
+    // Only 1 is known to work (a skater shows "DFD", a goalie "HYB"); the width of the field is not known.
+    private static int ParsePlayerType(JsonElement? blaze)
+    {
+        const string Label = "blaze.card_house.player_type";
+        var section = blaze is { } b ? Section(b, "card_house", "blaze.card_house") : null;
+        var type = Number(section, "player_type", 1, Label);
+        return type is >= 0 and <= 255 ? type : throw new ConfigException($"{Label} must be from 0 to 255.");
     }
 
     // The coins are sent as a signed 32 bit number (R-029 section 5).

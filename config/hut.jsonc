@@ -124,6 +124,12 @@
       // the game knows and what they look like is unknown (R-029).
       "card_grade": 1,
 
+      // The player type (CardData STYL) every player card is sent with, 0 to 255. A placeholder
+      // by the owner's decision of 2026-12-05 (R-041): one fixed type for now. 1 is the only value
+      // known to work: a skater then shows "DFD" and a goalie "HYB". The real type of each player is
+      // not in catalog.db and the game's numbering is not read, so it is not sent.
+      "player_type": 1,
+
       // The coins a new team starts with: shown on the team bar and the welcome screens
       // (REQ-010). A placeholder, adjusted later (owner, 2026-12-01, design 3.5). It is
       // saved when a team is created (the first ledger row, T-093); changing it later

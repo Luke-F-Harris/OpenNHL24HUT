@@ -300,7 +300,7 @@ public static partial class CardHouseHandlers
             [
                 new TdfField("SRES", PlayerCards.All(
                     page.Cards.Select(id => cards[id]),
-                    config.CardHouseCardGrade,
+                    config.CardHouseCardGrade,config.CardHousePlayerType,
                     c => packs.QuickSellValue(c.Player.Overall))),
                 new TdfField("TOTC", new TdfInteger(page.Total)),
             ]),

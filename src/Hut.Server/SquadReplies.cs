@@ -29,6 +29,7 @@ public static class SquadReplies
         IReadOnlyList<OwnedCard> cards,
         IReadOnlyList<long> positions,
         int grade,
+        int playerType,
         long userId,
         string name,
         string abbreviation,
@@ -46,7 +47,7 @@ public static class SquadReplies
             // A team number of the roster: the team bar reads the logo's team number (R-029).
             new TdfField("LOGO", new TdfInteger(logo ?? LogoTeam(cards))),
             new TdfField("NAME", new TdfText(name)),
-            new TdfField("PLRS", PlayerCards.All(cards, grade, quickSell)),
+            new TdfField("PLRS", PlayerCards.All(cards, grade, playerType, quickSell)),
             // The binary calls it starRating; the game keeps one byte of it and shows it as the team
             // bar's overall rating, from which it also makes the stars (T-106, docs/protocol.md).
             new TdfField("RTNG", new TdfInteger(overall)),

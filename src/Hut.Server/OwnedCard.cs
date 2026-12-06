@@ -9,6 +9,7 @@ namespace Hut.Server;
 /// <param name="Position">0 C, 1 LW, 2 RW, 3 LD, 4 RD, 5 goalie.</param>
 /// <param name="TeamId">A roster team number, or <see cref="FreeAgentTeam"/>.</param>
 /// <param name="Ratings">The five card ratings, 0 to 99.</param>
+/// <param name="Detailed">The detailed ratings from the catalog, 27 for a skater, 23 for a goalie (R-041, T-133).</param>
 public sealed record CardPlayer(
     string FirstName,
     string LastName,
@@ -17,7 +18,8 @@ public sealed record CardPlayer(
     int ArtId,
     int TeamId,
     int Overall,
-    IReadOnlyList<int> Ratings)
+    IReadOnlyList<int> Ratings,
+    IReadOnlyList<int> Detailed)
 {
     /// <summary>The team number the game reads as "free agent" (R-029 section 3).</summary>
     public const int FreeAgentTeam = 777;
@@ -52,7 +54,8 @@ public sealed record CardPlayer(
             player.ArtId,
             teams.Contains(player.Team) ? player.Team : FreeAgentTeam,
             Math.Clamp(overall, 0, StarterSquad.HighestRating),
-            ratings);
+            ratings,
+            DetailedRatings.For(player.Position, player.Attributes));
     }
 }
 

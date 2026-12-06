@@ -74,6 +74,7 @@ try
         .Concat(GameSetupHandlers.Create(config.Blaze, gameGroups))
         .Concat(GameManagerHandlers.Create(gameGroups))
         .Concat(ObjectivesHandlers.Create())
+        .Concat(ContentReporterHandlers.Create())
         .Concat(CompetitiveSeasonsHandlers.Create(config.Blaze))
         .ToDictionary();
     var dispatcher = new Dispatcher(config.Blaze, handlers);

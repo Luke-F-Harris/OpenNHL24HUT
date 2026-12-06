@@ -97,7 +97,7 @@ public static partial class CardHouseHandlers
             return opened.Kind == OpeningKind.Opened
                 ? new BlazeReply(
                     StoreReplies.Opened(
-                        PlayerCards.All(cards, config.CardHouseCardGrade, c => packs.QuickSellValue(c.Player.Overall)),
+                        PlayerCards.All(cards, config.CardHouseCardGrade, config.CardHousePlayerType, c => packs.QuickSellValue(c.Player.Overall)),
                         opened.Coins,
                         ticket,
                         opened.Unopened,
@@ -130,7 +130,7 @@ public static partial class CardHouseHandlers
             return new BlazeReply(
                 StoreReplies.Inbox(
                     page,
-                    PlayerCards.All(cards, config.CardHouseCardGrade, c => packs.QuickSellValue(c.Player.Overall)),
+                    PlayerCards.All(cards, config.CardHouseCardGrade, config.CardHousePlayerType, c => packs.QuickSellValue(c.Player.Overall)),
                     club.Inbox.Count),
                 Note: $"{club.Inbox.Count} cards in the item inbox (R-038, T-127)");
         });

@@ -178,7 +178,7 @@ public static partial class CardHouseHandlers
                             "CDAT",
                             PlayerCards.All(
                                 saved.Cards.Where(c => saved.Packed.Contains(c.Id)),
-                                config.CardHouseCardGrade,
+                                config.CardHouseCardGrade,config.CardHousePlayerType,
                                 c => packConfig.QuickSellValue(c.Player.Overall)))]),
                         Note: "the starter pack from the saved club, nothing is saved (R-029)"),
             // The store (R-038, T-126).
@@ -382,7 +382,7 @@ public static partial class CardHouseHandlers
             SquadReplies.Squad(
                 listed,
                 positions,
-                config.CardHouseCardGrade,
+                config.CardHouseCardGrade, config.CardHousePlayerType,
                 UserId(body),
                 saved.Club.Name,
                 saved.Club.Abbreviation,
@@ -451,7 +451,7 @@ public static partial class CardHouseHandlers
             SquadReplies.Squad(
                 cards,
                 LineupShape.Fill(cards.Select(c => (c.Id, c.Player.Position)).ToList()),
-                config.CardHouseCardGrade,
+                config.CardHouseCardGrade, config.CardHousePlayerType,
                 team.UserId,
                 team.Club.Name,
                 team.Club.Abbreviation,

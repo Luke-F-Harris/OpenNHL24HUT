@@ -15,6 +15,25 @@ internal static class MadeUpCatalog
 
     private static readonly string[] GoalieAttributes = ["skill_athletics", "skill_control", "skill_reflex"];
 
+    // The names of the catalog's detailed ratings, a skater's and a goalie's (R-041 section 2 and the
+    // table's own names); the order here is not the order the game reads.
+    private static readonly string[] DetailedSkaterAttributes =
+    [
+        "c_acceleration", "c_aggression", "c_agility", "c_balance", "c_bodychecking", "c_defawareness",
+        "c_deking", "c_discipline", "c_durability", "c_endurance", "c_faceoffs", "c_fighting", "c_fightingskill",
+        "c_handeye", "c_offawareness", "c_passing", "c_poise", "c_potential", "c_puckcontrol", "c_shotblocking",
+        "c_slapaccuracy", "c_slapshotpower", "c_speed", "c_stickchecking", "c_strength", "c_wristaccuracy",
+        "c_wristshotpower",
+    ];
+
+    private static readonly string[] DetailedGoalieAttributes =
+    [
+        "c_5hole", "c_aggression", "c_agility", "c_breakaway", "c_consistency", "c_durability", "c_endurance",
+        "c_fighting", "c_gsh", "c_gsl", "c_paddledown", "c_passing", "c_poise", "c_pokecheck", "c_positioning",
+        "c_potential", "c_puckplayfrequency", "c_reboundcontrol", "c_shotrecover", "c_speed", "c_ssh", "c_ssl",
+        "c_vision",
+    ];
+
     public sealed record Player(
         int GameId,
         int ArtId,
@@ -34,7 +53,11 @@ internal static class MadeUpCatalog
     /// Made-up players, <paramref name="perPosition"/> for each of the six positions, game numbers from
     /// 1001, teams 0 to 31 in turn, overall 70 to 79, a portrait, and every attribute the rules read.
     /// </summary>
-    public static List<Player> Pool(int perPosition = 12)
+    /// <param name="detailed">
+    /// Also gives every player the detailed ratings (the <c>c_*</c> attributes of the catalog, T-133): a
+    /// value for each name of a skater or a goalie, different from place to place and from player to player.
+    /// </param>
+    public static List<Player> Pool(int perPosition = 12, bool detailed = false)
     {
         var players = new List<Player>();
         for (var i = 0; i < perPosition * 6; i++)
@@ -52,6 +75,10 @@ internal static class MadeUpCatalog
                 70 + (i % 10),
                 true,
                 names.Select((name, at) => (name, value: 40 + ((id * 7) + (at * 11)) % 55))
+                    .Concat(detailed
+                        ? (position == 5 ? DetailedGoalieAttributes : DetailedSkaterAttributes)
+                            .Select((name, at) => (name, value: 1 + ((id * 5) + (at * 13)) % 98))
+                        : [])
                     .ToDictionary(x => x.name, x => x.value)));
         }
 

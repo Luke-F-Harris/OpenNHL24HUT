@@ -1774,3 +1774,12 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Result: passes=true.
 - Next: T-133.
 
+
+## 2026-12-06 - T-133: Screens: the My Team tile and detailed cards (manual; agent runs)
+- Built: `DetailedRatings` in `Hut.Core\Starter` (the 27 skater and 23 goalie places of R-041, catalog `c_*` names, 0 for a missing value), `CardPlayer.Detailed`, `ATRT` and `STYL` in `PlayerCards` (the one place that makes cards, so 707 own and opponent, 802, 401 starter and opened, 414 all carry them), new setting `blaze.card_house.player_type` (1, placeholder, owner's decision of 2026-12-05), `ContentReporterHandlers` (2089/2: one entry of zeros).
+- Tests: new `DetailedCardTests` (13): 2089/2, every reply kind above with the catalog's values in R-041's order, the type from settings, a missing value is 0 and the list keeps its length, range of the setting, the project file's comment names the decision. `MadeUpCatalog.Pool` has an option for detailed ratings.
+- Verified: (1) `dotnet test Hut.sln` passes without the game. (2) Agent runs with the real server and tracked settings (protocol logs `20261206-135141Z-1274e0`, `20261206-135536Z-a7bcc8`, pictures `.local\agent-test\20261206-135145Z\` and `20261206-135539Z\`): Strategies opened (no crash; leaving it shows "Duplicated roles" as before, left to T-134, game closed); My Team tile opened with Player Stats; Player Stats card shows C/DFD/LH; Edit lineup, R3 player info of one skater: all 24 shown values equal the catalog (query of catalog.db); a Squad Battles match started, the clock ran, quit worked. (3) `net-report.ps1` strict and `snapshot-game.ps1 -Compare` exit 0 after each run; no setting changed; the club was restored from `.local\batch-m5\club-before-batch.db` (sha256 32409f03...).
+- Match: skaters looked the same as before the change: in three pictures 40 seconds apart, two of the four skaters in view stood at the same place, the others moved a little; same black jersey on both teams and number 0 seen. So `ATRT` did not visibly change the skaters (a few pictures only; not proof either way).
+- Not reached: R3 on the Player Stats screen did not open player info this time (no hint in the footer; the T-124 run had it, cause unknown); a goalie's info page; STYL on goalies in the game.
+- Result: passes=true.
+- Next: T-134.
