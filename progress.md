@@ -1791,3 +1791,18 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Verified: (1) `dotnet test Hut.sln` passes without the game (new tests in LineupSaveTests and LineupConfigTests; two STRD order assertions changed). (2) Agent runs with the real server and tracked settings: logs `20261206-141956Z-2d8169` (Strategies left without error on the lineup that never saved strategies, change of starting line and Carry/Dump, goal horn changed in My Team, Audio Settings: 708 AUGH 22), `20261206-142601Z-00cf52` (after a restart of game and server: Line 2, Carry/Dump and the horn "Arizona Coyotes" still there), `20261206-143018Z-268904` (names with the new order). Pictures in `.local\agent-test\20261206-141956Z\`, `20261206-142601Z\` and `20261206-143018Z\`. Triangle on My Team never pressed. (3) `net-report.ps1` strict and `snapshot-game.ps1 -Compare` exit 0 in each Close output; no setting changed; the club was backed up first and restored from `.local\batch-m5\club-before-batch.db` (sha256 32409f03...).
 - Result: passes=true.
 - Next: T-132.
+
+## 2026-12-06 - T-132: jerseys, skater numbers and the odd colours (spike)
+- Agent: Claude, five game runs on a throwaway server (.local/research/t132/); no product code changed.
+- Found: jerseys come from the squad reply (JERH/JEHA home, JERA/JEAA away; unset = team 0 jersey 0,
+  the same dark jersey for both); skater numbers from the cards' JERS/JERO (unset = 0). Server replies
+  alone set both (confirmed in runs). The roster has a number for every player (not in catalog.db yet).
+  ATRT/STYL unrelated. The pink/green colours: the game's accessibility option "Color blindness" is on
+  Tritanopia in this PC's save (set on 2026-12-03 during T-108); with Default every picture is normal.
+  I changed it to Default for one match and back; it is as found.
+- Docs: docs/research/R-043-jerseys-numbers.md, docs/protocol.md (T-132 entry). Proposed build tasks
+  (not added): extraction of numbers and jersey table (200-350), server fields (200-350), optional club
+  jersey choice.
+- Checks: net-report (strict) and snapshot-game -Compare pass in each Close; club backed up first and
+  restored from .local/batch-m5/club-before-batch.db (sha256 32409f03...); game and server stopped.
+- Result: passes=true.

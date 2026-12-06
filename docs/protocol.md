@@ -2521,6 +2521,24 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   quick sell and send from the inbox, My Collection).
 - Last updated: 2026-12-06 (T-127)
 
+### CardHouse: jerseys and skater numbers (T-132)
+- Source: R-043. Squad reply (707, `SquadLoadResponse`): `JERH` home jersey team, `JEHA` home jersey
+  number within that team, `JERA` away team, `JEAA` away jersey number. Card (`CardData`): `JERS` jersey
+  number, `JERO` original jersey number. All numbers.
+- Behavior (seen): not sent, all read 0 and both sides wear team 0's first jersey, skater numbers 0.
+  Sent: the home side wears `JERH`/`JEHA` of its own squad and the away side `JERA`/`JEAA`; the two
+  pairs may name different teams. Squad `TMID` not needed. The group's team-info attribute (`TMID`,
+  `HJID`, `AJID`) changed to other values had no effect. `JERS` alone and `JERO` alone each showed
+  numbers on the ice and in the pause menu.
+- Inferred: the jersey number within a team is the row (`jerseyindex`) of the roster's stock jersey
+  table (fits five pictures; `variant` not excluded). The roster's player table has a number
+  (`jersey`, 1 to 99) for every player; not in `catalog.db` yet.
+- Unknown: `JERS` against `JERO` when both are sent; equal numbers in a team; team numbers above 530.
+- Colours: the picture's wrong colours of 2026-12-03 on were the game's accessibility option "Color
+  blindness" (Tritanopia), saved in the game profile; not a server field (R-043 section 5).
+- Evidence: sessions `20261206-145611Z-e243e1`, `20261206-151005Z-2047f3`, `20261206-152214Z-12c7da`.
+- Last updated: 2026-12-06 (T-132)
+
 ## 8. Our own interfaces
 
 Defined by us; recorded here when they are built (admin endpoint in M4, status page in M6).
