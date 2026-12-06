@@ -24,6 +24,7 @@ public static class SquadReplies
     /// <param name="squadId">The squad's number; if null, 1.</param>
     /// <param name="active">Whether it is the active squad.</param>
     /// <param name="kept">The fields kept with the lineup, sent back as they are (design 3.10).</param>
+    /// <param name="quickSell">The coins a card is quick-sold for, sent with it (PRIC); none without it.</param>
     public static TdfStruct Squad(
         IReadOnlyList<OwnedCard> cards,
         IReadOnlyList<long> positions,
@@ -35,7 +36,8 @@ public static class SquadReplies
         int? logo = null,
         long? squadId = null,
         bool active = true,
-        IReadOnlyList<TdfField>? kept = null)
+        IReadOnlyList<TdfField>? kept = null,
+        Func<OwnedCard, long>? quickSell = null)
     {
         List<TdfField> fields =
         [
@@ -44,7 +46,7 @@ public static class SquadReplies
             // A team number of the roster: the team bar reads the logo's team number (R-029).
             new TdfField("LOGO", new TdfInteger(logo ?? LogoTeam(cards))),
             new TdfField("NAME", new TdfText(name)),
-            new TdfField("PLRS", PlayerCards.All(cards, grade)),
+            new TdfField("PLRS", PlayerCards.All(cards, grade, quickSell)),
             // The binary calls it starRating; the game keeps one byte of it and shows it as the team
             // bar's overall rating, from which it also makes the stars (T-106, docs/protocol.md).
             new TdfField("RTNG", new TdfInteger(overall)),

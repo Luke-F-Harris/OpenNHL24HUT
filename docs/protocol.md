@@ -2436,6 +2436,42 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `20261206-013419Z-40e09f`.
 - Last updated: 2026-12-05 (T-126)
 
+### CardHouse: the item inbox, quick sell and the refusals of the auction (T-127)
+- Status: confirmed (two runs with the real server). What EA sends is unknown. "Purchase NHL Points"
+  was never selected or pressed.
+- Direction: both
+- Transport: Blaze (2148 `CardHouse` 414, 403, 307, 700, 707, 802, 401)
+- 414 (`DECK` 6, `EXFR` 0, `PAGE` 0, `UID`): `CDAT` (the cards of the item inbox: revealed, not yet sent
+  to the collection, with `PRIC`), `CPGE` (the page), `PAGE` 20, `TOTL`. All cards come on page 0 and
+  none on another page (paging was not seen). Another `DECK`, a request without one or another user:
+  refused with our `refusal_error_code`. The game asks 414 again after every card action in the inbox.
+  Empty: the game shows "Inbox empty" and an OK. After a restart the inbox listed the cards left in it.
+- 403 (`CID` list of card numbers, `CRED` 0, `UID`): `CID` (the cards removed), `CRED` (the new coin
+  total), `NMUA` (cards left in the inbox). The game's coins went from 8,000 to 8,050 for a card whose
+  menu said 50, and 8,050 to 8,150 for one that said 100. The game sends no price; the server credits the
+  configured value of the card's rating band (the same one it sent as `PRIC`). All or none, in one
+  transaction with the coins. A card of any lineup: error 198756 (setting `active_card_error_code`, game's
+  own number "Cannot quick sell an active team item", R-038 section 6; the game does not offer it, so
+  this was tested without the game only). An unknown card, a card in an unopened pack, an empty list or
+  another user: `refusal_error_code`.
+- `PRIC` (the quick-sell value) is now on every card of 707 (own squad), 802, 401 (the starter pack
+  too), 414 and the opening. The inbox card menu showed the value from 414 (100 for an 82).
+- 700: an empty success (unchanged, T-122). A card of the active lineup in My Collection offers only
+  "Player info" (seen again).
+- 802 lists the collection only. A card in the item inbox is not in My Collection until sent (the
+  collection showed 23 items: the 20 starter cards and the three sent cards). The lineup save still
+  accepts any card the club owns, an inbox card included (owner decision 4, 2026-12-03); the game offers
+  only cards the search lists, so it does not send one.
+- 307: only `DTYP` 7 (collection) is served, also from the inbox (the inbox's "Send to collection" sent the
+  same message, then 414). Auction: "Auction item" shows the game's popup "Auction House disabled" (text
+  "temporarily disabled") with an OK that returns to the card row, on the opening screen; the same popup
+  came for "Send to trade pile", and the game sent no request for either (the message is the game's own
+  from 777 `DISA`, T-101). Nothing changed in the club.
+- Evidence: sessions `20261206-132347Z-45cb78` (buy, auction, trade pile, send, quick sell, game closed
+  with two cards on the opening screen) and `20261206-133120Z-184c4a` (restart: the inbox tile showed 2,
+  quick sell and send from the inbox, My Collection).
+- Last updated: 2026-12-06 (T-127)
+
 ## 8. Our own interfaces
 
 Defined by us; recorded here when they are built (admin endpoint in M4, status page in M6).

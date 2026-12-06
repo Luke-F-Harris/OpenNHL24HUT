@@ -226,3 +226,15 @@ Nothing above turned out wrong. Seen beyond it:
   accepted.
 - After the last card of a pack bought in the store, the game asks 301, 808 and 2067/17 and shows
   the store again.
+
+## Added 2026-12-06 (T-127, the real server)
+Nothing above turned out wrong. Seen beyond it:
+- "Send to trade pile" sends no request and shows the same popup as "Auction item" ("Auction House
+  disabled"). So section 7's guess of a 307 with another `DTYP` was wrong for this build: the game stops
+  it before the server (the server still refuses any other `DTYP`).
+- The 414 reply with `CDAT`, `CPGE`, `PAGE` 20, `TOTL` was accepted: the inbox listed the cards with the
+  quick-sell value in their menu. Empty, the game shows "Inbox empty".
+- The 403 reply with `CID`, `CRED`, `NMUA` was accepted: the cards left the inbox list (the game asked 414
+  again) and the coins changed by the value the menu showed.
+- In the inbox the card menu starts at "Send to collection", then "Quick sell" with the value.
+- Cards left on the opening screen when the game is closed stay in the inbox of the saved club.

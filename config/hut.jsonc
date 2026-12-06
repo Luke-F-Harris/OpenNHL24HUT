@@ -99,6 +99,10 @@
         // purchase "Transaction incomplete" and back to the store, a refused opening "Failed to
         // retrieve data" and the main menu.
         "refusal_error_code": 1,
+        // The error of a quick sell of a card that any lineup uses, not 0 (T-127). 198756 is the
+        // game's own number for it and shows "Cannot quick sell an active team item" (R-038
+        // section 6). The server refuses such a card even though the game itself does not offer it.
+        "active_card_error_code": 198756,
       },
 
       // R-034 section 5 (T-102): what the entry into Hockey Ultimate Team (login with

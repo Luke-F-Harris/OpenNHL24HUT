@@ -1,6 +1,7 @@
 using Hut.Blaze;
 using Hut.Core.Config;
 using Hut.Core.Lineups;
+using Hut.Core.Packs;
 using Hut.Core.Starter;
 using Hut.Core.Strength;
 using Hut.Data;
@@ -23,7 +24,8 @@ public static partial class CardHouseHandlers
         ClubStore? store,
         string? catalogPath,
         StarterSquadConfig starter,
-        StrengthWeights weights)
+        StrengthWeights weights,
+        PackConfig packs)
     {
         // Without a club, or the catalog its squad reply needs, nothing is saved.
         if (Saved(store, catalogPath, starter) is not { } saved)
@@ -123,7 +125,7 @@ public static partial class CardHouseHandlers
             new TdfField("TYPE", new TdfInteger(RegularSquadType)),
             new TdfField("UID", new TdfInteger(UserId(body))),
         ]);
-        return OwnSquad(asked, config, store, catalogPath, starter, weights) with
+        return OwnSquad(asked, config, store, catalogPath, starter, weights, packs) with
         {
             Note = $"{done}, answered with its squad (R-037, T-121, T-123)",
         };
@@ -251,11 +253,18 @@ public static partial class CardHouseHandlers
         return new BlazeReply(Note: $"lineup {number} deleted (R-037, T-123)");
     }
 
-    // Only the club's own cards are listed. The filters applied are those whose field the binary
+    // Only the club's own cards of the collection are listed: a card in the item inbox is not
+    // there until it is sent to the collection (R-038 section 7, T-127). The filters applied are
+    // those whose field the binary
     // names and the club's cards have: category, position, team, card definition, lowest and
     // highest rating, and cards to leave out. The request's other fields are not read.
     private static BlazeReply Search(
-        TdfStruct body, BlazeConfig config, ClubStore? store, string? catalogPath, StarterSquadConfig starter)
+        TdfStruct body,
+        BlazeConfig config,
+        ClubStore? store,
+        string? catalogPath,
+        StarterSquadConfig starter,
+        PackConfig packs)
     {
         if (Saved(store, catalogPath, starter) is not { } saved)
         {
@@ -269,9 +278,10 @@ public static partial class CardHouseHandlers
 
         // A field the request lacks asks for any.
         long Asked(string tag) => Field(body, tag)?.Value is TdfInteger value ? value.Value : -1;
-        var cards = saved.Cards.ToDictionary(c => c.Id);
+        var collection = saved.Cards.Where(c => !saved.Inbox.Contains(c.Id)).ToList();
+        var cards = collection.ToDictionary(c => c.Id);
         var page = CardSearch.Find(
-            saved.Cards
+            collection
                 .Select(c => new SearchableCard(
                     c.Id, c.Player.GameId, c.Player.Position, c.Player.TeamId, c.Player.Overall))
                 .ToList(),
@@ -288,7 +298,10 @@ public static partial class CardHouseHandlers
         return new BlazeReply(
             new TdfStruct(
             [
-                new TdfField("SRES", PlayerCards.All(page.Cards.Select(id => cards[id]), config.CardHouseCardGrade)),
+                new TdfField("SRES", PlayerCards.All(
+                    page.Cards.Select(id => cards[id]),
+                    config.CardHouseCardGrade,
+                    c => packs.QuickSellValue(c.Player.Overall))),
                 new TdfField("TOTC", new TdfInteger(page.Total)),
             ]),
             Note: $"{page.Cards.Count} of the {page.Total} cards of the club the search finds (R-037, T-121)");

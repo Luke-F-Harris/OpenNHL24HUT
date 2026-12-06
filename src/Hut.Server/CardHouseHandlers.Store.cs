@@ -10,13 +10,19 @@ namespace Hut.Server;
 // bought one (401), the unopened packs (413), and sending a revealed card to the collection (307),
 // which the opening screen needs: it has no way back, and closes when no card is left on it. The
 // cards of a pack are drawn and stored at the purchase; opening only reveals them (T-125, owner
-// 2026-12-03). No real money has a way in (REQ-114).
+// 2026-12-03). No real money has a way in (REQ-114). The item inbox (414) lists the revealed cards
+// not yet sent to the collection, and quick sell (403) sells cards for the configured value, all or
+// none, in one transaction (T-127). Any move that is not to the collection, "Send to trade pile"
+// among them, is refused, and so is anything that sells (REQ-025).
 public static partial class CardHouseHandlers
 {
     // R-038 section 2: the purchase's currency for coins, and a moved card's destination for the
     // collection.
     private const int CoinCurrency = 1;
     private const int CollectionDestination = 7;
+
+    // R-038 section 2: the inbox is the deck of the unassigned cards.
+    private const int InboxDeck = 6;
 
     private sealed class Shop(
         BlazeConfig config,
@@ -28,6 +34,10 @@ public static partial class CardHouseHandlers
         private readonly PackService? service = store is null || catalogPath is null
             ? null
             : new PackService(store, catalogPath, packs, starter);
+
+        private readonly QuickSellService? seller = store is null || catalogPath is null
+            ? null
+            : new QuickSellService(store, catalogPath, packs);
 
         public BlazeReply PackTypes(TdfStruct body) => With(body, (_, club) => new BlazeReply(
             StoreReplies.PackTypes(
@@ -77,7 +87,7 @@ public static partial class CardHouseHandlers
 
             // The cards are made before the pack is opened, so that a pack the catalog cannot show
             // stays unopened.
-            var cards = Cards(pack.Cards);
+            var cards = Cards(pack.Cards.Select(c => (c.Id, c.CatalogId)).ToList());
             if (cards.Count != pack.Cards.Count)
             {
                 return No($"the catalog gives {cards.Count} of the {pack.Cards.Count} cards of ticket {ticket}");
@@ -106,7 +116,50 @@ public static partial class CardHouseHandlers
                 Note: $"the {waiting.Count} unopened packs (R-038, T-126)");
         });
 
-        // Only "Send to collection". Where else the game moves cards is not served.
+        // The item inbox: the cards revealed and not yet sent to the collection (R-038 section 2).
+        public BlazeReply Inbox(TdfStruct body) => With(body, (_, club) =>
+        {
+            if (Field(body, "DECK")?.Value is not TdfInteger { Value: InboxDeck })
+            {
+                return No("only the item inbox's deck is listed");
+            }
+
+            var page = Integer(body, "PAGE");
+            // All on page 0, as with the unopened packs: how the game pages was not tried.
+            var cards = page == 0 ? Cards(club.Inbox.Select(c => (c.Id, c.CatalogId)).ToList()) : [];
+            return new BlazeReply(
+                StoreReplies.Inbox(
+                    page,
+                    PlayerCards.All(cards, config.CardHouseCardGrade, c => packs.QuickSellValue(c.Player.Overall)),
+                    club.Inbox.Count),
+                Note: $"{club.Inbox.Count} cards in the item inbox (R-038, T-127)");
+        });
+
+        // Quick sell: the cards of the request, all or none (R-038 section 2).
+        public BlazeReply Sell(TdfStruct body) => With(body, (_, _) =>
+        {
+            if (seller is null
+                || Field(body, "CID")?.Value is not TdfList { Items.Count: > 0 } list
+                || !list.Items.All(item => item is TdfInteger))
+            {
+                return No("a quick sell names the cards to sell");
+            }
+
+            var sale = seller.Sell(list.Items.Select(item => ((TdfInteger)item).Value).ToList());
+            return sale.Refusal switch
+            {
+                CardRefusal.None => new BlazeReply(
+                    StoreReplies.Sold(sale.Removed, sale.Coins, sale.Inbox),
+                    Note: $"{sale.Removed.Count} cards sold for {sale.Credited} coins, {sale.Coins} coins now (R-038, T-127)"),
+                CardRefusal.InLineup => new BlazeReply(
+                    ErrorCode: config.Store.ActiveCardErrorCode,
+                    Note: $"refused: card {sale.Card} is used by a lineup (R-038 section 6, T-127)"),
+                _ => No($"card {sale.Card} cannot be sold: {sale.Refusal}"),
+            };
+        });
+
+        // Only "Send to collection". Where else the game moves cards ("Send to trade pile" included)
+        // is not served: REQ-025.
         public BlazeReply Move(TdfStruct body) => With(body, (shop, _) =>
         {
             if (Field(body, "LIST")?.Value is not TdfList { Items.Count: > 0 } list
@@ -149,8 +202,9 @@ public static partial class CardHouseHandlers
                 pack.Ticket);
         }
 
-        // The stored cards with their players; a card the catalog gives no player for is left out.
-        private List<OwnedCard> Cards(IReadOnlyList<PackCard> stored)
+        // The stored cards (number, catalog player) with their players; a card the catalog gives no
+        // player for is left out.
+        private List<OwnedCard> Cards(IReadOnlyList<(long Id, int CatalogId)> stored)
         {
             var catalog = CatalogReader.Open(catalogPath!);
             var teams = catalog.TeamIds();

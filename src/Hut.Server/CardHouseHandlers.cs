@@ -55,6 +55,8 @@ public static partial class CardHouseHandlers
     public const ushort GetUnopenedPacks = 413;
     public const ushort StoreGetPackTypes = 808;
     public const ushort MoveCards = 307;
+    public const ushort GetCards = 414;
+    public const ushort DiscardCards = 403;
     public const ushort SquadLoad = 707;
     public const ushort SquadSave = 708;
     public const ushort SquadList = 709;
@@ -126,7 +128,8 @@ public static partial class CardHouseHandlers
         var weights = strength ?? StrengthWeights.Default;
         var starter = starterRules ?? StarterSquadConfig.Default;
         var time = clock ?? TimeProvider.System;
-        var shop = new Shop(config, packs ?? PackConfig.Default, starter, catalogPath, store);
+        var packConfig = packs ?? PackConfig.Default;
+        var shop = new Shop(config, packConfig, starter, catalogPath, store);
         return new Dictionary<(ushort Component, ushort Command), BlazeHandler>
         {
             [(Component, Login)] = request =>
@@ -173,20 +176,26 @@ public static partial class CardHouseHandlers
                     : new BlazeReply(
                         new TdfStruct([new TdfField(
                             "CDAT",
-                            PlayerCards.All(saved.Cards.Where(c => saved.Packed.Contains(c.Id)), config.CardHouseCardGrade))]),
+                            PlayerCards.All(
+                                saved.Cards.Where(c => saved.Packed.Contains(c.Id)),
+                                config.CardHouseCardGrade,
+                                c => packConfig.QuickSellValue(c.Player.Overall)))]),
                         Note: "the starter pack from the saved club, nothing is saved (R-029)"),
             // The store (R-038, T-126).
             [(Component, StoreGetPackTypes)] = request => shop.PackTypes(request.Body),
             [(Component, PurchasePack)] = request => shop.Buy(request.Body),
             [(Component, GetUnopenedPacks)] = request => shop.Unopened(request.Body),
             [(Component, MoveCards)] = request => shop.Move(request.Body),
+            // The item inbox and quick sell (R-038, T-127).
+            [(Component, GetCards)] = request => shop.Inbox(request.Body),
+            [(Component, DiscardCards)] = request => shop.Sell(request.Body),
             // By the user number: the setup asks for the other side's team with any type (R-039).
             [(Component, SquadLoad)] = request => Has(request.Body, "TYPE", OpponentSquadType)
                 || (UserId(request.Body) != 0 && UserId(request.Body) != config.Login.BlazeId)
                 ? OpponentSquad(request.Body, config, starter, catalogPath, weights)
-                : OwnSquad(request.Body, config, store, catalogPath, starter, weights),
+                : OwnSquad(request.Body, config, store, catalogPath, starter, weights, packConfig),
             // Editing a lineup (R-037, T-121), and the lineup actions of the same save (T-123).
-            [(Component, SquadSave)] = request => SaveSquad(request.Body, config, store, catalogPath, starter, weights),
+            [(Component, SquadSave)] = request => SaveSquad(request.Body, config, store, catalogPath, starter, weights, packConfig),
             // Managing lineups (R-037, T-123).
             [(Component, SquadList)] = request => Lineups(request.Body, config, store, catalogPath, starter, weights),
             [(Component, SquadRename)] = request => Rename(request.Body, config, store),
@@ -194,7 +203,7 @@ public static partial class CardHouseHandlers
             // Ability limits: no club data. The empty success shows "No superstars" (R-037).
             [(Component, GetSuperstars)] = _ => new BlazeReply(
                 Note: "the Ability limits: an empty success, no superstars (R-037, T-123)"),
-            [(Component, CollectionSearch)] = request => Search(request.Body, config, store, catalogPath, starter),
+            [(Component, CollectionSearch)] = request => Search(request.Body, config, store, catalogPath, starter, packConfig),
             // My Collection (R-037, R-038, T-122). Neither reply's fields are described in the
             // binary; an empty success of each was accepted. No club data goes with them.
             [(Component, GetCollectionInfo)] = _ => new BlazeReply(
@@ -348,7 +357,8 @@ public static partial class CardHouseHandlers
         ClubStore? store,
         string? catalogPath,
         StarterSquadConfig starter,
-        StrengthWeights weights)
+        StrengthWeights weights,
+        PackConfig packs)
     {
         if (Saved(store, catalogPath, starter) is not { } saved)
         {
@@ -381,7 +391,8 @@ public static partial class CardHouseHandlers
                 SquadReplies.LogoTeam(saved.Cards),
                 squadId: lineup.Id,
                 active: lineup.IsActive,
-                kept: LineupFields.Kept(lineup.Values)),
+                kept: LineupFields.Kept(lineup.Values),
+                quickSell: c => packs.QuickSellValue(c.Player.Overall)),
             Note: "the squad from the saved club (R-029): a saved lineup (T-120) with its overall rating (T-106)");
     }
 
@@ -504,10 +515,12 @@ public static partial class CardHouseHandlers
         }
 
         var packed = club.Cards.Where(c => c.Source == PackSource).Select(c => c.Id).ToHashSet();
-        return new SavedSquad(club, cards, packed);
+        return new SavedSquad(club, cards, packed, club.Inbox.Select(c => c.Id).ToHashSet());
     }
 
-    private sealed record SavedSquad(SavedClub Club, IReadOnlyList<OwnedCard> Cards, IReadOnlySet<long> Packed);
+    // Inbox: the cards revealed and not yet sent to the collection (R-038, T-127).
+    private sealed record SavedSquad(
+        SavedClub Club, IReadOnlyList<OwnedCard> Cards, IReadOnlySet<long> Packed, IReadOnlySet<long> Inbox);
 
     private static string Text(TdfStruct body, string tag) =>
         body.Fields.FirstOrDefault(f => f.Tag == tag)?.Value is TdfText text ? text.Value : "";

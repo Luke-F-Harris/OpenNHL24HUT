@@ -130,10 +130,13 @@ public sealed record EntryConfig(bool OpenSavedClub, int ConsecutiveDays)
 /// </param>
 /// <param name="NotEnoughCoinsErrorCode">The error of a purchase the coins do not cover; never 0.</param>
 /// <param name="RefusalErrorCode">The error of every other refused store request; never 0.</param>
-public sealed record StoreConfig(bool OpenPacks, int NotEnoughCoinsErrorCode, int RefusalErrorCode)
+/// <param name="ActiveCardErrorCode">The error of a quick sell of a card a lineup uses; never 0.</param>
+public sealed record StoreConfig(
+    bool OpenPacks, int NotEnoughCoinsErrorCode, int RefusalErrorCode, int ActiveCardErrorCode)
 {
-    // R-038 section 6: CardHouse error 5, which the game shows as "Insufficient coin balance".
-    public static StoreConfig Default { get; } = new(true, 329828, 1);
+    // R-038 section 6: CardHouse error 5, which the game shows as "Insufficient coin balance", and
+    // error 198756, "Cannot quick sell an active team item".
+    public static StoreConfig Default { get; } = new(true, 329828, 1, 198756);
 }
 
 /// <summary>How the Blaze listener behaves. An error code of 0 means no error.</summary>
@@ -437,7 +440,8 @@ public sealed partial record HutConfig(
         return new StoreConfig(
             open,
             Code("not_enough_coins_error_code", fallback.NotEnoughCoinsErrorCode),
-            Code("refusal_error_code", fallback.RefusalErrorCode));
+            Code("refusal_error_code", fallback.RefusalErrorCode),
+            Code("active_card_error_code", fallback.ActiveCardErrorCode));
     }
 
     // Design 3.5, T-099: which players may become the starter club and how their card ratings are made.

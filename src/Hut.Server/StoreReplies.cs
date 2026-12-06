@@ -72,6 +72,23 @@ public static class StoreReplies
         new TdfField("UNOP", Entries(packs)),
     ]);
 
+    /// <summary>The 414 reply: the cards of the item inbox of one page, and how many there are.</summary>
+    public static TdfStruct Inbox(long page, TdfList cards, int total) => new(
+    [
+        new TdfField("CDAT", cards),
+        Field("CPGE", page),
+        Field("PAGE", PageSize),
+        Field("TOTL", total),
+    ]);
+
+    /// <summary>The 403 reply: the cards removed, the coins now and the cards left in the inbox.</summary>
+    public static TdfStruct Sold(IReadOnlyList<long> removed, long coins, int inbox) => new(
+    [
+        new TdfField("CID", new TdfList(TdfType.Integer, removed.Select(id => (TdfValue)new TdfInteger(id)).ToList())),
+        Field("CRED", coins),
+        Field("NMUA", inbox),
+    ]);
+
     private static TdfList Entries(IEnumerable<ListedPack> packs) => new(
         TdfType.Message,
         packs.Select(pack => (TdfValue)Entry(pack)).ToList());

@@ -7,16 +7,18 @@ public sealed class StoreConfigTests
 {
     [Fact]
     public void Left_out_packs_open_and_the_errors_are_those_of_R_038() =>
-        Assert.Equal(new StoreConfig(true, 329828, 1), Parse("{}"));
+        Assert.Equal(new StoreConfig(true, 329828, 1, 198756), Parse("{}"));
 
     [Fact]
     public void The_settings_are_read() => Assert.Equal(
-        new StoreConfig(false, 7, 9),
-        Parse(Store("""{ "open_packs": false, "not_enough_coins_error_code": 7, "refusal_error_code": 9 }""")));
+        new StoreConfig(false, 7, 9, 5),
+        Parse(Store(
+            """{ "open_packs": false, "not_enough_coins_error_code": 7, "refusal_error_code": 9, "active_card_error_code": 5 }""")));
 
     [Theory]
     [InlineData("""{ "not_enough_coins_error_code": 0 }""")]
     [InlineData("""{ "refusal_error_code": 0 }""")]
+    [InlineData("""{ "active_card_error_code": 0 }""")]
     [InlineData("""{ "open_packs": 1 }""")]
     public void An_error_of_0_which_means_success_or_a_wrong_kind_of_value_is_refused(string store) =>
         Assert.Throws<ConfigException>(() => Parse(Store(store)));
