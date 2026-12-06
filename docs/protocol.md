@@ -2132,6 +2132,49 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   R-037, R-038; `CollectionSearchTests`.
 - Last updated: 2026-12-05 (T-122)
 
+### CardHouse and Util: managing lineups (709, 708, 710, 712, 9/20, 5004) (T-123)
+- Status: confirmed (two agent runs, our server) for what the game sends and what our replies led
+  to. What EA sends is unknown.
+- Direction: both
+- Transport: Blaze (component 2148; 9 `Util`)
+- 709 `SquadList` (`UID`), opening Manage lineups and after a rename, delete or make active: reply
+  `ACTV` (the active squad's number) and `SQDS`, one item per lineup in number order with `ATV`,
+  `RTNG` (as in 707), `SQID`, `SQNM`. The screen shows the names and ratings and ticks the active
+  one; the Manage lineups tile names the active lineup.
+- 708, new lineup (`SQID` 0, `NEWS` 1, `MACT` 1, `NAME`; no `LNS`, `STGY` or `ABTY`): "Copy from
+  active lineup" sends `COPY` 1; "Create new lineup" on the same screen sends `COPY` 0 (run; R-037
+  had not run it). Our reply is the new lineup's squad (`ACTV` 1); the game then sends 1022 with its
+  75 numbers and 301 and opens Edit lineup. A lineup with every position empty (reply with an empty
+  `PLRS`, `RTNG` 0) opened without an error; the team bar showed "OVR: 0".
+- 708, make active (`SQID`, `MACT` 1, `NEWS`, `COPY` 0, `NAME` empty, no `LNS`): reply the squad of
+  that lineup; 707 with its `SQID` and 709 follow. The team bar's rating is the new one's.
+- `Util` 9/20 `filterForProfanity` (`CTDT` 0, `TLST` of `DIRT` 2, `ISCR` 0, `UTXT`), before a rename
+  and before a new lineup: our reply is the request's `CTDT` and `TLST` with `DIRT` 0 in each item;
+  the game goes on with its own text.
+- 710 `SquadRename` (`NAME`, `SQID`, `UID`) and 712 `SquadDelete` (`SQID`, `UID`): empty successes;
+  709 follows. The active lineup offers only "Rename lineup" (run); the others also "Make active
+  lineup" and "Delete lineup", delete behind an "are you sure" popup.
+- 5004 `GetSuperstars` (`UID`), Ability limits: empty success; the popup "No superstars" (edit lines
+  / go back), also with our cards, which hold no Abilities.
+- The name field: the game's screen script sets 5 to 15 characters for a rename (script, not run
+  beyond 5). The migrated club's lineup is named "Main".
+- Manage lineups opens a popup instead of the new lineup screen when the list is not shorter than a
+  `MaxSquads` the game holds (script); the 709 handler of the game fills it from a value of its own,
+  not from a field of 709 as far as read (`0x40729ba`). Where that value comes from and what it is:
+  unknown (a third lineup was created in the run).
+- Our rules: one transaction per change. A new lineup is a copy of the active one with its kept
+  values, or empty; made active if `MACT`. Refused with the error of
+  `blaze.card_house.lineup_refusal_error_code`: another user, an unknown lineup, deleting the active
+  one, an empty or blank name, a new lineup naming a squad number, `COPY` without `NEWS`, `MACT`
+  together with `LNS`, a coach card, or lines that REQ-013 refuses. A refusal cannot be provoked
+  from the game's screens (tests only).
+- The own squad asked without a number (707, `TYPE` 0, `SQID` 0: the hub, Edit lineup after a start,
+  and a match's setup in R-039 and the T-131 runs) is the active lineup's.
+- Unknown: a match with the active lineup incomplete or empty (not run); `NEWS` with `LNS`.
+- Evidence: sessions `20261205-235510Z-826dcb`, `20261206-000606Z-88d04b`, pictures
+  `.local\agent-test\20261205-235510Z\`, `20261206-000607Z\`; R-037; `ManageLineupsTests`.
+- Last updated: 2026-12-05 (T-123)
+
 ### CardHouse and FirstPartyCommerce: the store, packs and quick sell (T-109)
 - Status: confirmed (two runs with a throwaway server, never committed) for the requests and
   what our made-up replies led to. What EA sends is unknown. No real-money path was followed.
