@@ -1463,7 +1463,7 @@
       "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
       "docs/protocol.md is updated; check-repo.ps1 exits 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-125",

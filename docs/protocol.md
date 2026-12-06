@@ -2175,6 +2175,33 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `.local\agent-test\20261205-235510Z\`, `20261206-000607Z\`; R-037; `ManageLineupsTests`.
 - Last updated: 2026-12-05 (T-123)
 
+### CardHouse: Strategies, detailed card ratings and the My Team tile (T-124)
+- Status: confirmed (code; one run with a throwaway server, never committed) as marked below. What
+  EA sends is unknown.
+- Direction: both
+- Transport: Blaze (2148 `CardHouse`, 2089 `ContentReporter`)
+- `CardData` `ATRT` (`attributeRatings`, list of bytes): the detailed ratings, named by place:
+  27 for a skater, 23 for a goalie (card type 5), order in R-041 section 2 (code `0x401c1a0`,
+  `0x401e5b0`; run: player info showed the values sent). The Strategies screen crashes without it
+  (`0x4516b2a`) and without `STYL` (`0x45151fc`, likely).
+- With both, Strategies opens after 707 alone (run). Whether a match uses `ATRT`: unknown.
+- `STGY`: 182 integers, the place is the strategy number (code `0x40749c0`, `0x40f4680`). Seen: 75
+  starting line (from 0); 12 offense line 1 Carry/Dump; 8 and 14 its Offensive Strategy and
+  Cycle/Shoot (which is which unknown); 127, 141, 156, 171 the Finisher of the four power play
+  lines (likely). All zeros makes the screen refuse to be left ("Duplicated roles"). Other
+  numbers: unknown.
+- A change of strategies is saved by the full 708 on leaving the screen; the next 707's `STGY` is
+  shown again (run, real save code).
+- 2089/2 `getUGCRestrictions` (`MODE` 1): reply `RSTR`, a list of `UGCRestriction` (`LOCK`, `RCNT`,
+  `REST`, `TYPE`). HUT reads entry 0 without checking (`0x4687bdd`): one entry of zeros opens the
+  My Team screen (run). `LOCK`, `REST`: "team name locked" and "reset" (code); effect unknown.
+- My Team screen: Player Stats (no new request), Audio Settings (goal horn: 708 with `AUCT` -1,
+  `AUGH` 22, `AUTM` 0; run), Delete team (CardHouse 108 `resetUser`, `0x411b0d9`; code, not
+  pressed). 2089/2 is asked again on return from a page.
+- Unknown: `STYL` numbering; most strategy values; 108's fields; 2089/2 with a lock or reset.
+- Evidence: R-041; session `20261206-002309Z-b47f53`.
+- Last updated: 2026-12-05 (T-124)
+
 ### CardHouse and FirstPartyCommerce: the store, packs and quick sell (T-109)
 - Status: confirmed (two runs with a throwaway server, never committed) for the requests and
   what our made-up replies led to. What EA sends is unknown. No real-money path was followed.

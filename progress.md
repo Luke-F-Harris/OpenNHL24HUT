@@ -1732,3 +1732,10 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Not run: a match with an incomplete or empty active lineup (a player can now make an empty one active); a refused request (the game offers none; tests only). The My Team and Strategies tiles were not opened.
 - Result: passes=true.
 - Next: T-124.
+
+## 2026-12-05 - T-124: Spike: Strategies and the My Team tile (manual; agent run)
+- Finding: `docs\research\R-041-strategies-my-team.md`. Both screens opened. Strategies had crashed for lack of the cards' player type (`STYL`) and detailed ratings (`ATRT`, 27 per skater, 23 per goalie, all in the catalog); the My Team tile needs one entry in the 2089/2 reply. `STGY` is 182 values by strategy number; all zeros gives "Duplicated roles" on the four power play lines, which blocks leaving the screen until fixed. Two build tasks proposed, not added.
+- Verified: (1) and (2) the finding holds question, method, evidence and conclusion with addresses and confidence. (3) one agent run with a throwaway server (`.local\research\t124\`), protocol log session `20261206-002309Z-b47f53`, pictures `.local\agent-test\20261206-002313Z\`: Strategies edited, saved and shown again; My Team tile, Player Stats, player info and Audio Settings opened; no crash. `net-report.ps1` (strict) exit 0 for emulator log `20261206-002315-572Z`, `snapshot-game.ps1 -Compare` exit 0, no setting changed; the club was backed up (`.local\data\backups\club-20261206-002306Z.db`) and put back from the batch copy (sha256 32409f03..., as before). (4) `docs\protocol.md` updated; `check-repo.ps1` and `scripts\init.ps1` exit 0.
+- No product code changed. "Delete team" (triangle on the My Team screen) was not pressed.
+- Result: passes=true.
+- Next: T-125.

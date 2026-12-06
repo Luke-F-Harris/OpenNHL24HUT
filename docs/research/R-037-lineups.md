@@ -201,6 +201,12 @@ the card otherwise repeats the position; confirmed, run C).
   player cannot be added again; the reply must list the lineup's cards only (inferred from two
   runs). "Our 20-card club has no other player" did not show this.
 
+## Corrections (2026-12-05, T-124)
+- Section 7, Strategies with `STYL`: the missing rating comes from the card's detailed ratings,
+  `CardData` `ATRT`, not sent by us. With `STYL` and `ATRT` the screen opens (R-041).
+- Section 7, My Team: with one entry in `RSTR` the tile opens; HUT reads the first entry without
+  checking (R-041).
+
 ## Conclusion
 | Question | Answer | Confidence |
 |---|---|---|
