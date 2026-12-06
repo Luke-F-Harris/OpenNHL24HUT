@@ -170,7 +170,7 @@ T-132 (jerseys and skater numbers): the empty away jersey on the My Team screen 
 Cause found (confirmed, code and run). The screen data of a card (`0x401e9c0`, at `0x4020da3` to `0x4020ddb`) writes
 `STRD` entry 0 to the field `FirstName` and entry 1 to `LastName`. The Strategies roster builder (`0x4514180`) and
 the Player Stats list build "initial of the first name, then last name" from those, so with our order (last name
-first, as R-029 had it) they showed "B. ZACH" for Zach Benson. R-029's statement that entry 0 is the last name was
+first, as R-029 had it) they showed "B. ZACH" for a player named Zach Bell (a made-up name). R-029's statement that entry 0 is the last name was
 wrong for these screens. Fix: `STRD` is now sent as first name, last name (`PlayerCards`). Agent run with the real
 server (protocol log `20261206-143018Z-268904`, pictures `.local\agent-test\20261206-143018Z\`): the Strategies
 lineup, Player Stats, the Edit lineup card faces, the My Team tile and the My Collection search all show every
