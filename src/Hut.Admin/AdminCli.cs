@@ -23,10 +23,10 @@ public static class AdminCli
         roster-crc prints the roster checksum of the game running in our own emulator. It
         only reads that process's memory and changes nothing.
 
-        club prints the saved club: name, abbreviation, coins, cards, lineups and stored
-        matches (the players' names come from catalog.db and appear on the console only). It reads
-        club.db and catalog.db in the data folder of the local data folder and changes nothing;
-        a club.db of an earlier schema is shown as the server will move it at its next start.
+        club prints the saved club: name, abbreviation, coins, cards, unopened packs, lineups
+        and stored matches (the players' names come from catalog.db and appear on the console
+        only). It reads club.db and catalog.db in the data folder of the local data folder and
+        changes nothing; a club.db of an earlier schema is shown as the server will move it at its next start.
 
         backup writes a checked, dated copy of club.db to data\backups. restore puts such a
         file back as club.db, after copying the current one there; a damaged file is refused

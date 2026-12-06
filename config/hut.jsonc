@@ -507,6 +507,56 @@
       "goalies": [3.0, 0.3]
     }
   },
+  // Packs (T-125, design 3.10, REQ-021, 022): what the store sells and what a quick-sold card
+  // brings. Every price, odd, content and value here is a placeholder of our own, adjusted later
+  // (owner's decision of 2026-12-03); what EA's packs held and cost is unknown. Packs cost coins
+  // only: there is no setting for a money or points price, and none for a points pack (REQ-114).
+  "packs": {
+    // Which players of catalog.db a pack may hold: those of the teams first_team to last_team
+    // (as in "starter_club" above), with a picture if require_portrait, and with every attribute
+    // "starter_club" reads; a card's five ratings are made by that section's formulas.
+    "card_pool": { "first_team": 0, "last_team": 31, "require_portrait": true },
+    // The bands of overall ratings, lowest first: a band runs from its overall_min (0 to 99; the
+    // first is 0) to the next one's. "quick_sell" is the coins any card of the band is quick-sold
+    // for, also a card of the starter club, 0 to 1000000.
+    "rating_bands": [
+      { "name": "bronze", "overall_min": 0, "quick_sell": 50 },
+      { "name": "silver", "overall_min": 80, "quick_sell": 100 },
+      { "name": "gold", "overall_min": 85, "quick_sell": 300 },
+      { "name": "elite", "overall_min": 90, "quick_sell": 1000 },
+    ],
+    // The store's packs, at least one, in the order listed. "id": the pack's number, 1 or more,
+    // each once. "name" (1 to 64 characters), "description" (1 to 256) and "art" (the game's
+    // picture name, 1 to 64; "card_pack_0_0" is the one a run showed, R-038). "section":
+    // "essentials" or "special", the part of the store. "price": coins, 1 to 1000000000.
+    // "cards": what it holds, 1 to 50 cards in all. Each group draws "count" cards; for each, a
+    // band is chosen with the weights of "odds" (0 to 1000000 each; a band left out has 0), then
+    // one player of the band. A pack holds no player twice. If a band with a weight holds fewer
+    // players than may be drawn from it, buying the pack fails and nothing changes.
+    "definitions": [
+      {
+        "id": 11, "name": "Basic Pack", "description": "3 players", "art": "card_pack_0_0",
+        "section": "essentials", "price": 750,
+        "cards": [ { "count": 3, "odds": { "bronze": 700, "silver": 260, "gold": 35, "elite": 5 } } ],
+      },
+      {
+        "id": 12, "name": "Silver Pack", "description": "5 players, one of at least silver", "art": "card_pack_0_0",
+        "section": "essentials", "price": 2000,
+        "cards": [
+          { "count": 4, "odds": { "bronze": 400, "silver": 500, "gold": 90, "elite": 10 } },
+          { "count": 1, "odds": { "silver": 600, "gold": 350, "elite": 50 } },
+        ],
+      },
+      {
+        "id": 13, "name": "Gold Pack", "description": "5 players, one of at least gold", "art": "card_pack_0_0",
+        "section": "special", "price": 7500,
+        "cards": [
+          { "count": 4, "odds": { "silver": 550, "gold": 380, "elite": 70 } },
+          { "count": 1, "odds": { "gold": 850, "elite": 150 } },
+        ],
+      },
+    ],
+  },
   // What is kept of a played match (T-119, R-040). A match is stored when the game registers its
   // start and gets its result from the game's offline report, once.
   "matches": {

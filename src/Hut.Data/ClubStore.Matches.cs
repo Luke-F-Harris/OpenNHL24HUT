@@ -144,18 +144,7 @@ public sealed partial class ClubStore
             ("$reward", reward),
             ("$hash", result.Hash),
             ("$id", open.Id));
-        Run(
-            connection,
-            transaction,
-            "INSERT INTO ledger (at, kind, coins_delta, ref_type, ref_id, note) "
-            + "VALUES ($at, $kind, $coins, $type, $id, $note)",
-            ("$at", now),
-            ("$kind", MatchRewardKind),
-            ("$coins", reward),
-            ("$type", MatchReference),
-            ("$id", open.Id),
-            ("$note", $"match reward: {Written(outcome)}"));
-        Run(connection, transaction, "UPDATE club SET coins = coins + $coins", ("$coins", reward));
+        Book(connection, transaction, MatchRewardKind, reward, MatchReference, open.Id, $"match reward: {Written(outcome)}");
         var recorded = ReadMatches(connection, transaction, "WHERE id = $id", ("$id", open.Id))[0];
         transaction.Commit();
         return new Recording(RecordingKind.Recorded, recorded);

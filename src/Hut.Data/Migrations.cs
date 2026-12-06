@@ -116,5 +116,22 @@ public static class Migrations
             );
             CREATE UNIQUE INDEX match_one_open ON "match" (state) WHERE state = 'started';
             """),
+        // T-125, design 3.10: packs. A card is in the inbox or the collection; the cards a club has
+        // already are in the collection. A bought pack keeps its cards (cards_json); its row number,
+        // never given twice, is set as its ticket in the purchase's transaction. last_card is the
+        // highest card number ever taken, so that none is taken twice.
+        new(4, """
+            ALTER TABLE card ADD COLUMN pile TEXT NOT NULL DEFAULT 'collection' CHECK (pile IN ('inbox', 'collection'));
+            ALTER TABLE club ADD COLUMN last_card INTEGER NOT NULL DEFAULT 0;
+            UPDATE club SET last_card = (SELECT COALESCE(MAX(id), 0) FROM card);
+            CREATE TABLE pack_open (
+                id         INTEGER PRIMARY KEY AUTOINCREMENT,
+                at         TEXT    NOT NULL,
+                pack_def   INTEGER NOT NULL,
+                cards_json TEXT    NOT NULL,
+                ticket     INTEGER UNIQUE,
+                opened_at  TEXT
+            );
+            """),
     ];
 }

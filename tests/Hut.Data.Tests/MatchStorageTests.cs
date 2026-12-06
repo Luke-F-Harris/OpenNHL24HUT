@@ -254,7 +254,12 @@ public sealed class MatchStorageTests : IDisposable
         var copy = Assert.IsType<string>(store.MigrationBackupPath);
         Assert.EndsWith($"-before-v{Migrations.All.Count}.db", copy);
         Assert.Equal(before, ClubOfVersion1.Dump(copy));
-        Assert.Equal(rows, Rows(DbPath));
+        // A later migration (T-125) adds the card's pile and the club's last card number.
+        Assert.Equal(
+            rows.Select(row => row.StartsWith("card:", StringComparison.Ordinal) ? row + "|collection"
+                : row.StartsWith("club:", StringComparison.Ordinal) ? row + "|1"
+                : row),
+            Rows(DbPath));
         Assert.Empty(store.Load()!.Matches);
         store.Verify();
     }

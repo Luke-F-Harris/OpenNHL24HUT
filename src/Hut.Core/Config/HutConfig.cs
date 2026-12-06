@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
+using Hut.Core.Packs;
 using Hut.Core.Starter;
 using Hut.Core.Strength;
 
@@ -176,6 +177,7 @@ public sealed partial record HutConfig(
     StarterSquadConfig StarterClub,
     StrengthWeights Strength,
     MatchConfig Matches,
+    PackConfig Packs,
     string OodleLibrary = "")
 {
     private static readonly JsonDocumentOptions JsonOptions = new()
@@ -251,6 +253,7 @@ public sealed partial record HutConfig(
                 ParseStarterClub(Section(root, "starter_club")),
                 ParseStrength(Section(root, "strength")),
                 ParseMatches(Section(root, "matches")),
+                ParsePacks(Section(root, "packs")),
                 ParseOodleLibrary(Section(root, "extract"), baseDirectory));
         }
         catch (JsonException e)

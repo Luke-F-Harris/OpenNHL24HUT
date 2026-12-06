@@ -19,6 +19,9 @@ public sealed partial class ClubStore
     private const int PositionsVersion = 2;
     private const int MatchesVersion = 3;
 
+    // The first schema with packs and with cards in the inbox or the collection.
+    private const int PacksVersion = 4;
+
     private readonly string path;
     private readonly TimeProvider clock;
 
@@ -155,15 +158,7 @@ public sealed partial class ClubStore
             createdAt = DateTimeOffset.Parse(reader.GetString(3), CultureInfo.InvariantCulture);
         }
 
-        var cards = new List<SavedCard>();
-        using (var command = Command(connection, "SELECT id, catalog_id, source FROM card ORDER BY id"))
-        using (var cardReader = command.ExecuteReader())
-        {
-            while (cardReader.Read())
-            {
-                cards.Add(new SavedCard(cardReader.GetInt64(0), cardReader.GetInt32(1), cardReader.GetString(2)));
-            }
-        }
+        var cards = ReadCards(connection, null, version);
 
         IReadOnlyList<SavedLineup> lineups = [];
         if (version >= PositionsVersion)
@@ -181,7 +176,36 @@ public sealed partial class ClubStore
         return new SavedClub(name, abbreviation, coins, LedgerSum(connection), createdAt, cards, lineups)
         {
             Matches = version >= MatchesVersion ? ReadMatches(connection, null) : [],
+            Packs = version >= PacksVersion ? ReadPacks(connection, null) : [],
         };
+    }
+
+    private static List<SavedCard> ReadCards(
+        SqliteConnection connection,
+        SqliteTransaction? transaction,
+        int version,
+        string where = "",
+        params (string Name, object Value)[] values)
+    {
+        var pile = version >= PacksVersion ? "pile" : "'collection'";
+        using var command = Command(connection, $"SELECT id, catalog_id, source, {pile} FROM card {where} ORDER BY id");
+        command.Transaction = transaction;
+        foreach (var (name, value) in values)
+        {
+            command.Parameters.AddWithValue(name, value);
+        }
+
+        using var reader = command.ExecuteReader();
+        var cards = new List<SavedCard>();
+        while (reader.Read())
+        {
+            cards.Add(new SavedCard(reader.GetInt64(0), reader.GetInt32(1), reader.GetString(2))
+            {
+                Pile = Enum.Parse<CardPile>(reader.GetString(3), ignoreCase: true),
+            });
+        }
+
+        return cards;
     }
 
     private static List<SavedLineup> ReadLineups(SqliteConnection connection)
@@ -349,7 +373,7 @@ public sealed partial class ClubStore
 
         using var connection = Connect();
         using var transaction = connection.BeginTransaction();
-        foreach (var table in new[] { "lineup_slot", "lineup", "card", "ledger", "\"match\"", "club" })
+        foreach (var table in new[] { "lineup_slot", "lineup", "card", "pack_open", "ledger", "\"match\"", "club" })
         {
             Run(connection, transaction, $"DELETE FROM {table}");
         }
@@ -358,8 +382,9 @@ public sealed partial class ClubStore
         Run(
             connection,
             transaction,
-            "INSERT INTO club (id, name, abbreviation, created_at, coins) "
-            + "VALUES (1, $name, $abbreviation, $at, $coins)",
+            "INSERT INTO club (id, name, abbreviation, created_at, coins, last_card) "
+            + "VALUES (1, $name, $abbreviation, $at, $coins, $last)",
+            ("$last", club.Cards.Select(c => c.Id).DefaultIfEmpty().Max()),
             ("$name", club.Name),
             ("$abbreviation", club.Abbreviation),
             ("$at", now),
@@ -559,6 +584,18 @@ public sealed partial class ClubStore
         return command.ExecuteNonQuery();
     }
 
+    // A script of several statements, every one of whose errors is thrown. ExecuteNonQuery loses the
+    // errors of the statements after one that returns rows, which adding a column with a CHECK does.
+    private static void RunAll(SqliteConnection connection, SqliteTransaction transaction, string sql)
+    {
+        using var command = Command(connection, sql);
+        command.Transaction = transaction;
+        using var reader = command.ExecuteReader();
+        while (reader.NextResult())
+        {
+        }
+    }
+
     private static long LedgerSum(SqliteConnection connection)
     {
         using var command = Command(connection, "SELECT COALESCE(SUM(coins_delta), 0) FROM ledger");
@@ -625,11 +662,11 @@ public sealed partial class ClubStore
                 continue;
             }
 
-            Run(connection, transaction, migration.Sql);
+            RunAll(connection, transaction, migration.Sql);
             migration.Rewrite?.Invoke(connection, transaction, catalogPath);
             if (migration.Finish is { } finish)
             {
-                Run(connection, transaction, finish);
+                RunAll(connection, transaction, finish);
             }
 
             Run(

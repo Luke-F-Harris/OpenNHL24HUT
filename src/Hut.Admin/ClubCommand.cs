@@ -21,11 +21,14 @@ public static class ClubCommand
             return 0;
         }
 
-        var players = catalog?.Players(club.Cards.Select(c => c.CatalogId)).ToDictionary(p => p.GameId) ?? [];
-        string Describe(SavedCard card) =>
-            players.TryGetValue(card.CatalogId, out var p)
-                ? $"catalog {card.CatalogId}  {p.LastName}, {p.FirstName}  {Positions[p.Position]}  overall {p.Overall?.ToString() ?? "?"}"
-                : $"catalog {card.CatalogId}";
+        var unopened = club.UnopenedPacks;
+        var numbers = club.Cards.Select(c => c.CatalogId).Concat(unopened.SelectMany(p => p.Cards).Select(c => c.CatalogId));
+        var players = catalog?.Players(numbers).ToDictionary(p => p.GameId) ?? [];
+        string Player(int number) =>
+            players.TryGetValue(number, out var p)
+                ? $"catalog {number}  {p.LastName}, {p.FirstName}  {Positions[p.Position]}  overall {p.Overall?.ToString() ?? "?"}"
+                : $"catalog {number}";
+        string Describe(SavedCard card) => Player(card.CatalogId);
 
         if (preview!.NeedsMigration)
         {
@@ -36,10 +39,21 @@ public static class ClubCommand
         output.WriteLine($"Club: {club.Name} [{club.Abbreviation}]");
         output.WriteLine($"Created: {club.CreatedAt:u}");
         output.WriteLine($"Coins: {club.Coins} (ledger sum {club.LedgerSum})");
-        output.WriteLine($"Cards: {club.Cards.Count}");
+        output.WriteLine($"Cards: {club.Cards.Count} ({club.Inbox.Count} in the inbox)");
         foreach (var card in club.Cards)
         {
-            output.WriteLine($"  card {card.Id}  {card.Source}  {Describe(card)}");
+            var pile = card.Pile == CardPile.Inbox ? "  inbox" : "";
+            output.WriteLine($"  card {card.Id}  {card.Source}{pile}  {Describe(card)}");
+        }
+
+        output.WriteLine($"Unopened packs: {unopened.Count}");
+        foreach (var pack in unopened)
+        {
+            output.WriteLine($"  ticket {pack.Ticket}  pack {pack.Definition}  bought {pack.BoughtAt:u}");
+            foreach (var card in pack.Cards)
+            {
+                output.WriteLine($"    card {card.Id}  {Player(card.CatalogId)}");
+            }
         }
 
         var byId = club.Cards.ToDictionary(c => c.Id);

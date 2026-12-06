@@ -151,6 +151,27 @@ public sealed class ClubCommandTests : IDisposable
         Assert.Contains("open: no result yet", output);
     }
 
+    [Fact]
+    public void Bought_packs_and_the_cards_in_the_inbox_are_printed()
+    {
+        Save("Keepers", "KEP", 1000);
+        var store = ClubStore.Open(ClubStore.PathIn(root), new Clock());
+        var first = store.BuyPack(11, 100, () => [1001, 1002]).Pack!;
+        store.OpenPack(first.Ticket);
+        var second = store.BuyPack(13, 200, () => [1003]).Pack!;
+
+        var (code, output, error) = Run();
+
+        Assert.Equal(0, code);
+        Assert.Empty(error);
+        Assert.Contains("Coins: 700 (ledger sum 700)", output);
+        Assert.Contains("Cards: 14 (2 in the inbox)", output);
+        Assert.Contains("card 13  bought_pack  inbox  catalog 1001", output);
+        Assert.Contains("Unopened packs: 1", output);
+        Assert.Contains($"ticket {second.Ticket}  pack 13  bought 2026-12-04 12:00:00Z", output);
+        Assert.Contains("    card 15  catalog 1003  Madeup1003", output);
+    }
+
     private sealed class Clock : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => new(2026, 12, 4, 12, 0, 0, TimeSpan.Zero);

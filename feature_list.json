@@ -1474,7 +1474,7 @@
       "dotnet test Hut.sln passes without the game; tests, including property tests, check that a purchase takes the price, writes the ledger entry and draws and stores the cards in one transaction; that too few coins or an unknown pack changes nothing; that a failure part way changes nothing; that opening returns exactly the cards stored at purchase, draws nothing, works once per ticket and refuses unknown tickets; that cards of an unopened pack are in neither inbox nor collection listing; that quick sell removes the card and credits its configured value in one transaction and refuses an unknown card, a card of an unopened pack and a card used by any lineup; that coins always equal the sum of the ledger; and that migrating a saved club keeps its data, with its cards in the collection.",
       "Pack definitions, prices, odds and quick-sell values are in config with comments that mark them as placeholders and cite the owner's decision of 2026-12-03; check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-126",

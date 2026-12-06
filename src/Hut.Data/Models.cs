@@ -15,7 +15,10 @@ public sealed record NewClub(
     string Name, string Abbreviation, long Coins, IReadOnlyList<NewCard> Cards, IReadOnlyList<long> Lineup);
 
 /// <summary>A saved card.</summary>
-public sealed record SavedCard(long Id, int CatalogId, string Source);
+public sealed record SavedCard(long Id, int CatalogId, string Source)
+{
+    public CardPile Pile { get; init; } = CardPile.Collection;
+}
 
 /// <summary>
 /// What the game saves with a lineup and the server keeps without knowing its meaning (design
@@ -31,7 +34,7 @@ public sealed record LineupValues(byte[]? Strategies, byte[]? Abilities, byte[]?
 /// <param name="Positions">Its 75 positions: a card number of the club, or 0 for an empty one.</param>
 public sealed record SavedLineup(long Id, string Name, bool IsActive, IReadOnlyList<long> Positions, LineupValues Values);
 
-/// <summary>The saved club.</summary>
+/// <summary>The saved club. A card of an unopened pack is not among its cards (T-125).</summary>
 /// <param name="Coins">The club's balance.</param>
 /// <param name="LedgerSum">The sum of the ledger: equal to <paramref name="Coins"/> in a sound database.</param>
 public sealed record SavedClub(
@@ -45,6 +48,18 @@ public sealed record SavedClub(
 {
     /// <summary>The one active lineup.</summary>
     public SavedLineup ActiveLineup => Lineups.Single(l => l.IsActive);
+
+    /// <summary>The cards in the inbox.</summary>
+    public IReadOnlyList<SavedCard> Inbox => Cards.Where(c => c.Pile == CardPile.Inbox).ToList();
+
+    /// <summary>The cards in the collection.</summary>
+    public IReadOnlyList<SavedCard> Collection => Cards.Where(c => c.Pile == CardPile.Collection).ToList();
+
+    /// <summary>Every bought pack, opened or not, oldest first (T-125).</summary>
+    public IReadOnlyList<SavedPack> Packs { get; init; } = [];
+
+    /// <summary>The bought packs that are not opened.</summary>
+    public IReadOnlyList<SavedPack> UnopenedPacks => Packs.Where(p => p.OpenedAt is null).ToList();
 
     /// <summary>The stored matches, oldest first (T-119).</summary>
     public IReadOnlyList<SavedMatch> Matches { get; init; } = [];

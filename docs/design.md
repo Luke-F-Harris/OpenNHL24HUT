@@ -565,7 +565,7 @@ Rules:
   of the players, it fails and the file stays as it was. The strength of a lineup counts
   the places of the forward lines, defense pairs and goalies; an empty place does not
   count.
-- Packs (amended 2026-12-03, R-038; not yet built). **[C]** (run) Buying and receiving
+- Packs (amended 2026-12-03, R-038). **[C]** (run) Buying and receiving
   are two messages: the purchase answers with a pack ticket (`ENT`), and a later request
   opens that ticket. The pack's cards are drawn and stored at purchase, in one transaction
   with the coins (REQ-021); opening only reveals them and puts them in the inbox. A ticket
@@ -575,6 +575,14 @@ Rules:
   by any lineup.
 - Pack prices, odds and quick-sell values are our own placeholders in `config\` (owner,
   2026-12-03).
+- Built in T-125 (schema 4), storage and services only, no game messages yet: `card` has
+  `pile`; `pack_open` keeps the drawn cards (numbers and catalog numbers) in `cards_json`,
+  and they become rows of `card`, in the inbox, when the ticket is opened; `club.last_card`
+  keeps the highest card number taken, so that none is taken twice. The settings are the
+  section `packs`: packs with a coin price and odds by band of overall rating, and a
+  quick-sell value per band. `PackService` and `QuickSellService` are in `Hut.Data`, the
+  drawing rules in `Hut.Core\Packs`, and the wallet is the one place of `ClubStore` that
+  changes coins and ledger together.
 - Built in T-093: the team creation writes the club, its cards, the lineup and the starting
   coins (a `starting_coins` ledger row) in one transaction. Only one club exists: while the
   entry login still answers "no team", a new creation replaces the saved club after a

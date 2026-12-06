@@ -15,6 +15,9 @@ internal sealed class SeededRandom(int seed)
         }
     }
 
+    /// <summary>A number from 0 to below the bound, which is above 0.</summary>
+    public int Below(int bound) => (int)(Next() % (ulong)bound);
+
     private ulong Next()
     {
         unchecked
