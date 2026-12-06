@@ -1758,3 +1758,9 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Seen, not part of the task: card pictures keep the pink colour cast; every card says "BRONZE" whatever its rating (our one `card_grade`); a card of a player already owned carries no duplicate mark (`DUPL` not sent). Cards from packs still lack `ATRT` and `STYL` (R-041).
 - Result: passes=true.
 - Next: T-127.
+
+
+## 2026-12-05 - Plan: T-133 to T-135
+- Owner approved ("yes") the two fix tasks R-041 proposes, with one fixed player type for now (T-133 My Team tile and detailed cards, T-134 default strategies), and a spike on a match with an incomplete lineup (T-135, R-044).
+- Order after T-127: T-133, T-134, T-132, T-135. Work stops for the night after T-126 (owner).
+- No product code changed.

@@ -1569,5 +1569,44 @@
       "docs/protocol.md is updated; check-repo.ps1 exits 0."
     ],
     "passes": false
+  },
+  {
+    "id": "T-133",
+    "milestone": "M5",
+    "description": "Screens: the My Team tile and detailed cards, as R-041 shows: 2089/2 answered with one all-zero entry, and the detailed ratings (ATRT, from the catalog) and one fixed player type (STYL, from config) on every player card the server sends (squad, searches, opponents, packs).",
+    "req_ids": ["REQ-012", "REQ-013", "REQ-111", "REQ-143", "REQ-150"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without the game; tests check the 2089/2 reply, that every reply carrying player cards (squad, collection and substitute search, opponent squads, opened packs) sends the detailed ratings from the catalog in the order R-041 gives, 27 for a skater and 23 for a goalie, and the player type, and that the fixed type comes from config.",
+      "MANUAL: with the real server the My Team tile and the Strategies screen open without crash, a player's info page shows the catalog's detailed ratings, and a Squad Battles match still starts and gameplay runs.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-134",
+    "milestone": "M5",
+    "description": "Screens: default strategies. A lineup that never saved strategy values is sent our own set with distinct power play roles (in config, marked as a placeholder), a saved strategy list is checked for its length, and the reversed names on the Strategies lineup and Player Stats are looked into (R-041).",
+    "req_ids": ["REQ-011", "REQ-013", "REQ-111", "REQ-143", "REQ-150"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without the game; tests check that a lineup without kept strategy values is sent the configured set of 182 values, that kept values are sent as received, and that a save with a strategy list of another length gets an error and changes nothing.",
+      "MANUAL: on a lineup that never saved strategies the Strategies screen can be left without an error; a changed strategy and a changed goal horn are still there after a restart of the game and the server. The cause of the reversed names is fixed, or what was found about it is written down.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-135",
+    "milestone": "M5",
+    "description": "Spike: a match with an empty or incomplete active lineup. Find whether the game blocks, plays or crashes on a Squad Battles match when the active lineup has empty positions or none filled, and what the server should do about it. Finding in docs/research/R-044-incomplete-lineup.md.",
+    "req_ids": ["REQ-013", "REQ-030", "REQ-111", "REQ-150"],
+    "verification_steps": [
+      "docs/research/R-044-incomplete-lineup.md exists with question, method, evidence, conclusion.",
+      "The finding states, with a confidence for each and the log sessions it rests on: what the game does with a lineup missing some positions and with an empty one (blocked, played or crashed, or not determined); what was recorded; the proposed build work with its size, if any; the questions left to the owner; and what is unknown.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs/protocol.md is updated; check-repo.ps1 exits 0."
+    ],
+    "passes": false
   }
 ]
