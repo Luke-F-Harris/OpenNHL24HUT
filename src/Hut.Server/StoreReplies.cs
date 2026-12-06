@@ -1,0 +1,120 @@
+using Hut.Blaze;
+
+namespace Hut.Server;
+
+/// <summary>
+/// A pack as the store (808) or the unopened packs (413) list it. A definition's number, texts,
+/// picture and coin price, or what is left of them when the definition is gone.
+/// </summary>
+/// <param name="Section">The list the game puts it in (FOLD, R-038 section 3): 1, 2, or 3 for an unopened pack.</param>
+/// <param name="Ticket">The number an unopened pack is opened by (ENT); 0 in the store.</param>
+public sealed record ListedPack(
+    long Id, string Name, string Description, string Art, int Section, long Price, int Cards, long Ticket);
+
+/// <summary>
+/// The replies of the store (T-126, R-038 section 3). Every pack has one price, in coins: its points
+/// price (PREC) and its console store product (DIME) are 0, so the game shows no other button, and
+/// no entry is of the points list (REQ-114). The fields are the set a run accepted; which of them the
+/// game needs was not tried.
+/// </summary>
+public static class StoreReplies
+{
+    /// <summary>The list of the unopened packs.</summary>
+    public const int UnopenedSection = 3;
+
+    // R-038: the page size sent with the unopened packs; paging was not tried.
+    private const int PageSize = 20;
+
+    // R-038: 3 and 4 were sent, with no visible effect.
+    private const int Level = 3;
+
+    /// <summary>The 808 reply: the coins, no points, the packs, the time and the unopened packs.</summary>
+    public static TdfStruct PackTypes(long coins, IEnumerable<ListedPack> packs, int unopened, long now) => new(
+    [
+        Field("CRED", coins),
+        Field("PREC", 0),
+        new TdfField("PTPS", Entries(packs)),
+        Field("SVTM", now),
+        Field("TOTL", unopened),
+    ]);
+
+    /// <summary>The 412 reply: the coins left, the bought pack's ticket and the unopened packs.</summary>
+    public static TdfStruct Purchase(long coins, long ticket, long pack, int unopened, long now) => new(
+    [
+        Field("CRED", coins),
+        Field("ENT", ticket),
+        Field("NUPK", unopened),
+        Field("PID", pack),
+        // No limit on the quantity.
+        Field("PKQT", -1),
+        Field("PREC", 0),
+        Field("SRVT", now),
+    ]);
+
+    /// <summary>The 401 reply of an opened pack: its cards and what is left.</summary>
+    public static TdfStruct Opened(TdfList cards, long coins, long ticket, int unopened, long now) => new(
+    [
+        new TdfField("CDAT", cards),
+        Field("CRED", coins),
+        Field("ENT", ticket),
+        Field("NUM", cards.Items.Count),
+        Field("NUPK", unopened),
+        Field("PKQT", -1),
+        Field("SRVT", now),
+    ]);
+
+    /// <summary>The 413 reply: the unopened packs of one page, and how many there are.</summary>
+    public static TdfStruct Unopened(long page, IEnumerable<ListedPack> packs, int total) => new(
+    [
+        Field("CPGE", page),
+        Field("PAGE", PageSize),
+        Field("TOTL", total),
+        new TdfField("UNOP", Entries(packs)),
+    ]);
+
+    private static TdfList Entries(IEnumerable<ListedPack> packs) => new(
+        TdfType.Message,
+        packs.Select(pack => (TdfValue)Entry(pack)).ToList());
+
+    // StorePackTypeData (R-038 section 3), in the order of its tags.
+    private static TdfStruct Entry(ListedPack pack) => new(
+    [
+        Field("ANIM", 0),
+        Text("ARTS", pack.Art),
+        Field("AVL", 1),
+        Text("BOND", ""),
+        Field("CCST", pack.Price),
+        Text("DCEX", ""),
+        Field("DIME", 0),
+        Text("DSCR", pack.Description),
+        // No time limit.
+        Field("END", 0),
+        Field("ENT", pack.Ticket),
+        Field("FOLD", pack.Section),
+        // -1: no limit on the quantity; with 0 the buy button would be off.
+        Field("GQTY", -1),
+        Field("ID", pack.Id),
+        Field("LEVL", Level),
+        Text("NAME", pack.Name),
+        Field("NCRD", 0),
+        Field("NHLP", 0),
+        // The number of rare cards: our packs promise none.
+        Field("NMRR", 0),
+        Field("NMTL", pack.Cards),
+        Field("NRND", 0),
+        Field("NSEL", 0),
+        new TdfField("ODDS", new TdfList(TdfType.Message, [])),
+        Field("ODTM", 0),
+        Field("PREC", 0),
+        Field("RWD", 0),
+        Field("STRT", 0),
+        Field("STTE", 0),
+        Field("UOPD", 0),
+        Field("USQR", -1),
+        Field("USQU", -1),
+    ]);
+
+    private static TdfField Field(string tag, long value) => new(tag, new TdfInteger(value));
+
+    private static TdfField Text(string tag, string value) => new(tag, new TdfText(value));
+}

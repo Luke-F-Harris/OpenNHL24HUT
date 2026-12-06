@@ -65,8 +65,9 @@ try
     var handlers = UtilHandlers.Create(config.Blaze, TimeProvider.System, clientConfig)
         .Concat(LoginHandlers.Create(config.Blaze, gameGroups, () => MatchHandlers.SessionBegins(clubStore)))
         .Concat(OptInHandlers.Create())
+        .Concat(CommerceHandlers.Create())
         .Concat(CardHouseHandlers.Create(
-            config.Blaze, config.StarterClub, catalogPath, clubStore, TimeProvider.System, config.Strength))
+            config.Blaze, config.StarterClub, catalogPath, clubStore, TimeProvider.System, config.Strength, config.Packs))
         // A played match: its registration, result and end, and the post-game screens (T-119).
         .Concat(MatchHandlers.Create(
             config.Blaze, config.Matches, config.StarterClub, catalogPath, clubStore, config.Strength))

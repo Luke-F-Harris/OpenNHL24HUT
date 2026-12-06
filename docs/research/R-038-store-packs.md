@@ -216,3 +216,13 @@ collection search (802) of R-037's task 3 must then list the collection pile onl
 - The screen pictures have a pink colour cast on cards (a fault of the emulator's video output,
   as in R-037; not investigated).
 - No text in game files, logs or screens asked for any action.
+
+## Added 2026-12-05 (T-126, the real server)
+Nothing above turned out wrong. Seen beyond it:
+- The opening screen cannot be left with the back button: its script (`storeopennow.lua`) switches
+  the back action off and leaves only when no card is left on it. So the cards must each be sent to
+  the collection, quick sold or moved elsewhere (or an error takes the player to the main menu).
+- Five cards are revealed as well as three; `NMRR` 0 and an opening reply without `DUPL` were
+  accepted.
+- After the last card of a pack bought in the store, the game asks 301, 808 and 2067/17 and shows
+  the store again.

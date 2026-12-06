@@ -1,0 +1,170 @@
+using Hut.Blaze;
+using Hut.Core.Config;
+using Hut.Core.Packs;
+using Hut.Core.Starter;
+using Hut.Data;
+
+namespace Hut.Server;
+
+// The store (T-126, R-038): the packs of the settings (808), buying one for coins (412), opening a
+// bought one (401), the unopened packs (413), and sending a revealed card to the collection (307),
+// which the opening screen needs: it has no way back, and closes when no card is left on it. The
+// cards of a pack are drawn and stored at the purchase; opening only reveals them (T-125, owner
+// 2026-12-03). No real money has a way in (REQ-114).
+public static partial class CardHouseHandlers
+{
+    // R-038 section 2: the purchase's currency for coins, and a moved card's destination for the
+    // collection.
+    private const int CoinCurrency = 1;
+    private const int CollectionDestination = 7;
+
+    private sealed class Shop(
+        BlazeConfig config,
+        PackConfig packs,
+        StarterSquadConfig starter,
+        string? catalogPath,
+        ClubStore? store)
+    {
+        private readonly PackService? service = store is null || catalogPath is null
+            ? null
+            : new PackService(store, catalogPath, packs, starter);
+
+        public BlazeReply PackTypes(TdfStruct body) => With(body, (_, club) => new BlazeReply(
+            StoreReplies.PackTypes(
+                club.Coins,
+                packs.Packs.Select(p => new ListedPack(
+                    p.Id, p.Name, p.Description, p.Art, (int)p.Section, p.Price, p.CardCount, 0)),
+                club.UnopenedPacks.Count,
+                Now()),
+            Note: "the store's packs from the settings, coin prices only (R-038, T-126)"));
+
+        public BlazeReply Buy(TdfStruct body) => With(body, (shop, _) =>
+        {
+            // Coins, and no console store product (DIME's number in the request is DID).
+            if (Field(body, "CURC")?.Value is not TdfInteger { Value: CoinCurrency }
+                || (Field(body, "DID") is { } product && product.Value is not TdfInteger { Value: 0 }))
+            {
+                return No("only a purchase with coins and without a store product is served (REQ-114)");
+            }
+
+            var pack = Integer(body, "PID");
+            var bought = shop.Buy(pack);
+            return bought.Kind switch
+            {
+                PurchaseKind.Bought => new BlazeReply(
+                    StoreReplies.Purchase(bought.Coins, bought.Pack!.Ticket, pack, bought.Unopened, Now()),
+                    Note: $"pack {pack} bought, ticket {bought.Pack.Ticket}, its cards stored (R-038, T-126)"),
+                PurchaseKind.NotEnoughCoins => new BlazeReply(
+                    ErrorCode: config.Store.NotEnoughCoinsErrorCode,
+                    Note: $"refused: {bought.Coins} coins do not cover pack {pack} (REQ-021)"),
+                PurchaseKind.UnknownPack => No($"the store has no pack {pack}"),
+                _ => new BlazeReply(Declined: true),
+            };
+        });
+
+        public BlazeReply Open(TdfStruct body) => With(body, (shop, club) =>
+        {
+            var ticket = Integer(body, "ENT");
+            if (!config.Store.OpenPacks)
+            {
+                return No("opening is switched off (blaze.card_house.store.open_packs)");
+            }
+
+            if (club.UnopenedPacks.FirstOrDefault(p => p.Ticket == ticket) is not { } pack)
+            {
+                return No($"no unopened pack has the ticket {ticket}");
+            }
+
+            // The cards are made before the pack is opened, so that a pack the catalog cannot show
+            // stays unopened.
+            var cards = Cards(pack.Cards);
+            if (cards.Count != pack.Cards.Count)
+            {
+                return No($"the catalog gives {cards.Count} of the {pack.Cards.Count} cards of ticket {ticket}");
+            }
+
+            var opened = shop.Open(ticket);
+            return opened.Kind == OpeningKind.Opened
+                ? new BlazeReply(
+                    StoreReplies.Opened(
+                        PlayerCards.All(cards, config.CardHouseCardGrade, c => packs.QuickSellValue(c.Player.Overall)),
+                        opened.Coins,
+                        ticket,
+                        opened.Unopened,
+                        Now()),
+                    Note: $"ticket {ticket} opened: the cards stored at its purchase, now in the inbox (R-038, T-126)")
+                : No($"the pack of ticket {ticket} cannot be opened: {opened.Kind}");
+        });
+
+        public BlazeReply Unopened(TdfStruct body) => With(body, (shop, _) =>
+        {
+            var waiting = shop.Unopened();
+            var page = Integer(body, "PAGE");
+            // All on page 0: how the game pages was not tried (R-038).
+            return new BlazeReply(
+                StoreReplies.Unopened(page, page == 0 ? waiting.Select(Waiting) : [], waiting.Count),
+                Note: $"the {waiting.Count} unopened packs (R-038, T-126)");
+        });
+
+        // Only "Send to collection". Where else the game moves cards is not served.
+        public BlazeReply Move(TdfStruct body) => With(body, (shop, _) =>
+        {
+            if (Field(body, "LIST")?.Value is not TdfList { Items.Count: > 0 } list
+                || !list.Items.All(item => item is TdfStruct move
+                    && Field(move, "CID")?.Value is TdfInteger
+                    && Field(move, "DTYP")?.Value is TdfInteger { Value: CollectionDestination }))
+            {
+                return No("only a move of cards to the collection is served");
+            }
+
+            var cards = list.Items.Select(item => Integer((TdfStruct)item, "CID")).ToList();
+            var moved = shop.SendToCollection(cards);
+            return moved.Refusal == CardRefusal.None
+                ? new BlazeReply(Note: $"{cards.Count} cards sent to the collection (R-038, T-126)")
+                : No($"card {moved.Card} cannot be moved: {moved.Refusal}");
+        });
+
+        // The store's requests need a saved club and the catalog, and are the one user's (REQ-054).
+        private BlazeReply With(TdfStruct body, Func<PackService, SavedClub, BlazeReply> answer) =>
+            service is null || store!.Load() is not { } club
+                ? new BlazeReply(Declined: true)
+                : OtherUser(body, config) ? No("it is another user's") : answer(service, club);
+
+        private BlazeReply No(string why) =>
+            new(ErrorCode: config.Store.RefusalErrorCode, Note: $"refused: {why} (T-126)");
+
+        // An unopened pack as it is listed. Its cards' number is the stored one; the rest is its
+        // definition's, if the settings still have it.
+        private ListedPack Waiting(SavedPack pack)
+        {
+            var definition = packs.Find(pack.Definition);
+            return new ListedPack(
+                pack.Definition,
+                definition?.Name ?? $"Pack {pack.Definition}",
+                definition?.Description ?? $"{pack.Cards.Count} players",
+                definition?.Art ?? PackConfig.Default.Packs[0].Art,
+                StoreReplies.UnopenedSection,
+                definition?.Price ?? 0,
+                pack.Cards.Count,
+                pack.Ticket);
+        }
+
+        // The stored cards with their players; a card the catalog gives no player for is left out.
+        private List<OwnedCard> Cards(IReadOnlyList<PackCard> stored)
+        {
+            var catalog = CatalogReader.Open(catalogPath!);
+            var teams = catalog.TeamIds();
+            var players = catalog.Players(stored.Select(c => c.CatalogId))
+                .Select(p => CardPlayer.From(p, starter, teams))
+                .OfType<CardPlayer>()
+                .ToDictionary(p => p.GameId);
+            return stored
+                .Where(c => players.ContainsKey(c.CatalogId))
+                .Select(c => new OwnedCard(c.Id, players[c.CatalogId]))
+                .ToList();
+        }
+
+        // The PC's time, in seconds since 1970 (UTC): the unit is inferred.
+        private static long Now() => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+    }
+}

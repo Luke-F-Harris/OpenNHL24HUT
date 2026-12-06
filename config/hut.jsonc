@@ -82,6 +82,25 @@
       // EA sends is unknown, and the number is our own.
       "lineup_refusal_error_code": 1,
 
+      // The store (T-126, R-038). What it sells is the section "packs" further down. Every pack
+      // has one price, in coins: no money and no points price and no points pack is ever sent,
+      // and a purchase in any other currency or with a store product number is refused (REQ-114).
+      "store": {
+        // true: a bought pack is opened when the game asks. false: opening a bought pack is
+        // refused with "refusal_error_code" (the game shows "Failed to retrieve data" and goes to
+        // the main menu) and the pack stays under Unopened packs. false is for test runs.
+        "open_packs": true,
+        // The error of a purchase the coins do not cover, not 0. 329828 is the game's own number
+        // for it and shows "Insufficient coin balance" (R-038 section 6).
+        "not_enough_coins_error_code": 329828,
+        // The error of every other refused store request (a purchase that is not for coins or
+        // names no pack, an opened or unknown pack, a card move that is not to the collection),
+        // not 0. The number is our own; R-038 section 6 shows what 1 leads to: a refused
+        // purchase "Transaction incomplete" and back to the store, a refused opening "Failed to
+        // retrieve data" and the main menu.
+        "refusal_error_code": 1,
+      },
+
       // R-034 section 5 (T-102): what the entry into Hockey Ultimate Team (login with
       // createPlayer 0) answers when club.db holds a club. true: a success, so the game opens
       // the hub with that club. The club is used only if all of it can be: club.db readable,

@@ -84,7 +84,8 @@ internal sealed class CatalogWorld : IDisposable
             user = config.Blaze.Login.BlazeId;
             dispatcher = new Dispatcher(
                 config.Blaze,
-                CardHouseHandlers.Create(config.Blaze, config.StarterClub, catalogPath, store, clock, config.Strength));
+                CardHouseHandlers.Create(
+                    config.Blaze, config.StarterClub, catalogPath, store, clock, config.Strength, config.Packs));
         }
 
         public Dispatched Send(ushort command, TdfStruct? body = null)

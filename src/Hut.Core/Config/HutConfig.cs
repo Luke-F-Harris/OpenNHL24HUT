@@ -123,6 +123,19 @@ public sealed record EntryConfig(bool OpenSavedClub, int ConsecutiveDays)
     public static EntryConfig Default { get; } = new(true, 1);
 }
 
+/// <summary>How the store's requests are answered (T-126, R-038).</summary>
+/// <param name="OpenPacks">
+/// True: a bought pack is opened when the game asks; false: the opening is refused and the pack stays
+/// unopened (for test runs).
+/// </param>
+/// <param name="NotEnoughCoinsErrorCode">The error of a purchase the coins do not cover; never 0.</param>
+/// <param name="RefusalErrorCode">The error of every other refused store request; never 0.</param>
+public sealed record StoreConfig(bool OpenPacks, int NotEnoughCoinsErrorCode, int RefusalErrorCode)
+{
+    // R-038 section 6: CardHouse error 5, which the game shows as "Insufficient coin balance".
+    public static StoreConfig Default { get; } = new(true, 329828, 1);
+}
+
 /// <summary>How the Blaze listener behaves. An error code of 0 means no error.</summary>
 /// <param name="MaxPacketBytes">The largest packet accepted, header included.</param>
 /// <param name="HandlerErrorCode">Sent when a handler fails; never 0.</param>
@@ -139,6 +152,7 @@ public sealed record EntryConfig(bool OpenSavedClub, int ConsecutiveDays)
 /// <param name="Rivals">The values of the Rivals replies.</param>
 /// <param name="MatchSetup">The values of the replies before match setup.</param>
 /// <param name="LineupRefusalErrorCode">The error a refused lineup save or card search is answered with; never 0.</param>
+/// <param name="Store">How the store's requests are answered.</param>
 public sealed record BlazeConfig(
     int MaxPacketBytes,
     int HandlerErrorCode,
@@ -154,7 +168,8 @@ public sealed record BlazeConfig(
     SquadBattlesConfig SquadBattles,
     RivalsConfig Rivals,
     MatchSetupConfig MatchSetup,
-    int LineupRefusalErrorCode)
+    int LineupRefusalErrorCode,
+    StoreConfig Store)
 {
     public int DefaultReplyError(ushort component) =>
         ComponentReplyErrorCodes.TryGetValue(component, out var code) ? code : DefaultReplyErrorCode;
@@ -382,7 +397,7 @@ public sealed partial record HutConfig(
             max, handlerError, defaultError, codes, ParsePreAuth(blaze), login,
             ParseCardHouseLogin(blaze), ParseCardGrade(blaze), ParseStartingCoins(blaze), ParseHub(blaze),
             ParseEntry(blaze), ParseSquadBattles(blaze, login.BlazeId), ParseRivals(blaze),
-            ParseMatchSetup(blaze), ParseLineupRefusal(blaze));
+            ParseMatchSetup(blaze), ParseLineupRefusal(blaze), ParseStore(blaze));
     }
 
     // R-027: CARDHOUSE_ERR_NO_PLAYER_INFO. A success (0) with no club data crashes the game.
@@ -401,6 +416,28 @@ public sealed partial record HutConfig(
         var section = blaze is { } b ? Section(b, "card_house", "blaze.card_house") : null;
         var code = Number(section, "lineup_refusal_error_code", 1, Label);
         return code != 0 ? code : throw new ConfigException($"{Label} must not be 0, which means success.");
+    }
+
+    private static StoreConfig ParseStore(JsonElement? blaze)
+    {
+        const string Label = "blaze.card_house.store";
+        var house = blaze is { } b ? Section(b, "card_house", "blaze.card_house") : null;
+        var section = house is { } h ? Section(h, "store", Label) : null;
+        var fallback = StoreConfig.Default;
+        var open = section is { } s && s.TryGetProperty("open_packs", out _)
+            ? Flag(section, "open_packs", $"{Label}.open_packs")
+            : fallback.OpenPacks;
+
+        int Code(string key, int value)
+        {
+            var code = Number(section, key, value, $"{Label}.{key}");
+            return code != 0 ? code : throw new ConfigException($"{Label}.{key} must not be 0, which means success.");
+        }
+
+        return new StoreConfig(
+            open,
+            Code("not_enough_coins_error_code", fallback.NotEnoughCoinsErrorCode),
+            Code("refusal_error_code", fallback.RefusalErrorCode));
     }
 
     // Design 3.5, T-099: which players may become the starter club and how their card ratings are made.

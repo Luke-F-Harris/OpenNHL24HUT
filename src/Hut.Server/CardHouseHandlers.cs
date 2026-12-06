@@ -2,6 +2,7 @@ using Hut.Blaze;
 using Hut.Core.Config;
 using Hut.Core.Lineups;
 using Hut.Core.Opponents;
+using Hut.Core.Packs;
 using Hut.Core.Starter;
 using Hut.Core.Strength;
 using Hut.Data;
@@ -38,7 +39,9 @@ namespace Hut.Server;
 /// an edited lineup is checked, stored and answered with the saved squad, and the substitute search
 /// lists the club's own cards (T-121). So does the search of My Collection; opening it and selecting a
 /// card there get empty successes (T-122). Lineups are listed, created, made active, renamed and
-/// deleted, and Ability limits gets an empty success (T-123).
+/// deleted, and Ability limits gets an empty success (T-123). The store lists the packs of the
+/// settings, sells them for coins only, opens a bought one once and lists the unopened ones, and a
+/// revealed card can be sent to the collection (T-126).
 /// </summary>
 public static partial class CardHouseHandlers
 {
@@ -48,6 +51,10 @@ public static partial class CardHouseHandlers
     public const ushort GetStockInfo = 819;
     public const ushort GetCardEnhancementInfo = 5002;
     public const ushort CreatePack = 401;
+    public const ushort PurchasePack = 412;
+    public const ushort GetUnopenedPacks = 413;
+    public const ushort StoreGetPackTypes = 808;
+    public const ushort MoveCards = 307;
     public const ushort SquadLoad = 707;
     public const ushort SquadSave = 708;
     public const ushort SquadList = 709;
@@ -106,17 +113,20 @@ public static partial class CardHouseHandlers
     /// <param name="strength">
     /// The weights of the team's overall rating (config section strength.weights); the shipped ones if null.
     /// </param>
+    /// <param name="packs">The store's packs and quick-sell values (config section packs); the shipped ones if null.</param>
     public static Dictionary<(ushort Component, ushort Command), BlazeHandler> Create(
         BlazeConfig config,
         StarterSquadConfig? starterRules = null,
         string? catalogPath = null,
         ClubStore? store = null,
         TimeProvider? clock = null,
-        StrengthWeights? strength = null)
+        StrengthWeights? strength = null,
+        PackConfig? packs = null)
     {
         var weights = strength ?? StrengthWeights.Default;
         var starter = starterRules ?? StarterSquadConfig.Default;
         var time = clock ?? TimeProvider.System;
+        var shop = new Shop(config, packs ?? PackConfig.Default, starter, catalogPath, store);
         return new Dictionary<(ushort Component, ushort Command), BlazeHandler>
         {
             [(Component, Login)] = request =>
@@ -154,14 +164,22 @@ public static partial class CardHouseHandlers
             [(Component, GetCardEnhancementInfo)] = _ => new BlazeReply(),
 
             // The four requests below are refused until a club is saved, and without a club
-            // database or a catalog.
-            [(Component, CreatePack)] = _ => Saved(store, catalogPath, starter) is not { } saved
-                ? new BlazeReply(Declined: true)
-                : new BlazeReply(
-                    new TdfStruct([new TdfField(
-                        "CDAT",
-                        PlayerCards.All(saved.Cards.Where(c => saved.Packed.Contains(c.Id)), config.CardHouseCardGrade))]),
-                    Note: "the starter pack from the saved club, nothing is saved (R-029)"),
+            // database or a catalog. createPack without a ticket (ENT 0) asks for the starter
+            // pack (R-029); with one it opens a bought pack (R-038, T-126).
+            [(Component, CreatePack)] = request => Integer(request.Body, "ENT") != 0
+                ? shop.Open(request.Body)
+                : Saved(store, catalogPath, starter) is not { } saved
+                    ? new BlazeReply(Declined: true)
+                    : new BlazeReply(
+                        new TdfStruct([new TdfField(
+                            "CDAT",
+                            PlayerCards.All(saved.Cards.Where(c => saved.Packed.Contains(c.Id)), config.CardHouseCardGrade))]),
+                        Note: "the starter pack from the saved club, nothing is saved (R-029)"),
+            // The store (R-038, T-126).
+            [(Component, StoreGetPackTypes)] = request => shop.PackTypes(request.Body),
+            [(Component, PurchasePack)] = request => shop.Buy(request.Body),
+            [(Component, GetUnopenedPacks)] = request => shop.Unopened(request.Body),
+            [(Component, MoveCards)] = request => shop.Move(request.Body),
             // By the user number: the setup asks for the other side's team with any type (R-039).
             [(Component, SquadLoad)] = request => Has(request.Body, "TYPE", OpponentSquadType)
                 || (UserId(request.Body) != 0 && UserId(request.Body) != config.Login.BlazeId)
@@ -191,8 +209,10 @@ public static partial class CardHouseHandlers
                         club.Name,
                         club.Abbreviation,
                         club.Coins,
-                        config.Hub.DailyRewardSecondsLeft),
-                    Note: "the saved club's name, abbreviation and coins (R-029), no daily reward due (R-034)"),
+                        config.Hub.DailyRewardSecondsLeft,
+                        club.UnopenedPacks.Count,
+                        club.Inbox.Count),
+                    Note: "the saved club's name, abbreviation, coins and counts (R-029, R-038), no daily reward due (R-034)"),
             [(Component, GamerGetInfo)] = request => store?.Load() is not { } club
                 ? new BlazeReply(Declined: true)
                 : new BlazeReply(

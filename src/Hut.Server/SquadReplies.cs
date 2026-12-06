@@ -80,12 +80,17 @@ public static class SquadReplies
     /// The 301 reply: team name, abbreviation and coins, and the seconds until the next daily
     /// reward (R-034 section 4: without them the game takes a reward to be available).
     /// </summary>
-    public static TdfStruct DeckInfo(long userId, string name, string abbreviation, long coins, long rewardSecondsLeft) => new(
+    /// <param name="unopened">The bought packs that are not opened (NUPK, R-038 section 3).</param>
+    /// <param name="inbox">The cards in the item inbox (NMUA).</param>
+    public static TdfStruct DeckInfo(
+        long userId, string name, string abbreviation, long coins, long rewardSecondsLeft, long unopened, long inbox) => new(
     [
         new TdfField("DRTR", new TdfInteger(rewardSecondsLeft)),
         new TdfField("GEN", new TdfStruct([new TdfField("CRED", new TdfInteger(coins))])),
         new TdfField("HABR", new TdfText(abbreviation)),
         new TdfField("HNME", new TdfText(name)),
+        new TdfField("NMUA", new TdfInteger(inbox)),
+        new TdfField("NUPK", new TdfInteger(unopened)),
         new TdfField("UID", new TdfInteger(userId)),
     ]);
 

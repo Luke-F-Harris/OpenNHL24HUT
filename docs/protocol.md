@@ -2239,7 +2239,7 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   (`0x40672d5`); the points button needs `PREC`; the checkout path needs `CardPackDimeId`
   (`0x40e1dcc`); the points list takes `FOLD` 4 only. 1102, 2067/6 and 2067/16 were not asked.
   "Purchase NHL Points" was not selected (what it does with an empty list: script only).
-- Our answer: none yet (build tasks proposed in R-038).
+- Our answer: since T-126 the store (entry "the store in our server"); 414 and 403 are T-127's.
 - Unknown: the content of 700 and what EA sends anywhere; the points screen in a run; choice
   packs (402, 404) in a run; trade pile; `GATE`; the sender of 2067/17.
 - Evidence: R-038; sessions `20261203-212007Z-fa407a`, `20261203-213921Z-af4904`.
@@ -2396,6 +2396,45 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   CardHouse 4103 `getRivalsUserState`. The Rivals play action names no opponent.
 - Evidence: R-010 steps 1 to 3; binary `0x40d3090`.
 - Last updated: 2026-11-29 (T-070)
+
+### CardHouse and FirstPartyCommerce: the store in our server (T-126)
+- Status: confirmed (three runs with the real server) for what follows. What EA sends is unknown.
+  No real-money path was followed; "Purchase NHL Points" was never selected or pressed.
+- Direction: both
+- Transport: Blaze (2148 `CardHouse` 808, 412, 401, 413, 307, 301; 2067 `FirstPartyCommerce` 17)
+- 808: `CRED`, `PREC` 0, `PTPS`, `SVTM`, `TOTL`. An entry holds `ANIM`, `ARTS`, `AVL` 1, `BOND`,
+  `CCST`, `DCEX`, `DIME` 0, `DSCR`, `END` 0, `ENT`, `FOLD` 1 or 2, `GQTY` -1, `ID`, `LEVL` 3,
+  `NAME`, `NCRD` 0, `NHLP` 0, `NMRR` 0, `NMTL`, `NRND` 0, `NSEL` 0, `ODDS` empty, `ODTM` 0,
+  `PREC` 0, `RWD` 0, `STRT` 0, `STTE` 0, `UOPD` 0, `USQR` -1, `USQU` -1. Shown: the two lists
+  "Special packs" and "Essentials", each pack with one coin price, "n Items", "No time limit",
+  "No quantity limit"; `NAME` and, on the unopened pack, `DSCR`. `NMRR` 0 was accepted.
+- 2067/17: `CONS` empty, `GATE` 0.
+- 412 (`PID`, `CURC` 1, `AMOU` 0, `DID` 0, `SSSC` empty, `TRID` 0, `UID`): `CRED`, `ENT`, `NUPK`,
+  `PID`, `PKQT` -1, `PREC` 0, `SRVT`. Refused: too few coins 329828 ("Insufficient coin balance",
+  back to the store); a `CURC` other than 1, a `DID` other than 0, an unknown pack or another
+  user: our `refusal_error_code` (not run; R-038 section 6 shows what 1 does).
+- 401 with a ticket (`ENT` above 0; `PTYP` pack, `CLNT` 0, `DCID` 0, `FVTM` -1, `UID`): `CDAT`
+  (cards as in 707 with `STAT`, plus `PRIC`), `CRED`, `ENT`, `NUM`, `NUPK`, `PKQT` -1, `SRVT`.
+  Three and five cards were revealed ("reveal all" on square). `DUPL` is not sent: a card of a
+  player the club already has carries no mark. 401 with `ENT` 0 stays the starter pack (R-029).
+  Refused (opening switched off, run): "Failed to retrieve data", main menu; the pack stays.
+- 413 (`PAGE` 0, `LANG`, `UID`): `CPGE`, `PAGE` 20, `TOTL`, `UNOP` (entries with `ENT`, `FOLD` 3).
+  All packs are sent for page 0 and none for another; paging was not seen.
+- 307 with `DTYP` 7: empty success, the card leaves the opening screen. The opening screen has no
+  way back (its script, `storeopennow.lua`, switches the back action off and leaves the screen
+  when its list is empty; the runs showed no back button): every card has to be dealt with, so
+  307 to the collection is answered already. After the last card the game asked 301, 808 and
+  2067/17 and showed the store (after a purchase), or asked 413 and said "You have no unopened
+  packs" (opened from there). Any other `DTYP` is refused.
+- 301: `NMUA` (inbox cards) and `NUPK` (unopened packs) added. After a restart `NUPK` 1 showed
+  as 1 on the Store tab and the Unopened packs tile. `NMUA` above 0 was not seen on screen.
+- The card menu on the opening screen shows "Quick sell" with the card's `PRIC` (50, 100, 300 and
+  1,000 seen, our configured values).
+- Not answered yet (T-127): 414, 403. "Auction item", "Quick sell" and "Send to trade pile" were
+  not chosen in these runs.
+- Evidence: sessions `20261206-012010Z-6b1cd2`, `20261206-013017Z-2ae75d`,
+  `20261206-013419Z-40e09f`.
+- Last updated: 2026-12-05 (T-126)
 
 ## 8. Our own interfaces
 

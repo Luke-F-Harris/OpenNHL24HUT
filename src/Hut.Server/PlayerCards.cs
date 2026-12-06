@@ -21,11 +21,15 @@ public static class PlayerCards
     /// The cards of the saved club in the order given: the squad, or the starter pack's cards
     /// among it. A card's id is the club's number of the card, from 1: 0 means no card.
     /// </summary>
-    public static TdfList All(IEnumerable<OwnedCard> cards, int grade) => new(
+    /// <param name="quickSell">
+    /// The coins a card is quick-sold for, sent with it as PRIC, the value the game shows (R-038);
+    /// without it no card carries one.
+    /// </param>
+    public static TdfList All(IEnumerable<OwnedCard> cards, int grade, Func<OwnedCard, long>? quickSell = null) => new(
         TdfType.Message,
-        cards.Select(card => (TdfValue)Card(card.Player, card.Id, grade)).ToList());
+        cards.Select(card => (TdfValue)Card(card.Player, card.Id, grade, quickSell?.Invoke(card))).ToList());
 
-    private static TdfStruct Card(CardPlayer player, long id, int grade) => new(
+    private static TdfStruct Card(CardPlayer player, long id, int grade, long? price) => new(
     [
         Field("CID", id),
         // The card's definition number is ours to choose and must be above 0.
@@ -45,6 +49,7 @@ public static class PlayerCards
         Field("CAID", CardAssetBase + player.GameId),
         Field("GRAD", grade),
         Numbers("STAT", Enumerable.Repeat(0, SeasonNumbers)),
+        .. price is { } coins ? new[] { Field("PRIC", coins) } : [],
     ]);
 
     private static TdfField Field(string tag, long value) => new(tag, new TdfInteger(value));
