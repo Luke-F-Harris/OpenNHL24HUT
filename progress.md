@@ -1831,3 +1831,14 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Learned: R-043 note of 2026-12-07 (jersey asset likely `jersey_index`; unknown numbers still untried).
 - Result: passes=true.
 - Next: T-135.
+
+## 2026-12-07 - T-135: a match with an incomplete lineup (spike)
+- Agent: Claude, two agent game runs with the real server; no product code and no setting changed.
+- Found: the game blocks a match itself when any even-strength place (forwards, defense, both goalies) is empty, naming the places; an empty lineup likewise; no crash, nothing sent. With all special-team places empty a match was played to the end (overtime, shootout) and recorded (overtime loss 0-1, 400 coins). No penalty occurred, so a power play with empty units is unknown. The server needs no change.
+- Docs: `docs/research/R-044-incomplete-lineup.md`, `docs/protocol.md` (T-135 entry).
+- Runs: protocol logs `20261207-173538Z-dce6f8` and `20261207-181219Z-e1cd95`, pictures `.local/agent-test/20261207-173539Z` and `20261207-181219Z`. The lineups were set partly in the game and partly by writing club.db.
+- Emulator: run 1 ended by itself with a video assertion ("Failed allocating buffer") at a picture with overlays; retried once. In run 2 pictures stopped being written after the last result; closed normally (exit code 0).
+- Checks: net-report (strict) exit 0 for emulator logs `20261207-173541-367Z` and `20261207-181222-246Z`; snapshot-game -Compare exit 0; club backed up first and restored from `.local/batch-m5/club-before-batch.db` (sha256 32409f03...); game and server stopped, firewall rules kept.
+- Not run: "Auto fill" (the server does not answer it; likely an error popup), "Edit lines" from the message.
+- Result: passes=true.
+- Next: the batch is done.

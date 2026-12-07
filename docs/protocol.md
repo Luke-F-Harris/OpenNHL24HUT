@@ -2557,6 +2557,21 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Evidence: session `20261207-171444Z-8277cf`; R-043 (note of 2026-12-07).
 - Last updated: 2026-12-07 (T-137)
 
+### CardHouse: a match with an incomplete lineup (T-135)
+
+- Behavior (seen): the game checks the lineup itself when "advance" is pressed on a match's lineup
+  screen. An empty even-strength place (12 forwards, 6 defensemen, 2 goalies) stops it with "Your
+  lineup requires attention", naming the places; no request is sent. An empty lineup (707 with an
+  empty `PLRS`, 1022 with 75 zeros) names all 20, without a crash.
+- Behavior (seen, one match): with every special-team place empty (power play, penalty kill,
+  shootout, extra attackers, overtime) the match starts, runs through overtime and a shootout and
+  reports as usual (406, 28/2 with 20 numbers in `PCL`, 4004, 1101).
+- Unknown: a penalty with empty power play or penalty kill units (none was called); the "Auto fill"
+  request (`HutGameModes` 112) was not sent in any run.
+- Our server: no change; it records such a match as any other.
+- Evidence: sessions `20261207-173538Z-dce6f8`, `20261207-181219Z-e1cd95`; R-044.
+- Last updated: 2026-12-07 (T-135)
+
 ## 8. Our own interfaces
 
 Defined by us; recorded here when they are built (admin endpoint in M4, status page in M6).
