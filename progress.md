@@ -1842,3 +1842,8 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Not run: "Auto fill" (the server does not answer it; likely an error popup), "Edit lines" from the message.
 - Result: passes=true.
 - Next: the batch is done.
+
+
+## 2026-12-07 - Plan: T-138
+- Owner play test: on the penalty kill, in HUT only, nobody of ours takes the faceoff and the centre stands inside another skater. Owner approved a task to find and fix it ("you can add the 138 task").
+- No product code changed.

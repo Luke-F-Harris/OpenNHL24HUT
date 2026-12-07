@@ -1633,5 +1633,19 @@
       "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
     "passes": true
+  },
+  {
+    "id": "T-138",
+    "milestone": "M5",
+    "description": "Match: the penalty kill faceoff. In a HUT match on the penalty kill nobody of ours takes the faceoff and the unit's centre stands inside another skater (owner play test 2026-12-07; only on the penalty kill and only in HUT). Find which of our replies causes it and fix it. Finding in docs/research/R-045-penalty-kill-faceoff.md.",
+    "req_ids": ["REQ-013", "REQ-030", "REQ-111", "REQ-143", "REQ-150"],
+    "verification_steps": [
+      "docs/research/R-045-penalty-kill-faceoff.md states, with a confidence for each and what it rests on, the cause (or that it was not determined), what was tried and what remains unknown.",
+      "dotnet test Hut.sln passes without the game; tests check what was changed to fix it, including that lineups already saved are given the corrected data without losing a change the player made.",
+      "MANUAL: in a HUT match on the penalty kill the unit's centre takes the faceoff and no two skaters stand in one place. The owner plays if the penalty cannot be drawn with the button sender.",
+      "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
   }
 ]
