@@ -3,10 +3,9 @@
 Task: T-138. Date: 2026-12-07. Time spent: 1 session.
 Unknowns addressed: U2.
 
-**Status: the cause is not yet confirmed in a game run.** A first fix failed in a run
-(2026-12-07); a second is built. **Read the correction of 2026-12-07 at the end first**: it
-replaces the power play numbers of section 1, the claim there about the order, and the
-conclusion.
+**Status: fixed, confirmed in game runs on 2026-12-07** (see "Confirmation" at the end).
+Read the correction before it: it replaces the power play numbers of section 1, the claim there
+about the order, and the first conclusion.
 
 ## Question
 Why does nobody of ours take the faceoff on the penalty kill in a HUT match, with the unit's centre
@@ -155,3 +154,14 @@ power play: unchanged), and the save does the reverse (`0x4504a10`).
 To confirm: in a match, Strategies from the pause menu shows four different players in "Edit
 faceoff positions" and can be left without an error; the penalty kill faceoff has the centre at
 the dot. Also look at the hub's Strategies screen.
+
+## Confirmation 2026-12-07 (second fix)
+- Agent run (`20261207-211957Z-5795ba`), a Squad Battles match, paused: Strategies, penalty kill
+  line 1, "Edit faceoff positions" showed four different players with the centre at the dot, no
+  warning mark was shown, and the screen could be left without an error. Confirmed (run).
+- Owner's run (`20261207-230512Z-026cfc`): on the penalty kill the faceoff works ("the faceoff
+  issue is resolved"). Confirmed (owner). Both sides' `strategiesinfo` attributes are in the log.
+- Cause: confirmed as the pair of faults together (the attribute never sent, and zero faceoff
+  positions in our default). Neither was tried alone.
+- Still unknown: why only the penalty kill was noticed. Not looked at: the power play faceoff,
+  the opponent's units, and the hub's Strategies screen with the corrected numbers.

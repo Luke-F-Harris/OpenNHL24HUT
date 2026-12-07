@@ -1879,3 +1879,10 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Docs: R-045 (correction), `docs/protocol.md`.
 - Result: passes=false.
 - Next: a match with this server; look at "Edit faceoff positions" from the pause menu and at a penalty kill faceoff.
+
+
+## 2026-12-07 - T-138: the penalty kill faceoff fixed
+- Confirmed by an agent run (match Strategies screen, session 20261207-211957Z-5795ba) and by the owner playing (session 20261207-230512Z-026cfc): "the faceoff issue is resolved".
+- Cause: the match never got our strategies (strategiesinfo_<side> was not sent), and the default faceoff positions were zero.
+- After the owner's run: net-report (strict) and snapshot-game -Compare exit 0, no setting changed; the club was put back to the copy taken before the launch (no result or change of the owner's was in the difference, only an unfinished match). The penalty was drawn by the owner.
+- Result: passes=true.

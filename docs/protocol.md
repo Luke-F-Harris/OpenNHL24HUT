@@ -2612,3 +2612,8 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 ## 8. Our own interfaces
 
 Defined by us; recorded here when they are built (admin endpoint in M4, status page in M6).
+
+### 2026-12-07, T-138 confirmation
+- Confirmed (run, agent and owner; `20261207-211957Z-5795ba`, `20261207-230512Z-026cfc`): with
+  `strategiesinfo_<side>` published and non-zero faceoff positions, the match's Strategies screen
+  shows each penalty kill faceoff spot with its own player and the faceoff works (R-045).
