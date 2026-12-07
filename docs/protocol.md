@@ -2592,6 +2592,23 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Evidence: R-045; session `20261207-184228Z-99d116`.
 - Last updated: 2026-12-07 (T-138)
 
+### GameSetup: the strategies of a side, and a correction of the faceoff numbers (T-138, 2026-12-07)
+
+- Correction of the entry above: the faceoff position numbers of the power play lines were wrong.
+  From the game's strategy tables (`gamemodes/strategies_csv/`), C, LD, winger or LW, RD, RW:
+  4 man power play 119-122 and 133-136; power play 147-151 and 162-166. Penalty kill numbers
+  unchanged. Distributor, finisher, carrier: 126, 127, 125; 140, 141, 139; 155, 156, 154;
+  170, 171, 169.
+- Confirmed (code): the game reads each side's strategies from the group attribute
+  `strategiesinfo_<side>` (`0x50abb00`), decoding a list like `controllersinfo`.
+- Likely (code, not run): its value is `{strategy,value},...` from the 2072/400 `STRA` list
+  (`STRA`, `VALU`), split at 257 characters.
+- Inferred (run `20261207-203303Z-5b63d4`): without the attribute the match holds all strategies
+  as 0, whatever `STGY` and 2072/400 held.
+- Our server: 2072/400 publishes the attribute; without a `STRA` list only the version changes.
+- Evidence: R-045, correction of 2026-12-07.
+- Last updated: 2026-12-07 (T-138)
+
 ## 8. Our own interfaces
 
 Defined by us; recorded here when they are built (admin endpoint in M4, status page in M6).

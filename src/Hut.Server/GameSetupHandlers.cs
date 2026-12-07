@@ -45,6 +45,7 @@ public static class GameSetupHandlers
     // The tags of Blaze::GameSetup::TeamInfo, StartingLinesInfo and ChallengeGameInfo.
     private static readonly string[] TeamTags = ["AJID", "CTCX", "CTID", "HJID", "ICSL", "LGID", "TGEN", "TMID"];
     private static readonly string[] StartingLineTags = ["DEFL", "OFFL"];
+    private static readonly string[] StrategyTags = ["STRA", "VALU"];
     private static readonly string[] ChallengeTags = ["CHAL"];
 
     // TeamSide: home 0, away 1; 3, a player on neither.
@@ -109,8 +110,8 @@ public static class GameSetupHandlers
         Setup(SetChallengeGameInfo, (body, _, _) => Whole(body, "CHAL", ChallengeTags) is { } challenge
             ? new SetupChange(Game: [("challengeinfo", AttributeText.Write(challenge))])
             : Incomplete());
-        // The strategies' attribute is unknown: only the version changes.
-        Own(SetStrategyInfoList, (body, _) => Side(body) is null ? Incomplete() : new SetupChange());
+        // The match takes a side's strategies from this attribute (T-138, R-045).
+        Own(SetStrategyInfoList, (body, _) => Side(body) is { } side ? StrategyAttribute(body, side) : Incomplete());
         // From the ready step to the start of the match (T-131, R-042 section 3).
         handlers[(Component, SetReadyFlag)] = request => groups.Change(
             Integer(request.Body, "GSTI"), (_, kept) => Readying(request.Body, kept));
@@ -308,6 +309,26 @@ public static class GameSetupHandlers
 
     private static (string Name, string Value) Sided(string name, long side, TdfStruct message) =>
         (string.Create(CultureInfo.InvariantCulture, $"{name}_{side}"), AttributeText.Write(message));
+
+    // The attribute is a list of {strategy, value}, the values of each message in tag order. The
+    // game leaves the list out when a side has none to send; then only the version changes.
+    private static SetupChange StrategyAttribute(TdfStruct body, long side)
+    {
+        if (Field(body, "STRA") is not { } sent)
+        {
+            return new SetupChange();
+        }
+
+        if (sent is not TdfList list || !list.Items.All(item => item is TdfStruct message
+            && message.Fields.Select(f => f.Tag).Order(StringComparer.Ordinal).SequenceEqual(StrategyTags)
+            && message.Fields.All(f => f.Value is TdfInteger)))
+        {
+            return Incomplete();
+        }
+
+        var value = string.Join(',', list.Items.Select(item => "{" + AttributeText.Write((TdfStruct)item) + "}"));
+        return new SetupChange(Game: [(string.Create(CultureInfo.InvariantCulture, $"strategiesinfo_{side}"), value)]);
+    }
 
     // A message with exactly these numbers: with one left out, its text form would be read shifted.
     private static TdfStruct? Whole(TdfStruct? holder, string tag, string[] tags) =>

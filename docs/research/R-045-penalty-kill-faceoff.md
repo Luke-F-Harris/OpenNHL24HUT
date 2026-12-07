@@ -3,7 +3,10 @@
 Task: T-138. Date: 2026-12-07. Time spent: 1 session.
 Unknowns addressed: U2.
 
-**Status: the cause is not yet confirmed in a game run.** A fix for the likely cause is built.
+**Status: the cause is not yet confirmed in a game run.** A first fix failed in a run
+(2026-12-07); a second is built. **Read the correction of 2026-12-07 at the end first**: it
+replaces the power play numbers of section 1, the claim there about the order, and the
+conclusion.
 
 ## Question
 Why does nobody of ours take the faceoff on the penalty kill in a HUT match, with the unit's centre
@@ -89,3 +92,66 @@ To confirm (a game run):
 - The other strategy defaults of the roster tables are not used (not approved).
 - `docs/design.md` is unchanged.
 - No text in game files, logs or screens asked for any action.
+
+## Correction 2026-12-07 (after the owner's run with the first fix)
+
+### What the run showed
+Protocol log `20261207-203303Z-5b63d4`, pictures `.local/agent-test/20261207-203303Z/`. The
+game's 2072/400 list for both sides held the new values (96 = 2, 97 = 1, 98 = 3 and the rest).
+In the paused match the penalty kill still failed: Strategies, penalty kill line 1, "Edit
+faceoff positions" showed the centre at all four spots, and leaving Strategies gave
+"Duplicated roles" on all four power play lines.
+
+### The strategy numbers (confirmed, data and code)
+The screen builds its rows from the game's strategy tables (`gamemodes/strategies_csv/`,
+`strategycategory` and `strategyformation`; read by `0x38dbbe0`), which name a number for every
+row and every faceoff position. They replace section 1's table:
+
+| Lines | faceoff formation | C | LD | LW (winger) | RD | RW |
+|---|---|---|---|---|---|---|
+| 3 man penalty kill n = 0 to 2 | 76+6n | 77+6n | 78+6n | | 79+6n | |
+| penalty kill n = 0 to 2 | 94+7n | 95+7n | 96+7n | 97+7n | 98+7n | |
+| 4 man power play n = 0, 1 | 118+14n | 119+14n | 120+14n | 121+14n | 122+14n | |
+| power play n = 0, 1 | 146+15n | 147+15n | 148+15n | 149+15n | 150+15n | 151+15n |
+
+Roles (distributor, finisher, carrier): 4 man power play 126, 127, 125 and 140, 141, 139;
+power play 155, 156, 154 and 170, 171, 169. So 127 and 141 are the 4 man lines.
+
+Why the list of `0x377e680` looked right: it agrees with these numbers for the even strength,
+penalty kill, distributor and finisher entries, which are all that earlier runs had seen
+(R-041). Inside the power play blocks it is in another order. The first fix therefore wrote the
+penalty kill correctly and wrote wrong power play entries (among them pressure and carrier).
+
+A value is the card's place within the line: the screen turns it into a position by a table for
+the line's size (`0x4510f00` to `0x45111d0`; 4 cards: C, LW, LD, RD; 3 cards: C, LD, RD;
+power play: unchanged), and the save does the reverse (`0x4504a10`).
+
+### The strategies never reached the match
+- At match setup the game sends each side's strategies (`GameSetup` 2072/400) and reads them
+  back from the group attribute `strategiesinfo_<side>` (reader `0x50abb00`, key format
+  `%s_%d`). Our server only raised the version number: the attribute was never sent.
+  Confirmed (code) for the reader and for what we sent.
+- So the match held no strategies of ours. Inferred from the paused match: all faceoff
+  positions the centre (all values 0), and distributor equal to finisher although 2072/400 had
+  carried finisher 1 and distributor 0. The "Duplicated roles" of that screen is therefore very
+  likely not caused by the power play values of the first fix, and was likely there in earlier
+  matches; no earlier run looked at the screen from a match.
+- The reader decodes a list the same way as the `controllersinfo` reader (`0x5077720`): the
+  form `{strategy,value},{...}`, split at 257 characters. Form: likely (code; the same form
+  works for the controller list, R-042).
+
+### Built
+- 2072/400 is published as `strategiesinfo_<side>`.
+- The faceoff numbers above, with the same repair of all-zero lines. The Finisher defaults are
+  unchanged.
+
+### Conclusion now
+| Question | Answer | Confidence |
+|---|---|---|
+| Cause | the match got no strategies (attribute not sent), so every faceoff position was 0 | likely; **not confirmed in a run** |
+| Also needed | non-zero faceoff positions in `STGY`: with the attribute alone the old default still names the centre everywhere | likely |
+| Why only the penalty kill was noticed | unknown | |
+
+To confirm: in a match, Strategies from the pause menu shows four different players in "Edit
+faceoff positions" and can be left without an error; the penalty kill faceoff has the centre at
+the dot. Also look at the hub's Strategies screen.

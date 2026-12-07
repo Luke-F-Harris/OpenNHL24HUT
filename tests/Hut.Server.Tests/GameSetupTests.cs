@@ -119,6 +119,32 @@ public sealed partial class GameGroupTests
         Assert.Equal($"0,0,0,2,1,1,0,0,1,0,{User},64,0,0,0,0,0", game["gamestateinfo"]);
     }
 
+    // T-138 (R-045): the game reads each side's strategies back from the group, as a list of
+    // {strategy, value} in the form of its other list attributes.
+    [Fact]
+    public void The_strategies_set_for_a_side_become_that_sides_attribute()
+    {
+        var server = Joined(out var group);
+
+        var result = server.Send(GameSetup, Strategies, StrategyList(group, 1, (96, 2), (127, 1)));
+
+        Assert.Equal("{96,2},{127,1}", Map(Published(result, GameAttributes))["strategiesinfo_1"]);
+    }
+
+    [Fact]
+    public void A_long_strategy_list_is_published_in_pieces()
+    {
+        var server = Joined(out var group);
+        var list = Enumerable.Range(0, 60).Select(n => (100L + n, 1L)).ToArray();
+
+        var game = Map(Published(server.Send(GameSetup, Strategies, StrategyList(group, 0, list)), GameAttributes));
+
+        Assert.Equal(257, game["strategiesinfo_0"].Length);
+        Assert.Equal(
+            string.Join(',', list.Select(s => $"{{{s.Item1},{s.Item2}}}")),
+            game["strategiesinfo_0"] + game["strategiesinfo_0_0"]);
+    }
+
     [Theory]
     [InlineData(ControllerSettings)]
     [InlineData(Strategies)]
@@ -356,6 +382,14 @@ public sealed partial class GameGroupTests
 
     private static byte[] Valid(long group, long state) =>
         Encode(Field("GRUP", group), Field("HOPV", 1), Field("VLDS", state));
+
+    private static byte[] StrategyList(long group, long side, params (long Strategy, long Value)[] list) => Encode(
+        Field("GRUP", group),
+        Field("SIDE", side),
+        new TdfField("STRA", new TdfList(
+            TdfType.Message,
+            list.Select(s => (TdfValue)new TdfStruct([Field("STRA", s.Strategy), Field("VALU", s.Value)])).ToList())),
+        Field("USRI", User));
 
     private static byte[] StartLines(long group, long user, long side, long defence, long offence) => Encode(
         Field("GRUP", group),

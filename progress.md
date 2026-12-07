@@ -1870,3 +1870,12 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Docs: `docs/research/R-045-penalty-kill-faceoff.md`, `docs/protocol.md` (T-138 entry). Working notes `.local/research/t138/notes.md`.
 - Result: passes=false.
 - Next: the owner plays a match with this server, takes a penalty and pauses at or after the faceoff.
+
+## 2026-12-07 - WIP T-138: second fix after the owner's run
+- Agent: Claude. No game run by this agent, server not started, saved club untouched.
+- The owner's run with the first fix: still broken (protocol session `20261207-203303Z-5b63d4`).
+- Found: the match never got our strategies (the server did not send the attribute `strategiesinfo_<side>`), and the first fix had wrong power play numbers.
+- Built: the attribute is sent; faceoff numbers taken from the game's strategy tables. Tests added.
+- Docs: R-045 (correction), `docs/protocol.md`.
+- Result: passes=false.
+- Next: a match with this server; look at "Edit faceoff positions" from the pause menu and at a penalty kill faceoff.

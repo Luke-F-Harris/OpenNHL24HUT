@@ -26,12 +26,12 @@ public static class LineupShape
     [
         // 3 man penalty kill, lines 1 to 3: C, LD, RD.
         [77, 78, 79], [83, 84, 85], [89, 90, 91],
-        // Penalty kill, lines 1 to 3: C, winger, LD, RD (the game numbers them C, LD, LW, RD).
+        // Penalty kill, lines 1 to 3: C, winger, LD, RD (numbered C, LD, winger, RD).
         [95, 97, 96, 98], [102, 104, 103, 105], [109, 111, 110, 112],
-        // 4 man power play, lines 1 and 2: C, winger, LD, RD (numbered LW, C, LD, RD).
-        [123, 122, 124, 125], [137, 136, 138, 139],
-        // Power play, lines 1 and 2: LW, C, RW, LD, RD.
-        [150, 151, 152, 153, 154], [165, 166, 167, 168, 169],
+        // 4 man power play, lines 1 and 2: C, winger, LD, RD (numbered C, LD, winger, RD).
+        [119, 121, 120, 122], [133, 135, 134, 136],
+        // Power play, lines 1 and 2: LW, C, RW, LD, RD (numbered C, LD, LW, RD, RW).
+        [149, 147, 151, 148, 150], [164, 162, 166, 163, 165],
     ];
 
     /// <summary>
