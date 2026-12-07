@@ -1847,3 +1847,8 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 ## 2026-12-07 - Plan: T-138
 - Owner play test: on the penalty kill, in HUT only, nobody of ours takes the faceoff and the centre stands inside another skater. Owner approved a task to find and fix it ("you can add the 138 task").
 - No product code changed.
+
+
+## 2026-12-07 - Plan: T-139
+- Owner: "Yes its 60 in game. Try to do 144." Added T-139 (spike: a higher frame rate).
+- No product code changed.

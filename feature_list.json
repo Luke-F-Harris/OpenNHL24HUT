@@ -1647,5 +1647,18 @@
       "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
     "passes": false
+  },
+  {
+    "id": "T-139",
+    "milestone": "M5",
+    "description": "Spike: a higher frame rate, aiming at 144 (the game runs at 60 in play). Try the emulator's settings first, then a memory patch in the patch file or an emulator change if needed, never a change to the game folder; keep what works with the game at its normal speed. Finding in docs/research/R-046-frame-rate.md.",
+    "req_ids": ["REQ-100", "REQ-111", "REQ-131", "REQ-142"],
+    "verification_steps": [
+      "docs/research/R-046-frame-rate.md states, with measurements and a confidence for each: the frame rate in play before and after, whether the game's clock and motion run at normal speed, what happens in replays, cutscenes and menus, what was changed and how to undo it, what was not achieved and why, and what is unknown.",
+      "MANUAL: with the settings that are kept, a match measures above 60 frames a second and the game clock runs at the same speed against real time as at 60, or the finding says that this was not achieved and the settings are as before.",
+      "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0 and a club saved before the run is backed up first and put back.",
+      "check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
   }
 ]
