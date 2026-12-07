@@ -1852,3 +1852,13 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 ## 2026-12-07 - Plan: T-139
 - Owner: "Yes its 60 in game. Try to do 144." Added T-139 (spike: a higher frame rate).
 - No product code changed.
+
+## 2026-12-07 - T-139: a higher frame rate (spike)
+- Agent: Claude, four agent game runs with the real server; no code, patch or emulator change.
+- Found: emulator setting `GPU.vblank_frequency` 60 to 144 gives about 108-118 frames a second in play (was 60) and 144 in menus; the game clock against real time is unchanged (Squad Battles 9.98 vs 9.996 game seconds a second). A steady 144 is not reached.
+- KEPT, outside the repository: `.local/emu/user/config.json` `vblank_frequency` = 144. Undo: set it back to 60.
+- Not judged: how it feels to play, sound, the 60 Hz screen, full screen, a whole match.
+- Docs: `docs/research/R-046-frame-rate.md`.
+- Runs: pictures `.local/agent-test/20261207-192144Z`, `192845Z`, `193813Z`, `194728Z`. The first two entered Play Now (CPU against CPU), not HUT, because the title screen ignores pad_down: at the title press cross, then r1 (Online tab), then cross for HUT.
+- Checks: net-report (strict) and snapshot-game -Compare exit 0 after every run; club put back from `.local/owner-test/2026-12-07/` (sha256 d34480c5...); game and server stopped, firewall rules kept.
+- Result: passes=true.
