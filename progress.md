@@ -1817,6 +1817,6 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Agent: Claude. No game run.
 - Built: `catalog.db` format version 2: `player.jersey_number` (roster `jersey`, 1 to 99, else empty) and table `stock_jersey` (team_id, jersey_index, is_default, is_light, style, variant) from `stockteamjerseys` (its team column is `teamid`). `hut-extract` and `check` print both counts; the server, `hut-admin` and `check` refuse version 1 with the usual message. The server does not read the new data yet (T-137).
 - Verified: `dotnet test Hut.sln` (new made-up-data tests); extraction from the installed game: 9067 jersey numbers, 2278 stock jerseys, content hash d17591f5...; players, attributes and teams identical to the old catalog; all 20 card ids of the saved club present; `hut-admin club` reads it. `snapshot-game.ps1 -Compare`, `init.ps1`, `check-repo.ps1` exit 0. `club.db` unchanged (sha256 32409f03...).
-- Old catalog kept at `.local	136\catalog-v1-before.db` (sha256 d45e5ea2...).
+- Old catalog kept at `.local\t136\catalog-v1-before.db` (sha256 d45e5ea2...).
 - Result: passes=true.
 - Next: T-137 (510 of the 531 teams have both a default dark and a default light jersey).
