@@ -133,11 +133,11 @@ public sealed class SavedClubTests : IDisposable
     [Fact]
     public void A_catalog_of_another_format_version_fails_the_creation()
     {
-        MadeUpCatalog.Write(world.CatalogPath, world.Pool, version: "2");
+        MadeUpCatalog.Write(world.CatalogPath, world.Pool, version: "1");
 
         var result = world.Start().Send(CardHouseHandlers.Login, CatalogWorld.Login(1, "Keepers", "KEP"));
 
-        Assert.Contains("format version 2", result.ReplyNote);
+        Assert.Contains("has format version 1; this program reads version 2.", result.ReplyNote);
         Assert.Null(world.Store.Load());
     }
 

@@ -15,7 +15,7 @@ public sealed class CatalogReadException(string message, Exception? inner = null
 public sealed class CatalogReader
 {
     /// <summary>The catalog format this reader understands (the meta row schema_version).</summary>
-    public const int SchemaVersion = 1;
+    public const int SchemaVersion = 2;
 
     private readonly string path;
 

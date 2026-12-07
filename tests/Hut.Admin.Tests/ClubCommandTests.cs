@@ -81,6 +81,18 @@ public sealed class ClubCommandTests : IDisposable
     }
 
     [Fact]
+    public void A_catalog_of_an_earlier_format_is_refused_with_the_usual_message()
+    {
+        Save("Keepers", "KEP", 10);
+        MadeUpCatalog.Write(CatalogReader.PathIn(root), MadeUpCatalog.Pool(2), version: "1");
+
+        var (code, _, error) = Run();
+
+        Assert.Equal(1, code);
+        Assert.Contains("has format version 1; this program reads version 2.", error);
+    }
+
+    [Fact]
     public void A_balance_that_differs_from_the_ledger_is_reported_and_fails()
     {
         Save("Keepers", "KEP", 10);

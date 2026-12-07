@@ -2532,7 +2532,8 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   numbers on the ice and in the pause menu.
 - Inferred: the jersey number within a team is the row (`jerseyindex`) of the roster's stock jersey
   table (fits five pictures; `variant` not excluded). The roster's player table has a number
-  (`jersey`, 1 to 99) for every player; not in `catalog.db` yet.
+  (`jersey`, 1 to 99) for every player; in `catalog.db` since T-136 (format version 2, with the
+  stock jerseys), not sent to the game yet (T-137).
 - Unknown: `JERS` against `JERO` when both are sent; equal numbers in a team; team numbers above 530.
 - Colours: the picture's wrong colours of 2026-12-03 on were the game's accessibility option "Color
   blindness" (Tritanopia), saved in the game profile; not a server field (R-043 section 5).

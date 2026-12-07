@@ -4,7 +4,7 @@ using Microsoft.Data.Sqlite;
 namespace Hut.Tests.Shared;
 
 /// <summary>
-/// A made-up catalog.db in the format hut-extract writes (version 1), for tests. Nothing here comes
+/// A made-up catalog.db in the format hut-extract writes (version 2), for tests. Nothing here comes
 /// from a game file: every player and team is invented. Linked into the test projects that read a
 /// catalog.
 /// </summary>
@@ -88,7 +88,7 @@ internal static class MadeUpCatalog
     /// <summary>The teams the pool uses: 0 to 31.</summary>
     public static IEnumerable<int> Teams() => Enumerable.Range(0, 32);
 
-    public static void Write(string path, IEnumerable<Player> players, IEnumerable<int>? teams = null, string version = "1")
+    public static void Write(string path, IEnumerable<Player> players, IEnumerable<int>? teams = null, string version = "2")
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
         File.Delete(path);
@@ -100,7 +100,7 @@ internal static class MadeUpCatalog
             Run(
                 connection,
                 "CREATE TABLE player (game_id INTEGER PRIMARY KEY, art_id INTEGER NOT NULL, first_name TEXT NOT NULL, "
-                + "last_name TEXT NOT NULL, position INTEGER NOT NULL, team INTEGER NOT NULL, overall INTEGER, has_portrait INTEGER NOT NULL)");
+                + "last_name TEXT NOT NULL, position INTEGER NOT NULL, team INTEGER NOT NULL, overall INTEGER, has_portrait INTEGER NOT NULL, jersey_number INTEGER)");
             Run(
                 connection,
                 "CREATE TABLE player_attribute (game_id INTEGER NOT NULL, name TEXT NOT NULL, value INTEGER NOT NULL, "
@@ -108,12 +108,16 @@ internal static class MadeUpCatalog
             Run(
                 connection,
                 "CREATE TABLE team (team_id INTEGER PRIMARY KEY, name TEXT NOT NULL, abbreviation TEXT NOT NULL, league INTEGER NOT NULL, team_type INTEGER NOT NULL)");
+            Run(
+                connection,
+                "CREATE TABLE stock_jersey (team_id INTEGER NOT NULL, jersey_index INTEGER NOT NULL, is_default INTEGER NOT NULL, "
+                + "is_light INTEGER NOT NULL, style INTEGER NOT NULL, variant INTEGER NOT NULL, PRIMARY KEY (team_id, jersey_index)) WITHOUT ROWID");
             Run(connection, "INSERT INTO meta (key, value) VALUES ('schema_version', $v)", ("$v", version));
             foreach (var p in players)
             {
                 Run(
                     connection,
-                    "INSERT INTO player VALUES ($id, $art, $first, $last, $pos, $team, $overall, $portrait)",
+                    "INSERT INTO player VALUES ($id, $art, $first, $last, $pos, $team, $overall, $portrait, NULL)",
                     ("$id", p.GameId),
                     ("$art", p.ArtId),
                     ("$first", p.FirstName),

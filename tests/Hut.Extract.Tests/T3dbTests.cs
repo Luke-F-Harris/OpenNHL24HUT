@@ -7,7 +7,7 @@ namespace Hut.Extract.Tests;
 
 internal static class MadeUpRoster
 {
-    public static Dictionary<string, object> Bio(int id, string first, string last, int art, int position, int team) => new()
+    public static Dictionary<string, object> Bio(int id, string first, string last, int art, int position, int team, int jersey = 0) => new()
     {
         ["game_id"] = (long)id,
         ["firstname"] = first,
@@ -15,6 +15,7 @@ internal static class MadeUpRoster
         ["artid"] = (long)art,
         ["positionprimary"] = (long)position,
         ["team"] = (long)team,
+        ["jersey"] = (long)jersey,
     };
 
     public static List<Table> Tables(IReadOnlyList<IReadOnlyDictionary<string, object>?>? bio = null) =>
@@ -26,11 +27,12 @@ internal static class MadeUpRoster
             new("artid", "arti", Kind.Number, 16),
             new("positionprimary", "posi", Kind.Number, 3, -1),
             new("team", "team", Kind.Number, 10, -1),
+            new("jersey", "jrsy", Kind.Number, 7),
         ], bio ??
         [
-            Bio(100, "Anna", "Alder", 5000, 0, 3),
-            Bio(101, "Bo", "Birch", 5001, 5, -1),
-            Bio(102, "Cy", "Cedar", 5002, 3, 31),
+            Bio(100, "Anna", "Alder", 5000, 0, 3, 17),
+            Bio(101, "Bo", "Birch", 5001, 5, -1, 99),
+            Bio(102, "Cy", "Cedar", 5002, 3, 31, 1),
             Bio(103, "Di", "Dune", 5003, 1, 12),
         ]),
         new("exhibitionskaterai", "skat", [
@@ -193,7 +195,9 @@ public class PlayerCatalogTests
         Assert.Equal(1, catalog.WithoutRatings); // player 103 has no rating record
 
         var skater = catalog.Players[0];
-        Assert.Equal(new PlayerRecord(100, 5000, "Anna", "Alder", 0, 3, 81, skater.Attributes), skater);
+        Assert.Equal(new PlayerRecord(100, 5000, "Anna", "Alder", 0, 3, 81, skater.Attributes, 17), skater);
+        // Player 103 has 0, which is no number.
+        Assert.Equal([17, 99, 1, null], catalog.Players.Select(p => p.JerseyNumber));
         Assert.Equal(new Dictionary<string, int> { ["skill_overall"] = 81, ["skill_skate"] = 77, ["c_speed"] = 90 }, skater.Attributes);
         Assert.False(skater.IsGoalie);
 
@@ -206,6 +210,17 @@ public class PlayerCatalogTests
         var unrated = catalog.Players[3];
         Assert.Null(unrated.Overall);
         Assert.Empty(unrated.Attributes);
+    }
+
+    [Fact]
+    public void A_roster_without_the_jersey_field_gives_no_numbers()
+    {
+        var tables = MadeUpRoster.Tables();
+        var meta = Encoding.UTF8.GetString(MetaBytes(tables)).Replace("shortname=\"jrsy\"", "shortname=\"zzzz\"", StringComparison.Ordinal);
+
+        var catalog = PlayerCatalog.Read(T3dbDatabase.Open(DbBytes(tables), Encoding.UTF8.GetBytes(meta)));
+
+        Assert.All(catalog.Players, p => Assert.Null(p.JerseyNumber));
     }
 
     [Fact]

@@ -37,6 +37,31 @@ public sealed class CatalogTests : IDisposable
         return tables;
     }
 
+    private static Dictionary<string, object> Jersey(long team, long index, long isDefault, long light, long style, long variant) => new()
+    {
+        ["teamid"] = team,
+        ["jerseyindex"] = index,
+        ["isdefault"] = isDefault,
+        ["islightcolor"] = light,
+        ["style"] = style,
+        ["variant"] = variant,
+    };
+
+    private static List<Table> RosterWithJerseys()
+    {
+        var tables = RosterWithTeams();
+        tables.Add(new("stockteamjerseys", "jrsT", [
+            new("teamid", "tmid", Kind.Number, 10),
+            new("jerseyindex", "jidx", Kind.Number, 8),
+            new("isdefault", "isdf", Kind.Number, 2),
+            new("islightcolor", "lght", Kind.Number, 1),
+            new("style", "styl", Kind.Number, 2),
+            new("variant", "vart", Kind.Number, 7),
+        ],
+        [Jersey(31, 0, 1, 0, 2, 110), Jersey(3, 1, 1, 1, 0, 4), Jersey(3, 0, 0, 0, 1, 7)]));
+        return tables;
+    }
+
     private int Write(List<Table> tables, params int[] portraits) =>
         ExtractCli.WriteCatalog(DbBytes(tables), MetaBytes(tables), portraits.ToHashSet(), CatalogFile, new StringWriter(), new StringWriter());
 
@@ -61,7 +86,7 @@ public sealed class CatalogTests : IDisposable
     {
         Assert.Equal(0, Write(RosterWithTeams(), 5000, 5002));
 
-        Assert.Equal(["1"], Query(CatalogFile, "SELECT value FROM meta WHERE key = 'schema_version'", r => r.GetString(0)));
+        Assert.Equal(["2"], Query(CatalogFile, "SELECT value FROM meta WHERE key = 'schema_version'", r => r.GetString(0)));
         var players = Query(
             CatalogFile,
             "SELECT game_id, art_id, first_name, last_name, position, team, overall, has_portrait FROM player ORDER BY game_id",
@@ -102,6 +127,70 @@ public sealed class CatalogTests : IDisposable
         Write(MadeUpRoster.Tables());
         Assert.Empty(Query(CatalogFile, "SELECT team_id FROM team", r => r.GetInt32(0)));
         Assert.Equal(4, CatalogWriter.Count(CatalogFile).Players);
+    }
+
+    [Fact]
+    public void Each_player_has_his_jersey_number_or_none()
+    {
+        Write(RosterWithJerseys());
+
+        Assert.Equal(
+            [(100, (int?)17), (101, 99), (102, 1), (103, null)],
+            Query(CatalogFile, "SELECT game_id, jersey_number FROM player ORDER BY game_id", r => (r.GetInt32(0), r.IsDBNull(1) ? (int?)null : r.GetInt32(1))));
+        Assert.Equal(3, CatalogWriter.Count(CatalogFile).JerseyNumbers);
+    }
+
+    [Fact]
+    public void Stock_jerseys_are_written_and_a_roster_without_the_table_gives_none()
+    {
+        Write(RosterWithJerseys());
+        Assert.Equal(
+            [(3, 0, 0, 0, 1, 7), (3, 1, 1, 1, 0, 4), (31, 0, 1, 0, 2, 110)],
+            Query(
+                CatalogFile,
+                "SELECT team_id, jersey_index, is_default, is_light, style, variant FROM stock_jersey ORDER BY team_id, jersey_index",
+                r => (r.GetInt32(0), r.GetInt32(1), r.GetInt32(2), r.GetInt32(3), r.GetInt32(4), r.GetInt32(5))));
+        Assert.Equal(3, CatalogWriter.Count(CatalogFile).StockJerseys);
+        var withJerseys = CatalogWriter.ContentHash(CatalogFile);
+
+        Write(RosterWithTeams());
+
+        Assert.Equal(0, CatalogWriter.Count(CatalogFile).StockJerseys);
+        Assert.NotEqual(withJerseys, CatalogWriter.ContentHash(CatalogFile));
+    }
+
+    [Fact]
+    public void Check_and_extract_print_the_jersey_counts()
+    {
+        var tables = RosterWithJerseys();
+        var written = new StringWriter();
+        var checkedText = new StringWriter();
+
+        ExtractCli.WriteCatalog(DbBytes(tables), MetaBytes(tables), new HashSet<int>(), CatalogFile, written, new StringWriter());
+        Assert.Equal(0, ExtractCli.Check(CatalogFile, null, checkedText, new StringWriter()));
+
+        foreach (var text in new[] { written.ToString(), checkedText.ToString() })
+        {
+            Assert.Contains("3 jersey numbers, 3 stock jerseys, format version 2", text, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void Check_refuses_a_catalog_of_an_earlier_format_with_the_usual_message()
+    {
+        Write(RosterWithTeams());
+        using (var connection = new SqliteConnection($"Data Source={CatalogFile};Pooling=False"))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "UPDATE meta SET value = '1' WHERE key = 'schema_version'; DROP TABLE stock_jersey";
+            command.ExecuteNonQuery();
+        }
+
+        var error = new StringWriter();
+
+        Assert.Equal(1, ExtractCli.Check(CatalogFile, null, new StringWriter(), error));
+        Assert.Contains("has format version 1; this program reads version 2.", error.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -164,7 +253,7 @@ public sealed class CatalogTests : IDisposable
 
         // Two players with the same game number cannot be stored: the run fails part way through.
         var twice = new PlayerRecord(7, 1, "A", "B", 0, 1, 50, new Dictionary<string, int>());
-        var error = Assert.Throws<CatalogException>(() => CatalogWriter.Write(CatalogFile, [twice, twice], new HashSet<int>(), []));
+        var error = Assert.Throws<CatalogException>(() => CatalogWriter.Write(CatalogFile, [twice, twice], new HashSet<int>(), [], []));
 
         Assert.Contains("could not be written", error.Message, StringComparison.Ordinal);
         Assert.Equal(before, CatalogWriter.ContentHash(CatalogFile));

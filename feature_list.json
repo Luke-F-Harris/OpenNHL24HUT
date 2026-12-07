@@ -1619,7 +1619,7 @@
       "With the installed game, read only, extraction writes a new catalog.db whose check output shows a count of jersey numbers and of stock jerseys; the previous catalog.db is copied aside first; snapshot-game.ps1 -Compare exits 0.",
       "docs are updated where the command's output or use changes; check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-137",

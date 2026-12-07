@@ -27,7 +27,7 @@ public sealed class CatalogReaderAgreementTests : IDisposable
             100, 5000, "Anna", "Alder", 0, 3, 81, new Dictionary<string, int> { ["skill_skate"] = 70, ["skill_shoot"] = 64 });
         var unrated = new PlayerRecord(101, 5001, "Bo", "Birch", 5, -1, null, new Dictionary<string, int>());
         CatalogWriter.Write(
-            path, [unrated, skater], new HashSet<int> { 5000 }, [new TeamRecord(3, "Made Up Foxes", "MUF", 0, 0)]);
+            path, [unrated, skater], new HashSet<int> { 5000 }, [new TeamRecord(3, "Made Up Foxes", "MUF", 0, 0)], [new JerseyRecord(3, 0, 1, 0, 0, 0)]);
 
         var reader = CatalogReader.Open(path);
         var players = reader.Players();

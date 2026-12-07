@@ -163,7 +163,7 @@ public static class ExtractCli
 
     /// <summary>
     /// The whole chain: index, chunks, loose-file list, the roster database and its description unpacked in
-    /// memory, the players, teams and portrait names, then the catalog written to <paramref name="catalogPath"/>.
+    /// memory, the players, teams, stock jerseys and portrait names, then the catalog written to <paramref name="catalogPath"/>.
     /// Counts only are printed.
     /// </summary>
     public static int Extract(ArchiveIndex index, IBlockDecompressor decompressor, string catalogPath, TextWriter output, TextWriter error)
@@ -192,7 +192,7 @@ public static class ExtractCli
     }
 
     /// <summary>
-    /// Reads players and teams from the bytes of a roster database and its description and writes the catalog
+    /// Reads players, teams and stock jerseys from the bytes of a roster database and its description and writes the catalog
     /// atomically (see <see cref="CatalogWriter.Write"/>). Prints counts only, never names.
     /// </summary>
     public static int WriteCatalog(byte[] database, byte[] description, IReadOnlySet<int> portraits, string catalogPath, TextWriter output, TextWriter error)
@@ -202,9 +202,9 @@ public static class ExtractCli
             var db = T3dbDatabase.Open(database, description);
             var players = PlayerCatalog.Read(db);
             var teams = TeamCatalog.Read(db);
-            CatalogWriter.Write(catalogPath, players.Players, portraits, teams);
+            CatalogWriter.Write(catalogPath, players.Players, portraits, teams, JerseyCatalog.Read(db));
             var counts = CatalogWriter.Count(catalogPath);
-            output.WriteLine($"Catalog written: {counts.Players} players ({counts.WithPortrait} with a portrait asset), {counts.Attributes} attribute values, {counts.Teams} teams, format version {counts.SchemaVersion}; {players.WithoutRatings} players without a rating record");
+            output.WriteLine($"Catalog written: {counts.Players} players ({counts.WithPortrait} with a portrait asset), {counts.Attributes} attribute values, {counts.Teams} teams, {counts.JerseyNumbers} jersey numbers, {counts.StockJerseys} stock jerseys, format version {counts.SchemaVersion}; {players.WithoutRatings} players without a rating record");
             output.WriteLine($"Content hash: {CatalogWriter.ContentHash(catalogPath)}");
             return 0;
         }
@@ -222,7 +222,7 @@ public static class ExtractCli
         {
             catalogPath ??= CatalogPath(HutConfig.Load(configPath ?? Path.Combine("config", "hut.jsonc")).LocalRoot);
             var counts = CatalogWriter.Count(catalogPath);
-            output.WriteLine($"Catalog: {counts.Players} players ({counts.WithPortrait} with a portrait asset), {counts.Attributes} attribute values, {counts.Teams} teams, format version {counts.SchemaVersion}");
+            output.WriteLine($"Catalog: {counts.Players} players ({counts.WithPortrait} with a portrait asset), {counts.Attributes} attribute values, {counts.Teams} teams, {counts.JerseyNumbers} jersey numbers, {counts.StockJerseys} stock jerseys, format version {counts.SchemaVersion}");
             output.WriteLine($"Content hash: {CatalogWriter.ContentHash(catalogPath)}");
             return 0;
         }
@@ -282,7 +282,7 @@ public static class ExtractCli
             output.WriteLine($"Players: {players.Count} ({players.Count(p => p.IsGoalie)} goalies; without a rating record: {catalog.WithoutRatings})");
             output.WriteLine("By position (0 C, 1 LW, 2 RW, 3 LD, 4 RD, 5 G): " + string.Join(", ", players.GroupBy(p => p.Position).OrderBy(g => g.Key).Select(g => $"{g.Key}: {g.Count()}")));
             output.WriteLine($"Distinct teams: {players.Select(p => p.Team).Distinct().Count()}; distinct game numbers: {players.Select(p => p.GameId).Distinct().Count()}; distinct picture numbers: {players.Select(p => p.ArtId).Distinct().Count()}");
-            output.WriteLine("Fields read per player: game_id, artid, firstname, lastname, positionprimary, team, skill_overall, and the skill_ and c_ columns of the rating record");
+            output.WriteLine("Fields read per player: game_id, artid, firstname, lastname, positionprimary, team, skill_overall, jersey, and the skill_ and c_ columns of the rating record");
             foreach (var (label, group) in new[] { ("Skater", players.Where(p => !p.IsGoalie && p.Overall is not null)), ("Goalie", players.Where(p => p.IsGoalie && p.Overall is not null)) })
             {
                 var sample = group.FirstOrDefault();

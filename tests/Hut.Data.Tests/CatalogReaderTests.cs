@@ -46,14 +46,16 @@ public sealed class CatalogReaderTests : IDisposable
         Assert.Throws<CatalogReadException>(() => CatalogReader.Open(CatalogPath));
     }
 
-    [Fact]
-    public void Another_format_version_is_reported()
+    [Theory]
+    [InlineData("1")] // a catalog from before the jersey data (T-136)
+    [InlineData("3")]
+    public void Another_format_version_is_reported(string version)
     {
-        MadeUpCatalog.Write(CatalogPath, MadeUpCatalog.Pool(1), version: "2");
+        MadeUpCatalog.Write(CatalogPath, MadeUpCatalog.Pool(1), version: version);
 
         var error = Assert.Throws<CatalogReadException>(() => CatalogReader.Open(CatalogPath));
 
-        Assert.Contains("version 2", error.Message);
+        Assert.Contains($"has format version {version}; this program reads version 2.", error.Message);
     }
 
     [Fact]

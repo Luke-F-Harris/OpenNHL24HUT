@@ -13,6 +13,7 @@ namespace Hut.Extract.Database;
 /// <param name="Team">The team number (<c>team</c>), as in the <c>exhibitionteams</c> table.</param>
 /// <param name="Overall">The overall rating (<c>skill_overall</c>), or null when the player has no rating record.</param>
 /// <param name="Attributes">Every <c>skill_*</c> and <c>c_*</c> column of the rating record, by field name (empty without a rating record).</param>
+/// <param name="JerseyNumber">The jersey number (<c>jersey</c> of the identity table, R-043), 1 to 99, or null when there is none.</param>
 public sealed record PlayerRecord(
     int GameId,
     int ArtId,
@@ -21,7 +22,8 @@ public sealed record PlayerRecord(
     int Position,
     int Team,
     int? Overall,
-    IReadOnlyDictionary<string, int> Attributes)
+    IReadOnlyDictionary<string, int> Attributes,
+    int? JerseyNumber = null)
 {
     public const int Goalie = 5;
 
@@ -84,7 +86,8 @@ public sealed record PlayerCatalog(IReadOnlyList<PlayerRecord> Players, int With
                 (int)bio.Integer("positionprimary"),
                 (int)bio.Integer("team"),
                 overall,
-                attributes));
+                attributes,
+                bio.TryInteger("jersey") is >= 1 and <= 99 and var number ? (int)number : null));
         }
 
         return new PlayerCatalog(players, without);

@@ -482,9 +482,13 @@ Tool `hut-extract`: reads the installed game folder (read-only) and writes
 T-098: this said `.local\catalog\catalog.db`), which is never committed. The server
 only reads it. The tool writes a temporary file and replaces `catalog.db` when it is
 complete, so a failed run keeps the old catalog; a second run gives the same rows.
-Format version 1 (a `meta` row `schema_version` lets later code detect a change):
-`player(game_id, art_id, first_name, last_name, position, team, overall, has_portrait)`
-for every player of the roster database, unfiltered; `player_attribute(game_id, name,
+Format version 2 (a `meta` row `schema_version` lets later code detect a change; the
+server, `hut-admin` and `hut-extract check` refuse another version; version 2 added the
+jersey data of R-043, T-136: `player.jersey_number`, from the roster's `jersey` column and
+empty when a player has none, and `stock_jersey(team_id, jersey_index, is_default,
+is_light, style, variant)` from `stockteamjerseys`):
+`player(game_id, art_id, first_name, last_name, position, team, overall, has_portrait,
+jersey_number)` for every player of the roster database, unfiltered; `player_attribute(game_id, name,
 value)` with one row per `skill_*` and `c_*` rating column; `team(team_id, name,
 abbreviation, league, team_type)` from `exhibitionteams` (`team_id` is its `index`
 field). `team` is the raw team number (-1 none); which players become cards, and the
