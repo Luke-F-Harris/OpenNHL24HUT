@@ -1862,3 +1862,11 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Runs: pictures `.local/agent-test/20261207-192144Z`, `192845Z`, `193813Z`, `194728Z`. The first two entered Play Now (CPU against CPU), not HUT, because the title screen ignores pad_down: at the title press cross, then r1 (Online tab), then cross for HUT.
 - Checks: net-report (strict) and snapshot-game -Compare exit 0 after every run; club put back from `.local/owner-test/2026-12-07/` (sha256 d34480c5...); game and server stopped, firewall rules kept.
 - Result: passes=true.
+
+## 2026-12-07 - WIP T-138: the penalty kill faceoff
+- Agent: Claude. No game run, server not started, saved club untouched.
+- Likely cause (not confirmed): our strategy values were 0 for "which card stands at which faceoff spot" on every penalty kill and power play line, so every spot named the line's first card.
+- Built: default values give each spot its own card (config and code); saved lines whose spots are all 0 are sent with the defaults (storage unchanged); opponent squads carry the values. Tests added; one existing exact-field list got STGY.
+- Docs: `docs/research/R-045-penalty-kill-faceoff.md`, `docs/protocol.md` (T-138 entry). Working notes `.local/research/t138/notes.md`.
+- Result: passes=false.
+- Next: the owner plays a match with this server, takes a penalty and pauses at or after the faceoff.

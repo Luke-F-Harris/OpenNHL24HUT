@@ -1,4 +1,5 @@
 using Hut.Blaze;
+using Hut.Core.Lineups;
 using Hut.Data;
 
 namespace Hut.Server;
@@ -16,7 +17,9 @@ public static class LineupFields
     /// <summary>
     /// The fields kept with a lineup. A lineup that never saved strategy values (STGY) gets
     /// <paramref name="defaultStrategies"/>, our own set (T-134, R-041 section 4): the Strategies
-    /// screen cannot be left with the game's own all-zero start. Kept values are sent as received.
+    /// screen cannot be left with the game's own all-zero start. Kept values are sent as received,
+    /// but for the faceoff spots of a special team line that are all 0
+    /// (<see cref="LineupShape.WithFaceoffSpots"/>, T-138); what is stored does not change.
     /// </summary>
     /// <exception cref="InvalidOperationException">Kept bytes are not the one field they stand for.</exception>
     public static IReadOnlyList<TdfField> Kept(LineupValues values, IReadOnlyList<long> defaultStrategies) =>
@@ -27,9 +30,14 @@ public static class LineupFields
         }
         .Where(kept => kept.Value is not null)
         .Select(kept => TdfDecoder.Decode(kept.Value).Fields is [var field] && field.Tag == kept.Tag
-            ? field
+            ? (kept.Tag == "STGY" ? Repaired(field) : field)
             : throw new InvalidOperationException($"The kept value of {kept.Tag} is not that field."))
         .ToList();
+
+    private static TdfField Repaired(TdfField field) =>
+        field.Value is TdfList list && list.Items.All(item => item is TdfInteger)
+            ? Strategies(LineupShape.WithFaceoffSpots(list.Items.Select(item => ((TdfInteger)item).Value).ToList()))
+            : field;
 
     private static TdfField Strategies(IReadOnlyList<long> values) => new(
         "STGY", new TdfList(TdfType.Integer, values.Select(v => (TdfValue)new TdfInteger(v)).ToList()));

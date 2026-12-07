@@ -92,4 +92,62 @@ public sealed class LineupShapeTests
 
         Assert.Equal(((1.5 * 90) + (1.2 * 90) + (0.8 * 50)) / 3.5, TeamStrength.OfLineup(lineup, StrengthWeights.Default), 9);
     }
+
+    // T-138 (R-045): the strategy numbers of "who stands at which faceoff spot", one row for each
+    // special team line, in the order of the line's cards (C, winger, LD, RD and so on).
+    private static readonly int[][] FaceoffUnits =
+    [
+        [77, 78, 79], [83, 84, 85], [89, 90, 91],
+        [95, 97, 96, 98], [102, 104, 103, 105], [109, 111, 110, 112],
+        [123, 122, 124, 125], [137, 136, 138, 139],
+        [150, 151, 152, 153, 154], [165, 166, 167, 168, 169],
+    ];
+
+    [Fact]
+    public void The_placeholder_strategies_give_every_faceoff_spot_its_own_player_of_the_line()
+    {
+        var values = LineupShape.PlaceholderStrategies;
+
+        Assert.All(FaceoffUnits, unit =>
+            Assert.Equal(Enumerable.Range(0, unit.Length).Select(i => (long)i), unit.Select(n => values[n])));
+        var others = Enumerable.Range(0, 182).Except(FaceoffUnits.SelectMany(u => u)).Where(n => values[n] != 0);
+        Assert.Equal([127, 141, 156, 171], others);
+    }
+
+    [Fact]
+    public void A_faceoff_unit_that_is_all_zero_is_given_its_players_and_nothing_else_changes()
+    {
+        var kept = Enumerable.Repeat(0L, 182).ToArray();
+        kept[75] = 2;
+        kept[99] = 1;
+
+        var repaired = LineupShape.WithFaceoffSpots(kept);
+
+        Assert.Equal([0L, 1, 2, 3], new[] { 95, 97, 96, 98 }.Select(n => repaired[n]));
+        Assert.All(
+            Enumerable.Range(0, 182).Except(FaceoffUnits.SelectMany(u => u)),
+            n => Assert.Equal(kept[n], repaired[n]));
+        Assert.Equal(0, kept[97]);
+    }
+
+    [Fact]
+    public void A_faceoff_unit_with_any_value_of_its_own_is_left_as_it_is()
+    {
+        var kept = Enumerable.Repeat(0L, 182).ToArray();
+        (kept[95], kept[97], kept[96], kept[98]) = (3, 2, 1, 0);
+        kept[103] = 1;
+
+        var repaired = LineupShape.WithFaceoffSpots(kept);
+
+        Assert.Equal([3L, 2, 1, 0], new[] { 95, 97, 96, 98 }.Select(n => repaired[n]));
+        Assert.Equal([0L, 0, 1, 0], new[] { 102, 104, 103, 105 }.Select(n => repaired[n]));
+    }
+
+    [Fact]
+    public void A_strategy_list_of_another_length_is_not_touched()
+    {
+        long[] values = [3, 0, 7];
+
+        Assert.Equal(values, LineupShape.WithFaceoffSpots(values));
+    }
 }

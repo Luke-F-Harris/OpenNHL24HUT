@@ -1,4 +1,5 @@
 using Hut.Blaze;
+using Hut.Core.Lineups;
 using Hut.Core.Strength;
 using Hut.Tests.Shared;
 
@@ -165,7 +166,7 @@ public sealed class OpponentSquadTests : IDisposable
         {
             var squad = Squad(session, opponent);
 
-            AssertTags(squad, "ACTV", "JEAA", "JEHA", "JERA", "JERH", "LN", "LOGO", "NAME", "PLRS", "RTNG", "SQID", "TMAB", "UID");
+            AssertTags(squad, "ACTV", "JEAA", "JEHA", "JERA", "JERH", "LN", "LOGO", "NAME", "PLRS", "RTNG", "SQID", "STGY", "TMAB", "UID");
             Assert.Equal(1, Number(squad, "ACTV"));
             Assert.Equal(Number(opponent, "OPPO"), Number(squad, "UID"));
             Assert.Equal(Number(opponent, "POOL"), Number(squad, "SQID"));
@@ -205,6 +206,19 @@ public sealed class OpponentSquadTests : IDisposable
             (Text(opponent, "NAME"), Number(opponent, "OPPO"), Number(opponent, "POOL")),
             (Text(body, "NAME"), Number(body, "UID"), Number(body, "SQID")));
         Assert.Equal(Players(Squad(session, opponent)), Players(body));
+    }
+
+    // T-138 (R-045): without strategy values the opponent's faceoff spots are all its first player.
+    [Fact]
+    public void A_listed_opponents_squad_carries_the_default_strategy_values()
+    {
+        var session = world.Created();
+
+        var body = Squad(session, Listed(session)[0]);
+
+        var values = Assert.IsType<TdfList>(body.Fields.Single(f => f.Tag == "STGY").Value);
+        Assert.Equal(
+            LineupShape.PlaceholderStrategies, values.Items.Select(i => Assert.IsType<TdfInteger>(i).Value));
     }
 
     // REQ-054: another person's squad is never served, whatever the type.

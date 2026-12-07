@@ -465,7 +465,9 @@ public static partial class CardHouseHandlers
                 team.Overall,
                 Jerseys(team.Club.Logo, config, catalogPath),
                 team.Club.Logo,
-                team.PoolId),
+                team.PoolId,
+                // Without them every faceoff spot of its special teams is its first card (T-138).
+                kept: LineupFields.Kept(LineupValues.None, config.DefaultStrategies)),
             Note: $"the squad of listed opponent {place + 1}, generated from the catalog (R-036, T-113)");
     }
 

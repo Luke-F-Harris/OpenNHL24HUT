@@ -2572,6 +2572,26 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Evidence: sessions `20261207-173538Z-dce6f8`, `20261207-181219Z-e1cd95`; R-044.
 - Last updated: 2026-12-07 (T-135)
 
+### CardHouse: faceoff positions in the strategy values (T-138)
+
+- Likely (code; no run): `STGY` entry n is the nth strategy of the list the binary writes at
+  `0x377e680`. Penalty kill and power play lines have one entry per position for the faceoff:
+  3 man penalty kill 77-79, 83-85, 89-91 (C, LD, RD); penalty kill 95-98, 102-105, 109-112
+  (C, LD, LW, RD); 4 man power play 122-125, 136-139 (LW, C, LD, RD); power play 150-154, 165-169
+  (LW, C, RW, LD, RD). The value is a card's place within the line, from 0 (the game's own roster
+  teams never give two positions one number).
+- Correction of the T-124 entry: 127 and 141 are the Finisher of the 4 man power play lines, 156
+  and 171 of the power play lines.
+- Seen (log): the match's strategy list (`GameSetup` 2072/400) holds the nonzero values of a side's
+  `STGY`.
+- Our server (replaces the T-134 values where they differ): the default set gives each position its
+  own card; a kept set goes back as kept except that a line whose position entries are all 0 is
+  sent with the defaults (not rewritten in storage); opponent squads now carry `STGY`.
+- Unknown: whether this is what stacked two skaters at the penalty kill faceoff (not run); what the
+  faceoff formation entries mean (sent 0).
+- Evidence: R-045; session `20261207-184228Z-99d116`.
+- Last updated: 2026-12-07 (T-138)
+
 ## 8. Our own interfaces
 
 Defined by us; recorded here when they are built (admin endpoint in M4, status page in M6).

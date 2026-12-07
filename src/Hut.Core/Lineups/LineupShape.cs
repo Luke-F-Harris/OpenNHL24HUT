@@ -18,16 +18,59 @@ public static class LineupShape
     public const int StrategyValues = 182;
 
     /// <summary>
+    /// The strategy numbers that say who stands at which faceoff spot (T-138, R-045): one entry for
+    /// each special team line, holding the numbers of its spots in the order of the line's cards.
+    /// The value of such a strategy is a card's place within the line, from 0.
+    /// </summary>
+    private static readonly int[][] FaceoffUnits =
+    [
+        // 3 man penalty kill, lines 1 to 3: C, LD, RD.
+        [77, 78, 79], [83, 84, 85], [89, 90, 91],
+        // Penalty kill, lines 1 to 3: C, winger, LD, RD (the game numbers them C, LD, LW, RD).
+        [95, 97, 96, 98], [102, 104, 103, 105], [109, 111, 110, 112],
+        // 4 man power play, lines 1 and 2: C, winger, LD, RD (numbered LW, C, LD, RD).
+        [123, 122, 124, 125], [137, 136, 138, 139],
+        // Power play, lines 1 and 2: LW, C, RW, LD, RD.
+        [150, 151, 152, 153, 154], [165, 166, 167, 168, 169],
+    ];
+
+    /// <summary>
     /// A set of strategy values of our own for a lineup that never saved any (T-134, owner's decision
     /// of 2026-12-05): all 0 but the four power play Finisher roles of R-041 section 4 (numbers 127,
-    /// 141, 156, 171), which the game saved as 1, 1, 2, 2 when its screen showed no duplicated roles.
+    /// 141, 156, 171), which the game saved as 1, 1, 2, 2 when its screen showed no duplicated roles,
+    /// and the faceoff spots of the special team lines, each its own card of the line (T-138).
     /// A placeholder; it is also what the setting in config\hut.jsonc holds, and the value used when
     /// that setting is left out.
     /// </summary>
-    public static IReadOnlyList<long> PlaceholderStrategies { get; } =
+    public static IReadOnlyList<long> PlaceholderStrategies { get; } = WithFaceoffSpots(
         Enumerable.Range(0, StrategyValues)
             .Select(number => number switch { 127 or 141 => 1L, 156 or 171 => 2L, _ => 0L })
-            .ToList();
+            .ToList());
+
+    /// <summary>
+    /// The values with every special team line whose faceoff spots are all 0 given one card of the
+    /// line for each spot (T-138): all 0 puts the line's first card at every spot. A line with any
+    /// other value there, and every other strategy, stays as it is, as does a list that does not
+    /// hold <see cref="StrategyValues"/> values.
+    /// </summary>
+    public static IReadOnlyList<long> WithFaceoffSpots(IReadOnlyList<long> values)
+    {
+        var result = values.ToArray();
+        if (result.Length != StrategyValues)
+        {
+            return result;
+        }
+
+        foreach (var unit in FaceoffUnits.Where(unit => unit.All(number => result[number] == 0)))
+        {
+            for (var place = 0; place < unit.Length; place++)
+            {
+                result[unit[place]] = place;
+            }
+        }
+
+        return result;
+    }
 
     private const int Forwards = 0;
     private const int Defense = 1;

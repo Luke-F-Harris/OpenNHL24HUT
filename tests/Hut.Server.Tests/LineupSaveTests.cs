@@ -258,6 +258,29 @@ public sealed class LineupSaveTests : IDisposable
         Assert.Equal(Enumerable.Range(0, StrategyValues).Select(n => (long)(n % 7)), Strategy(next));
     }
 
+    // T-138 (R-045): a lineup saved with the old all-zero faceoff spots is sent with a player for
+    // each spot; what the player chose goes back unchanged, and the stored values are not rewritten.
+    [Fact]
+    public void Saved_faceoff_spots_that_are_all_zero_are_repaired_when_sent()
+    {
+        var session = world.Created();
+        var positions = world.Store.Load()!.ActiveLineup.Positions;
+        var sent = new long[StrategyValues];
+        sent[75] = 1;
+        // The second penalty kill line has an order of the player's own.
+        (sent[102], sent[104], sent[103], sent[105]) = (1, 0, 3, 2);
+        var own = new TdfList(TdfType.Integer, sent.Select(v => (TdfValue)new TdfInteger(v)).ToList());
+        session.Send(SquadSave, Save(1, positions, With(("STGY", own))));
+        var stored = world.Store.Load()!.ActiveLineup.Values.Strategies;
+
+        var values = Strategy(world.Start(store: ClubStore.Open(world.ClubPath)).Send(SquadLoad).Body());
+
+        Assert.Equal([0L, 1, 2, 3], new[] { 95, 97, 96, 98 }.Select(n => values[n]));
+        Assert.Equal([1L, 0, 3, 2], new[] { 102, 104, 103, 105 }.Select(n => values[n]));
+        Assert.Equal(1, values[75]);
+        Assert.Equal(stored, world.Store.Load()!.ActiveLineup.Values.Strategies);
+    }
+
     // A list of the wrong length is refused with the lineup refusal error and nothing changes.
     [Theory]
     [InlineData(0)]
