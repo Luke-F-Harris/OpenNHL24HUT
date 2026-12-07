@@ -1806,3 +1806,9 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Checks: net-report (strict) and snapshot-game -Compare pass in each Close; club backed up first and
   restored from .local/batch-m5/club-before-batch.db (sha256 32409f03...); game and server stopped.
 - Result: passes=true.
+
+
+## 2026-12-07 - Plan: T-136 and T-137
+- Owner approved ("Yes to all decisions"): the two jersey build tasks of R-043 (T-136 extraction, T-137 server), the club's jersey team as a placeholder in config, and setting the game's "Color blindness" option back to Default (to be done in the T-137 game run).
+- Order from here: T-136, T-137, T-135.
+- No product code changed.

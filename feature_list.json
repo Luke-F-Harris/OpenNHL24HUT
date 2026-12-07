@@ -1608,5 +1608,30 @@
       "docs/protocol.md is updated; check-repo.ps1 exits 0."
     ],
     "passes": false
+  },
+  {
+    "id": "T-136",
+    "milestone": "M5",
+    "description": "Jerseys: extraction of jersey data as R-043 shows: each player's jersey number (exhibitionplayerbiotable.jersey) as a new column of catalog.db and the stock jersey table (team, jerseyindex, isdefault, islightcolor, style, variant) as a new table, with the catalog format version raised and old catalogs refused with the usual message.",
+    "req_ids": ["REQ-014", "REQ-103", "REQ-143"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without the game; tests with made-up data check that the jersey number of each player and the stock jersey rows are read and written, that a player without a row has no number, that an old catalog is refused with the usual message, and that check prints both counts.",
+      "With the installed game, read only, extraction writes a new catalog.db whose check output shows a count of jersey numbers and of stock jerseys; the previous catalog.db is copied aside first; snapshot-game.ps1 -Compare exits 0.",
+      "docs are updated where the command's output or use changes; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-137",
+    "milestone": "M5",
+    "description": "Jerseys: the server sends them as R-043 shows: JERS and JERO on every player card from the catalog, and JERH, JEHA, JERA and JEAA on every squad, opponents from the team of their logo and our club from a team set in config (placeholder), a default dark home and light away jersey from the stock table, the two sides of a match never sharing a jersey.",
+    "req_ids": ["REQ-030", "REQ-041", "REQ-111", "REQ-143", "REQ-150"],
+    "verification_steps": [
+      "dotnet test Hut.sln passes without the game; tests check that every reply carrying player cards sends JERS and JERO from the catalog (0 where there is none), that every squad reply carries the four jersey fields chosen by the rule, that the club's team comes from config, and that the two sides never share a jersey, also when both are of the same team.",
+      "MANUAL: with the real server a Squad Battles match shows two different jerseys and the catalog's skater numbers on the ice, and the My Team tile shows both jerseys of the club.",
+      "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
   }
 ]

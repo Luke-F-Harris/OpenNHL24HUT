@@ -711,6 +711,8 @@ T-103 and T-104 added 2026-12-02, owner approved (after T-101). T-102 waits for 
 | T-133 | build (manual) | Screens: My Team tile and detailed cards | 012, 013, 111, 143, 150 | T-124, T-127 |
 | T-134 | build (manual) | Screens: default strategies | 011, 013, 111, 143, 150 | T-133 |
 | T-135 | spike | A match with an incomplete lineup | 013, 030, 111, 150 | T-123, T-133 |
+| T-136 | build | Jerseys: extract numbers and stock jerseys | 014, 103, 143 | T-098, T-132 |
+| T-137 | build (manual) | Jerseys: the server sends them | 030, 041, 111, 143, 150 | T-136 |
 
 T-105 to T-109 added 2026-12-03, owner approved ("go ahead" after the M4 gate). Order:
 T-087, T-105, T-106, T-107, T-088, T-108, T-109, T-089, each by its own agent. The build
@@ -1012,6 +1014,19 @@ assigns no mode to either kind and is unchanged.
 
 Order after T-127: T-133, T-134, T-132, T-135 (owner, 2026-12-05).
 
+### T-136 Build: Jerseys, extraction
+- Added 2026-12-07, owner approved on R-043 ("Yes to all decisions").
+- Do: R-043 "Consequences", task 1. Size: 200 to 350 lines.
+- Verify: see `feature_list.json`.
+
+### T-137 Build: Jerseys, the server sends them
+- Added 2026-12-07, owner approved on R-043, with the club's jersey team as a placeholder in
+  `config\`. Choosing it in the game is not part of it.
+- Do: R-043 "Consequences", task 2. Size: 200 to 350 lines.
+- Verify: see `feature_list.json`.
+
+Order from here: T-136, T-137, T-135 (owner, 2026-12-07).
+
 ### M6: Local Rivals
 - Strength formula and opponent generator with property tests (design 3.7).
 - Ladder per ADR-0006. Adds `rivals.period_matches` to `config\hut.jsonc` with the
@@ -1072,17 +1087,17 @@ tasks of section 6 so far.
 | 011 Persistence | MUST | D6, D11 | T-092, T-093, T-100, T-102, T-119 to T-121, T-123, T-125, T-126, T-134 | M4 |
 | 012 Collection | MUST | D6, D11 | T-093, T-100, T-108, T-122, T-124, T-127, T-133 | M4 |
 | 013 Lineups | MUST | D6, D11 | T-108, T-120, T-121, T-123, T-124, T-133 to T-135 | M5 |
-| 014 Card data from files | SHOULD | D10 | T-036, T-094 to T-098, T-100, T-110 | M4 |
+| 014 Card data from files | SHOULD | D10 | T-036, T-094 to T-098, T-100, T-110, T-136 | M4 |
 | 020 Match rewards | MUST | D6, D11 | T-118, T-119 | M5 |
 | 021 Packs | SHOULD | D6, D11 | T-089, T-090, T-109, T-125, T-126 | M5 |
 | 022 Quick sell | SHOULD | D6, D11 | T-109, T-125, T-127 | M5 |
 | 023 Admin grants and void | SHOULD | D7, D12 | | M5, M6 |
 | 024 Objectives and sets | COULD | D6 | | M7+ |
 | 025 Auction House absent | MUST | D6 | T-109, T-127 | M5 |
-| 030 CPU match with HUT lineup | MUST | D7 | T-035, T-088, T-107, T-112 to T-118, T-128 to T-131, T-132, T-135 | M5 |
+| 030 CPU match with HUT lineup | MUST | D7 | T-035, T-088, T-107, T-112 to T-118, T-128 to T-131, T-132, T-135, T-137 | M5 |
 | 031 Record results | MUST | D7, D11 | T-107, T-118, T-119 | M5 |
 | 040 Team strength | MUST | D8 | | M6 |
-| 041 Matched random opponent | MUST | D8 | T-035, T-107, T-113, T-116, T-117, T-129 to T-131, T-132 | M5, M6 |
+| 041 Matched random opponent | MUST | D8 | T-035, T-107, T-113, T-116, T-117, T-129 to T-131, T-132, T-137 | M5, M6 |
 | 042 Chemistry, name, logo | SHOULD | D8 | T-113 | M6 |
 | 043 Difficulty scaling | SHOULD | D8 | | M6 |
 | 050 Local Rivals | MUST | D9 | T-035, T-070, T-107, T-112, T-116 | M5, M6 |
@@ -1094,9 +1109,9 @@ tasks of section 6 so far.
 | 100 Game folder read-only | MUST | D2, D17 | T-009, T-012, T-013, T-033, T-094 to T-098 | every manual run |
 | 101 Backups before risk | MUST | D17 | T-013, T-024 | |
 | 102 Database backup and reset | MUST | D11, D12 | T-105, T-120 | M4 |
-| 103 Robust server | MUST | D5, D15 | T-007, T-044, T-047, T-048, T-050, T-110 | |
+| 103 Robust server | MUST | D5, D15 | T-007, T-044, T-047, T-048, T-050, T-110, T-136 | |
 | 110 Loopback only | MUST | D3 | T-005, T-007, T-065 | |
-| 111 No external game traffic | MUST | D2, D3 | T-021, T-023, T-024, T-025, T-026, T-033, T-039, T-041, T-045, T-046, T-052, T-056, T-057, T-058, T-060, T-040, T-061, T-062, T-064, T-066, T-069, T-073, T-075, T-076, T-077, T-078, T-079, T-080, T-081, T-082 to T-089, T-090, T-091, T-092, T-100, T-101, T-102, T-103, T-104, T-106 to T-109, T-112 to T-119, T-121 to T-124, T-126, T-127, T-128 to T-131, T-132, T-133 to T-135 | every manual run |
+| 111 No external game traffic | MUST | D2, D3 | T-021, T-023, T-024, T-025, T-026, T-033, T-039, T-041, T-045, T-046, T-052, T-056, T-057, T-058, T-060, T-040, T-061, T-062, T-064, T-066, T-069, T-073, T-075, T-076, T-077, T-078, T-079, T-080, T-081, T-082 to T-089, T-090, T-091, T-092, T-100, T-101, T-102, T-103, T-104, T-106 to T-109, T-112 to T-119, T-121 to T-124, T-126, T-127, T-128 to T-131, T-132, T-133 to T-135, T-137 | every manual run |
 | 112 Clean repository | MUST | D17 | T-001, T-003, T-011, T-031, T-046, T-096, T-098 | |
 | 113 Untrusted data | MUST | Design section 1 note | | AGENTS.md (Phase 4) |
 | 114 No real money | MUST | D3, D6 | T-089, T-109, T-125 to T-127 | M5 |
@@ -1108,6 +1123,6 @@ tasks of section 6 so far.
 | 140 One-command setup | MUST | D17 | T-002, T-003, T-004 | init.ps1 (Phase 4) |
 | 141 Start and stop | MUST | D17 | T-008, T-024, T-037 | |
 | 142 Separate emulator build | MUST | D2, D17 | T-010, T-011, T-012, T-013, T-061, T-062 | |
-| 143 Tests without the game | SHOULD | D16 | T-002, T-003, T-047, T-048, T-049, T-054, T-055, T-057, T-058, T-064 to T-066, T-069, T-073, T-075, T-077, T-078, T-080, T-082, T-084, T-087, T-090, T-091, T-093 to T-100, T-101, T-102, T-104, T-105, T-106, T-110 to T-115, T-117, T-119 to T-123, T-125 to T-127, T-128, T-129, T-131, T-133, T-134 | |
-| 150 Evidence-based protocol record | MUST | D14 | T-020, T-034, T-042, T-043, T-045, T-052 to T-056, T-058, T-061 to T-063, T-067 to T-069, T-071, T-072, T-074, T-076, T-079, T-081, T-083, T-084, T-088, T-089, T-092, T-101, T-103, T-104, T-106 to T-109, T-111 to T-119, T-121 to T-124, T-126, T-127, T-128 to T-131, T-132, T-133 to T-135 | protocol.md (Phase 4) |
+| 143 Tests without the game | SHOULD | D16 | T-002, T-003, T-047, T-048, T-049, T-054, T-055, T-057, T-058, T-064 to T-066, T-069, T-073, T-075, T-077, T-078, T-080, T-082, T-084, T-087, T-090, T-091, T-093 to T-100, T-101, T-102, T-104, T-105, T-106, T-110 to T-115, T-117, T-119 to T-123, T-125 to T-127, T-128, T-129, T-131, T-133, T-134, T-136, T-137 | |
+| 150 Evidence-based protocol record | MUST | D14 | T-020, T-034, T-042, T-043, T-045, T-052 to T-056, T-058, T-061 to T-063, T-067 to T-069, T-071, T-072, T-074, T-076, T-079, T-081, T-083, T-084, T-088, T-089, T-092, T-101, T-103, T-104, T-106 to T-109, T-111 to T-119, T-121 to T-124, T-126, T-127, T-128 to T-131, T-132, T-133 to T-135, T-137 | protocol.md (Phase 4) |
 | 151 Session-independent memory | MUST | Phase 4 harness | T-001, T-004 | AGENTS.md, progress.md |
