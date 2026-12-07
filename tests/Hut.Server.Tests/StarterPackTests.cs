@@ -106,7 +106,7 @@ public sealed class StarterPackTests : IDisposable
         Assert.Equal(expectedCard.Ratings.Select(r => (long)r), Numbers(card, "ATTR"));
         Assert.Equal(new long[] { 0, 0, 0, 0, 0 }, Numbers(card, "TRNG"));
         Assert.Equal(
-            ["ARTI", "ATRT", "ATTR", "CAID", "CID", "DBID", "GMID", "GRAD", "POSI", "PRIC", "RTNG", "STAT", "STRD", "STYL", "SUB", "TMID", "TRNG"],
+            ["ARTI", "ATRT", "ATTR", "CAID", "CID", "DBID", "GMID", "GRAD", "JERO", "JERS", "POSI", "PRIC", "RTNG", "STAT", "STRD", "STYL", "SUB", "TMID", "TRNG"],
             Tags(card).Order(StringComparer.Ordinal));
     }
 

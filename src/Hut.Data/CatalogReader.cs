@@ -1,4 +1,5 @@
 using System.Globalization;
+using Hut.Core.Jerseys;
 using Hut.Core.Starter;
 using Microsoft.Data.Sqlite;
 
@@ -73,6 +74,23 @@ public sealed class CatalogReader
         return ids;
     });
 
+    /// <summary>The stock jerseys of every team, by team and jersey number.</summary>
+    public IReadOnlyList<StockJersey> StockJerseys() => Guard(connection =>
+    {
+        var jerseys = new List<StockJersey>();
+        using var command = connection.CreateCommand();
+        command.CommandText =
+            "SELECT team_id, jersey_index, is_default, is_light FROM stock_jersey ORDER BY team_id, jersey_index";
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            jerseys.Add(new StockJersey(
+                reader.GetInt32(0), reader.GetInt32(1), reader.GetInt32(2) != 0, reader.GetInt32(3) != 0));
+        }
+
+        return jerseys;
+    });
+
     /// <summary>Every player with his attributes, by game number.</summary>
     public IReadOnlyList<CatalogPlayer> Players() => Guard(connection => Read(connection, null));
 
@@ -116,7 +134,7 @@ public sealed class CatalogReader
         var players = new List<CatalogPlayer>();
         using (var command = connection.CreateCommand())
         {
-            command.CommandText = "SELECT game_id, art_id, first_name, last_name, position, team, overall, has_portrait "
+            command.CommandText = "SELECT game_id, art_id, first_name, last_name, position, team, overall, has_portrait, jersey_number "
                 + "FROM player" + (gameId is null ? "" : " WHERE game_id = $id") + " ORDER BY game_id";
             if (gameId is { } id)
             {
@@ -136,7 +154,8 @@ public sealed class CatalogReader
                     reader.GetInt32(5),
                     reader.IsDBNull(6) ? null : reader.GetInt32(6),
                     reader.GetInt32(7) != 0,
-                    own));
+                    own,
+                    reader.IsDBNull(8) ? null : reader.GetInt32(8)));
             }
         }
 

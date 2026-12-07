@@ -67,7 +67,7 @@ public sealed class LineupSquadTests : IDisposable
         var body = session.Send(SquadLoad).Body();
 
         Assert.Equal(
-            ["ACTV", "AUGH", "LN", "LOGO", "NAME", "PLRS", "RTNG", "SQID", "STGY", "TMAB", "UID"],
+            ["ACTV", "AUGH", "JEAA", "JEHA", "JERA", "JERH", "LN", "LOGO", "NAME", "PLRS", "RTNG", "SQID", "STGY", "TMAB", "UID"],
             body.Fields.Select(f => f.Tag));
         Assert.Equal(12, Number(body, "AUGH"));
         Assert.Equal(

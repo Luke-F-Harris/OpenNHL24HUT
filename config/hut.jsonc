@@ -130,6 +130,19 @@
       // not in catalog.db and the game's numbering is not read, so it is not sent.
       "player_type": 1,
 
+      // Jerseys (T-137, R-043). A squad wears at home its team's default dark jersey and away its
+      // default light one (catalog.db, table stock_jersey), so the two sides of a match never wear
+      // the same one. An opponent's team is its "logo" below. Teams are given by the roster's
+      // team number (catalog.db, table team).
+      "jerseys": {
+        // The team whose jerseys the club wears. A placeholder by the owner's decision of
+        // 2026-12-07 (R-043): choose another number here; choosing in the game is not built.
+        "club_team": 11,
+        // Used for a team without both a default dark and a default light jersey (21 of the 531
+        // teams of the roster), the club's or an opponent's. Our own choice.
+        "fallback_team": 0,
+      },
+
       // The strategy values (STGY: 182 whole numbers, entry n is strategy number n, R-041 section
       // 4) a lineup is sent while it has never saved any, T-134. A placeholder by the owner's
       // decision of 2026-12-05 (R-041): a set of our own, not EA's. The game's own start is all 0,

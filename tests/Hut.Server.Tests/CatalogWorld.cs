@@ -1,5 +1,6 @@
 using Hut.Blaze;
 using Hut.Core.Config;
+using Hut.Core.Jerseys;
 using Hut.Core.Starter;
 using Hut.Data;
 using Hut.Tests.Shared;
@@ -15,12 +16,13 @@ internal sealed class CatalogWorld : IDisposable
 {
     private readonly string folder = Path.Combine(Path.GetTempPath(), "hut-world-" + Guid.NewGuid().ToString("N"));
 
-    public CatalogWorld(IEnumerable<MadeUpCatalog.Player>? pool = null, IEnumerable<int>? teams = null, bool catalog = true)
+    public CatalogWorld(IEnumerable<MadeUpCatalog.Player>? pool = null, IEnumerable<int>? teams = null, bool catalog = true,
+        IEnumerable<StockJersey>? jerseys = null)
     {
         Pool = (pool ?? MadeUpCatalog.Pool()).ToList();
         if (catalog)
         {
-            MadeUpCatalog.Write(CatalogPath, Pool, teams);
+            MadeUpCatalog.Write(CatalogPath, Pool, teams, jerseys: jerseys);
         }
 
         Store = ClubStore.Open(ClubPath);

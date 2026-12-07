@@ -1,4 +1,5 @@
 using Hut.Blaze;
+using Hut.Core.Jerseys;
 using Hut.Core.Lineups;
 
 namespace Hut.Server;
@@ -16,10 +17,11 @@ public static class SquadReplies
     // The club's own squad's number: above 0, since 0 means "no current squad" to the game (R-029).
     private const int FirstSquadId = 1;
 
-    /// <summary>The 707 reply: active, the cards, the lines, name, abbreviation, logo, rating.</summary>
+    /// <summary>The 707 reply: active, the cards, the lines, name, abbreviation, logo, rating, jerseys.</summary>
     /// <param name="cards">The cards of the squad (those of its lineup) in card order.</param>
     /// <param name="positions">The lineup's 75 positions (<see cref="LineupShape"/>): a card number, or 0.</param>
     /// <param name="overall">The team's overall rating, 0 to 99.</param>
+    /// <param name="jerseys">What the squad wears at home and away (R-043 section 1, T-137).</param>
     /// <param name="logo">The logo's team number; if null, that of the first card's team.</param>
     /// <param name="squadId">The squad's number; if null, 1.</param>
     /// <param name="active">Whether it is the active squad.</param>
@@ -34,6 +36,7 @@ public static class SquadReplies
         string name,
         string abbreviation,
         int overall,
+        SquadJerseys jerseys,
         int? logo = null,
         long? squadId = null,
         bool active = true,
@@ -43,6 +46,10 @@ public static class SquadReplies
         List<TdfField> fields =
         [
             new TdfField("ACTV", new TdfInteger(active ? 1 : 0)),
+            new TdfField("JEAA", new TdfInteger(jerseys.AwayJersey)),
+            new TdfField("JEHA", new TdfInteger(jerseys.HomeJersey)),
+            new TdfField("JERA", new TdfInteger(jerseys.AwayTeam)),
+            new TdfField("JERH", new TdfInteger(jerseys.HomeTeam)),
             new TdfField("LN", Lines(positions)),
             // A team number of the roster: the team bar reads the logo's team number (R-029).
             new TdfField("LOGO", new TdfInteger(logo ?? LogoTeam(cards))),

@@ -1,5 +1,6 @@
 using Hut.Blaze;
 using Hut.Core.Config;
+using Hut.Core.Jerseys;
 using Hut.Core.Lineups;
 using Hut.Core.Opponents;
 using Hut.Core.Packs;
@@ -387,6 +388,7 @@ public static partial class CardHouseHandlers
                 saved.Club.Name,
                 saved.Club.Abbreviation,
                 rating,
+                Jerseys(config.Jerseys.ClubTeam, config, catalogPath!),
                 // The logo stays the club's, whichever cards play.
                 SquadReplies.LogoTeam(saved.Cards),
                 squadId: lineup.Id,
@@ -395,6 +397,11 @@ public static partial class CardHouseHandlers
                 quickSell: c => packs.QuickSellValue(c.Player.Overall)),
             Note: "the squad from the saved club (R-029): a saved lineup (T-120) with its overall rating (T-106)");
     }
+
+    // The jerseys of a team of the roster (R-043, T-137): the club's is the one of the settings, an
+    // opponent's the one its logo shows.
+    private static SquadJerseys Jerseys(int team, BlazeConfig config, string catalogPath) =>
+        JerseyRule.For(team, CatalogReader.Open(catalogPath).StockJerseys(), config.Jerseys.FallbackTeam);
 
     // A lineup's positions as they are played, with its overall rating (design 3.7): a card the
     // catalog gives no player for leaves its positions empty.
@@ -456,6 +463,7 @@ public static partial class CardHouseHandlers
                 team.Club.Name,
                 team.Club.Abbreviation,
                 team.Overall,
+                Jerseys(team.Club.Logo, config, catalogPath),
                 team.Club.Logo,
                 team.PoolId),
             Note: $"the squad of listed opponent {place + 1}, generated from the catalog (R-036, T-113)");

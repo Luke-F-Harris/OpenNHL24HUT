@@ -10,6 +10,7 @@ namespace Hut.Server;
 /// <param name="TeamId">A roster team number, or <see cref="FreeAgentTeam"/>.</param>
 /// <param name="Ratings">The five card ratings, 0 to 99.</param>
 /// <param name="Detailed">The detailed ratings from the catalog, 27 for a skater, 23 for a goalie (R-041, T-133).</param>
+/// <param name="JerseyNumber">The catalog's jersey number, 0 where it has none (R-043, T-137).</param>
 public sealed record CardPlayer(
     string FirstName,
     string LastName,
@@ -19,7 +20,8 @@ public sealed record CardPlayer(
     int TeamId,
     int Overall,
     IReadOnlyList<int> Ratings,
-    IReadOnlyList<int> Detailed)
+    IReadOnlyList<int> Detailed,
+    int JerseyNumber = 0)
 {
     /// <summary>The team number the game reads as "free agent" (R-029 section 3).</summary>
     public const int FreeAgentTeam = 777;
@@ -55,7 +57,9 @@ public sealed record CardPlayer(
             teams.Contains(player.Team) ? player.Team : FreeAgentTeam,
             Math.Clamp(overall, 0, StarterSquad.HighestRating),
             ratings,
-            DetailedRatings.For(player.Position, player.Attributes));
+            DetailedRatings.For(player.Position, player.Attributes),
+            // One byte on the card (R-043 section 2).
+            Math.Clamp(player.JerseyNumber ?? 0, 0, byte.MaxValue));
     }
 }
 

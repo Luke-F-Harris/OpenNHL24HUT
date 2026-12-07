@@ -16,7 +16,8 @@ public sealed record CatalogPlayer(
     int Team,
     int? Overall,
     bool HasPortrait,
-    IReadOnlyDictionary<string, int> Attributes);
+    IReadOnlyDictionary<string, int> Attributes,
+    int? JerseyNumber = null);
 
 /// <summary>One card of the starter club.</summary>
 /// <param name="Ratings">The five card ratings, 0 to 99: skating, shooting, hands, checking, defense.</param>

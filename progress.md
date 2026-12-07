@@ -1820,3 +1820,14 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Old catalog kept at `.local\t136\catalog-v1-before.db` (sha256 d45e5ea2...).
 - Result: passes=true.
 - Next: T-137 (510 of the 531 teams have both a default dark and a default light jersey).
+
+## 2026-12-07 - T-137: jerseys, the server sends them
+- Agent: Claude. One agent game run with the real server.
+- Built: every card carries JERS and JERO from catalog.db (0 where none); every squad (own and opponent) carries JERH, JEHA, JERA, JEAA: default dark at home, default light away. Club team: `blaze.card_house.jerseys.club_team` (placeholder, 11), opponents: their logo's team, teams without both jerseys: `fallback_team` (0). Home and away can therefore never be the same jersey. New rule `src\Hut.Core\Jerseys\JerseyRule.cs`; CatalogReader reads jersey numbers and stock jerseys.
+- Tests: `dotnet test Hut.sln` passes (new made-up-data tests; four existing tests that list the exact fields got the new ones added).
+- Run (protocol session `20261207-171444Z-8277cf`, pictures `.local\agent-test\20261207-171445Z`): My Team tile shows both club jerseys (triangle not pressed). Squad Battles first opponent: we were AWAY in the light jersey, the CPU HOME in its dark one; numbers on the ice for both sides, and our goalie's, equal catalog.db. The club at home was not seen. Match quit.
+- Extra, owner approved, not part of the verification: the game's "Color blindness" option was set from Tritanopia to Default and LEFT on Default; the picture `121836-back2.png` shows normal colours. No other game setting changed.
+- Checks: net-report (strict) and snapshot-game -Compare exit 0; club backed up first and restored from `.local\batch-m5\club-before-batch.db` (sha256 32409f03...); game and server stopped, firewall rules kept.
+- Learned: R-043 note of 2026-12-07 (jersey asset likely `jersey_index`; unknown numbers still untried).
+- Result: passes=true.
+- Next: T-135.

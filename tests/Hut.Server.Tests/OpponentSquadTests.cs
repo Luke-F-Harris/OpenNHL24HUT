@@ -165,7 +165,7 @@ public sealed class OpponentSquadTests : IDisposable
         {
             var squad = Squad(session, opponent);
 
-            AssertTags(squad, "ACTV", "LN", "LOGO", "NAME", "PLRS", "RTNG", "SQID", "TMAB", "UID");
+            AssertTags(squad, "ACTV", "JEAA", "JEHA", "JERA", "JERH", "LN", "LOGO", "NAME", "PLRS", "RTNG", "SQID", "TMAB", "UID");
             Assert.Equal(1, Number(squad, "ACTV"));
             Assert.Equal(Number(opponent, "OPPO"), Number(squad, "UID"));
             Assert.Equal(Number(opponent, "POOL"), Number(squad, "SQID"));

@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Hut.Core.Jerseys;
 using Hut.Tests.Shared;
 using Microsoft.Data.Sqlite;
 
@@ -56,6 +57,19 @@ public sealed class CatalogReaderTests : IDisposable
         var error = Assert.Throws<CatalogReadException>(() => CatalogReader.Open(CatalogPath));
 
         Assert.Contains($"has format version {version}; this program reads version 2.", error.Message);
+    }
+
+    [Fact]
+    public void The_jersey_numbers_and_the_stock_jerseys_come_back()
+    {
+        var pool = MadeUpCatalog.Pool(1).Select((p, i) => p with { JerseyNumber = i == 0 ? null : i }).ToList();
+        StockJersey[] jerseys = [new(3, 7, true, false), new(3, 8, false, true)];
+        MadeUpCatalog.Write(CatalogPath, pool, jerseys: jerseys);
+        var reader = CatalogReader.Open(CatalogPath);
+
+        Assert.Equal([null, 1, 2, 3, 4, 5], reader.Players().Select(p => p.JerseyNumber));
+        Assert.Equal(1, reader.Players([1002]).Single().JerseyNumber);
+        Assert.Equal(jerseys, reader.StockJerseys());
     }
 
     [Fact]

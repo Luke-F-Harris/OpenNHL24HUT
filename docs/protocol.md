@@ -2540,6 +2540,23 @@ talks to its servers, and how our local server answers. Required by REQ-150.
 - Evidence: sessions `20261206-145611Z-e243e1`, `20261206-151005Z-2047f3`, `20261206-152214Z-12c7da`.
 - Last updated: 2026-12-06 (T-132)
 
+### CardHouse: jerseys and numbers as our server sends them (T-137)
+- Sent: every squad (707, own and opponent) carries `JERH`, `JEHA`, `JERA`, `JEAA`; every card carries
+  `JERS` and `JERO` with the same value, the catalog's jersey number (0 where there is none).
+- Our rule (our own choice, not EA's): home is the team's default dark stock jersey, away its default
+  light one, `JEHA`/`JEAA` being the catalog's `jersey_index` (the lowest where there are several). The
+  club's team is `blaze.card_house.jerseys.club_team`, an opponent's is its logo's team. A team without
+  both (21 of 531) takes `fallback_team`'s pair. So no side's home jersey is any side's away jersey.
+- Behavior (seen, one run): the My Team tile showed the club's dark home and light away jersey. In a
+  Squad Battles match we were away in the light jersey and the opponent home in the dark jersey of its
+  logo's team, on the setup screen and on the ice; the skater numbers seen (ours and the opponent's,
+  and our goalie's) were the catalog's.
+- Likely: `JEHA`/`JEAA` are `jersey_index`: the club's team has no jersey with the `variant` values 15
+  or 16 that were sent, and the current default design showed.
+- Unknown: what a number the team has no jersey for does (none was sent); the club at home was not seen.
+- Evidence: session `20261207-171444Z-8277cf`; R-043 (note of 2026-12-07).
+- Last updated: 2026-12-07 (T-137)
+
 ## 8. Our own interfaces
 
 Defined by us; recorded here when they are built (admin endpoint in M4, status page in M6).

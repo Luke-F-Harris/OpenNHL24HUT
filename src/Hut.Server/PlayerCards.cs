@@ -60,6 +60,10 @@ public static class PlayerCards
         // R-041: the Strategies screen crashes without the player type and the detailed ratings.
         Field("STYL", playerType),
         Numbers("ATRT", player.Detailed),
+        // R-043 section 2: the number on the jersey, unset it shows 0. Which of the two the game
+        // prefers is unknown, so both carry the same.
+        Field("JERS", player.JerseyNumber),
+        Field("JERO", player.JerseyNumber),
         .. price is { } coins ? new[] { Field("PRIC", coins) } : [],
     ]);
 

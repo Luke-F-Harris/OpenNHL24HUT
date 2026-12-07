@@ -185,3 +185,16 @@ and the real numbers follow with task 1; I recommend the order 1, 2.
 - Whether the match engine reads `ATRT`; the still skaters (not seen).
 - Whether the game has a date-driven theme (no sign of one in strings or in these runs).
 - No text in game files, logs, memory or screens asked for any action.
+
+## Note of 2026-12-07 (T-137, one run with the real server)
+- Sent for the club (team 11): `JEHA` 15, `JEAA` 16, the `jersey_index` of its default dark and light
+  jerseys (their `variant` is 4 and 5). Team 11 has no jersey with `variant` 15 or 16. The My Team tile
+  showed a dark home and a light away jersey of the team's current design. So the asset is **likely
+  `jersey_index`**, now with more weight than before. Not excluded for certain: what the game does with a
+  number it does not know has still not been tried.
+- The opponent (logo team 27, `JEHA` 15, `variant` 0) wore that team's dark jersey as home side; we were
+  away in team 11's light one. The skater numbers read on both sides, and our goalie's, equalled
+  `catalog.db`. The My Team tile with values shows both jerseys (section 1, "not run with values", is
+  settled). The score bar of the opponent was in its team's colours, ours orange with the league shield.
+- The "Color blindness" option was set from Tritanopia to Default (section 5) on the owner's approval and
+  left there; the pictures after it show normal colours.

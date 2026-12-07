@@ -1,3 +1,4 @@
+using Hut.Core.Jerseys;
 using Hut.Core.Starter;
 using Microsoft.Data.Sqlite;
 
@@ -43,10 +44,11 @@ internal static class MadeUpCatalog
         int Team,
         int? Overall,
         bool HasPortrait,
-        IReadOnlyDictionary<string, int> Attributes)
+        IReadOnlyDictionary<string, int> Attributes,
+        int? JerseyNumber = null)
     {
         public CatalogPlayer ToCatalogPlayer() =>
-            new(GameId, ArtId, FirstName, LastName, Position, Team, Overall, HasPortrait, Attributes);
+            new(GameId, ArtId, FirstName, LastName, Position, Team, Overall, HasPortrait, Attributes, JerseyNumber);
     }
 
     /// <summary>
@@ -88,7 +90,8 @@ internal static class MadeUpCatalog
     /// <summary>The teams the pool uses: 0 to 31.</summary>
     public static IEnumerable<int> Teams() => Enumerable.Range(0, 32);
 
-    public static void Write(string path, IEnumerable<Player> players, IEnumerable<int>? teams = null, string version = "2")
+    public static void Write(string path, IEnumerable<Player> players, IEnumerable<int>? teams = null, string version = "2",
+        IEnumerable<StockJersey>? jerseys = null)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
         File.Delete(path);
@@ -117,7 +120,7 @@ internal static class MadeUpCatalog
             {
                 Run(
                     connection,
-                    "INSERT INTO player VALUES ($id, $art, $first, $last, $pos, $team, $overall, $portrait, NULL)",
+                    "INSERT INTO player VALUES ($id, $art, $first, $last, $pos, $team, $overall, $portrait, $number)",
                     ("$id", p.GameId),
                     ("$art", p.ArtId),
                     ("$first", p.FirstName),
@@ -125,7 +128,8 @@ internal static class MadeUpCatalog
                     ("$pos", p.Position),
                     ("$team", p.Team),
                     ("$overall", p.Overall),
-                    ("$portrait", p.HasPortrait ? 1 : 0));
+                    ("$portrait", p.HasPortrait ? 1 : 0),
+                    ("$number", p.JerseyNumber));
                 foreach (var (name, value) in p.Attributes)
                 {
                     Run(
@@ -145,6 +149,17 @@ internal static class MadeUpCatalog
                     ("$id", team),
                     ("$name", $"Madeup Team {team}"),
                     ("$abbr", $"M{team:00}"));
+            }
+
+            foreach (var j in jerseys ?? [])
+            {
+                Run(
+                    connection,
+                    "INSERT INTO stock_jersey VALUES ($team, $index, $default, $light, 0, 0)",
+                    ("$team", j.TeamId),
+                    ("$index", j.Index),
+                    ("$default", j.IsDefault ? 1 : 0),
+                    ("$light", j.IsLight ? 1 : 0));
             }
 
             transaction.Commit();

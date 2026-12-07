@@ -140,6 +140,14 @@ public sealed record StoreConfig(
     public static StoreConfig Default { get; } = new(true, 329828, 1, 198756);
 }
 
+/// <summary>Which teams' jerseys are worn (T-137, R-043).</summary>
+/// <param name="ClubTeam">The roster team number whose jerseys the club wears (a placeholder).</param>
+/// <param name="FallbackTeam">The team used for a team without a default dark and light jersey.</param>
+public sealed record JerseyConfig(int ClubTeam, int FallbackTeam)
+{
+    public static JerseyConfig Default { get; } = new(11, 0);
+}
+
 /// <summary>How the Blaze listener behaves. An error code of 0 means no error.</summary>
 /// <param name="MaxPacketBytes">The largest packet accepted, header included.</param>
 /// <param name="HandlerErrorCode">Sent when a handler fails; never 0.</param>
@@ -159,6 +167,7 @@ public sealed record StoreConfig(
 /// <param name="LineupRefusalErrorCode">The error a refused lineup save or card search is answered with; never 0.</param>
 /// <param name="Store">How the store's requests are answered.</param>
 /// <param name="DefaultStrategies">The 182 strategy values a lineup that never saved any is sent (a placeholder, T-134).</param>
+/// <param name="Jerseys">Whose jerseys the squads wear.</param>
 public sealed record BlazeConfig(
     int MaxPacketBytes,
     int HandlerErrorCode,
@@ -177,7 +186,8 @@ public sealed record BlazeConfig(
     MatchSetupConfig MatchSetup,
     int LineupRefusalErrorCode,
     StoreConfig Store,
-    IReadOnlyList<long> DefaultStrategies)
+    IReadOnlyList<long> DefaultStrategies,
+    JerseyConfig Jerseys)
 {
     public int DefaultReplyError(ushort component) =>
         ComponentReplyErrorCodes.TryGetValue(component, out var code) ? code : DefaultReplyErrorCode;
@@ -406,7 +416,7 @@ public sealed partial record HutConfig(
             ParseCardHouseLogin(blaze), ParseCardGrade(blaze), ParsePlayerType(blaze), ParseStartingCoins(blaze), ParseHub(blaze),
             ParseEntry(blaze), ParseSquadBattles(blaze, login.BlazeId), ParseRivals(blaze),
             ParseMatchSetup(blaze), ParseLineupRefusal(blaze), ParseStore(blaze),
-            ParseDefaultStrategies(blaze));
+            ParseDefaultStrategies(blaze), ParseJerseys(blaze));
     }
 
     // R-027: CARDHOUSE_ERR_NO_PLAYER_INFO. A success (0) with no club data crashes the game.
@@ -586,6 +596,26 @@ public sealed partial record HutConfig(
         var section = blaze is { } b ? Section(b, "card_house", "blaze.card_house") : null;
         var type = Number(section, "player_type", 1, Label);
         return type is >= 0 and <= 255 ? type : throw new ConfigException($"{Label} must be from 0 to 255.");
+    }
+
+    // T-137, owner's decision of 2026-12-07 on R-043: the club's jersey team is a placeholder setting.
+    // The width of the team field is not known; 65535 is far above the roster's team numbers.
+    private static JerseyConfig ParseJerseys(JsonElement? blaze)
+    {
+        const string Label = "blaze.card_house.jerseys";
+        var house = blaze is { } b ? Section(b, "card_house", "blaze.card_house") : null;
+        var section = house is { } h ? Section(h, "jerseys", Label) : null;
+        int Team(string key, int fallback)
+        {
+            var team = Number(section, key, fallback, $"{Label}.{key}");
+            return team is >= 0 and <= ushort.MaxValue
+                ? team
+                : throw new ConfigException($"{Label}.{key} must be a team number from 0 to 65535.");
+        }
+
+        return new JerseyConfig(
+            Team("club_team", JerseyConfig.Default.ClubTeam),
+            Team("fallback_team", JerseyConfig.Default.FallbackTeam));
     }
 
     // The coins are sent as a signed 32 bit number (R-029 section 5).
