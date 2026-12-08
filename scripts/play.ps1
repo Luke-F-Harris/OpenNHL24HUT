@@ -7,7 +7,9 @@
   1. Refuses to run beside a game that is already running.
   2. scripts\start.ps1: backs up the saves, adds the firewall rules if they are missing
      (Windows asks for permission only then) and starts the server.
-  3. scripts\run-game.ps1: the game, until it is closed. Offline only for now.
+  3. scripts\run-game.ps1 -Network -Identity: the game, signed in and talking to the
+     server on this PC only, until it is closed. Afterwards it switches the network off
+     again and checks the network use and the game folder.
   4. scripts\stop.ps1 -KeepFirewall: stops the server, also when a step failed. The
      firewall rules stay; scripts\stop.ps1 without the switch removes them.
   After a failure the window stays open until Enter is pressed.
@@ -58,7 +60,8 @@ try {
         if ($Config) { $start += '-Config', $Config }
         if ((Invoke-Step 'start.ps1' $start) -ne 0) { throw 'getting ready failed, so the game was not started' }
 
-        $run = @('-EmulatorDir', $emulator)
+        $run = $common + @('-EmulatorDir', $emulator, '-Network', '-Identity')
+        if ($Config) { $run += '-Config', $Config }
         if ($GameRoot) { $run += '-GameRoot', $GameRoot }
         $code = Invoke-Step 'run-game.ps1' $run
         if ($code -ne 0) { throw "the game ended with an error (exit code $code)" }

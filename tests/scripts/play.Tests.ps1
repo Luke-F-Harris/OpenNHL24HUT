@@ -31,8 +31,17 @@ public static class FakeEmulator {
     public static int Main() {
         var servers = System.Diagnostics.Process.GetProcessesByName("Hut.Server").Length;
         var rules = File.Exists(Environment.GetEnvironmentVariable("HUT_FAKE_RULES"));
+        var config = File.ReadAllText("user\\config.json").Replace(" ", "");
+        var network = config.Contains("\"connected_to_network\":true");
+        var identity = config.Contains("\"hut_local_identity\":true");
+        Directory.CreateDirectory("user\\log");
+        File.WriteAllLines("user\\log\\shad_log.txt", new[] {
+            "[Config] <Info> (m) e:1 Run: Network isHutLocalMode: true",
+            "[Lib.Net] <Warning> (m) e:1 LogSink: [HutNet] resolve host=signin.invalid result=FAIL",
+            "[NpHandler] <Warning> (m) e:1 SignInLocalUser: [HutNp] state user_id=1000 state=SignedIn" });
         File.AppendAllText(Environment.GetEnvironmentVariable("HUT_FAKE_SEEN"),
-            "server=" + (servers > 0) + " rules=" + rules + Environment.NewLine);
+            "server=" + (servers > 0) + " rules=" + rules + " network=" + network +
+            " identity=" + identity + Environment.NewLine);
         var wait = Environment.GetEnvironmentVariable("HUT_FAKE_WAIT");
         if (wait != null) { System.Threading.Thread.Sleep(int.Parse(wait)); }
         var code = Environment.GetEnvironmentVariable("HUT_FAKE_EXIT");
@@ -97,7 +106,11 @@ AfterAll {
     Stop-TestProcess 'nhl24'
     Stop-TestProcess 'Hut.Server'
     Remove-Item Env:HUT_FAKE_SEEN, Env:HUT_FAKE_RULES, Env:HUT_FAKE_EXIT, Env:HUT_FAKE_WAIT, Env:HUT_FAKE_DECLINE -ErrorAction SilentlyContinue
-    if (Test-Path $script:work) { Remove-Item -Recurse -Force $script:work }
+    # Windows can hold a program for a moment after it has ended.
+    foreach ($try in 1..20) {
+        if (-not (Test-Path $script:work)) { break }
+        try { Remove-Item -Recurse -Force $script:work -ErrorAction Stop } catch { Start-Sleep -Milliseconds 500 }
+    }
 }
 
 Describe 'play.ps1' {
@@ -108,10 +121,13 @@ Describe 'play.ps1' {
         Invoke-Script 'stop.ps1' | Out-Null
     }
 
-    It 'runs the game with the server up and the block on, then stops the server and keeps the block' {
+    It 'runs the game networked and signed in, with the server up and the block on, then stops the server and keeps the block' {
         $r = Invoke-Play
         $r.Code | Should -Be 0 -Because $r.Text
-        @(Get-Seen) | Should -Be 'server=True rules=True'
+        @(Get-Seen) | Should -Be 'server=True rules=True network=True identity=True'
+        $after = Get-Content -Raw -LiteralPath (Join-Path $emu 'user\config.json') | ConvertFrom-Json
+        $after.Network.connected_to_network | Should -BeFalse
+        $after.Network.hut_local_identity | Should -BeFalse
         (Get-TestProcess 'Hut.Server').Count | Should -Be 0
         Test-Path $rules | Should -BeTrue
         (Invoke-Script 'status.ps1').Text | Should -Match 'OpenNHL24HUT-block-in applied'
