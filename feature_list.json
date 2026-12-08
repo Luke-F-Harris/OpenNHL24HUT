@@ -1660,5 +1660,18 @@
       "check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
     "passes": true
+  },
+  {
+    "id": "T-140",
+    "milestone": "M6",
+    "description": "Spike: the Rivals screen in the running game (U9, ADR-0009): what it asks the server, what replies it needs to open and show a division and standings, and whether a CPU match against a server-supplied opponent can be started from it and its result reach us, by replies first, a memory patch or emulator change only if replies cannot. No imitation of a human opponent or of match traffic (REQ-054). Finding in docs/research/R-047-rivals-screen.md.",
+    "req_ids": ["REQ-041", "REQ-050", "REQ-054", "REQ-100", "REQ-111"],
+    "verification_steps": [
+      "docs/research/R-047-rivals-screen.md states, with a confidence for each and what it rests on: the requests of the Rivals screen and the replies tried, what the screen shows, whether a CPU match was started from it and what was reported afterwards, or why not, what remains unknown, and the proposed build tasks in order with a size.",
+      "MANUAL: a game run with a throwaway server opens the Rivals screen and the finding records what happens, up to a started match or the point that blocks it.",
+      "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
   }
 ]

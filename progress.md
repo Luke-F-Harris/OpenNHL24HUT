@@ -1892,3 +1892,7 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Owner: "fix the shortcut." scripts/play.ps1 now runs run-game.ps1 with -Network -Identity, so the network is on (loopback guard, firewall) and the local user is signed in; run-game switches it off afterwards and runs its checks. Closes the note that play.ps1 started the game offline. No new feature_list entry.
 - tests/scripts/play.Tests.ps1: the stand-in emulator now checks both switches and writes a log; its cleanup retries, as removing the stand-in sometimes failed with "access denied".
 - Not run with the real game or through the shortcut itself.
+
+## 2026-12-08 - Plan: T-140, start of Milestone 6
+- Owner: "Please continue development using sequential sub agents". Added T-140 (spike: the Rivals screen). The other M6 tasks are planned from its finding, with the owner.
+- No product code changed.
