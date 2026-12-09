@@ -1687,5 +1687,33 @@
       "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
     "passes": true
+  },
+  {
+    "id": "T-142",
+    "milestone": "M6",
+    "description": "Spike: make the player the away side in the Rivals setup (R-048): R-048 found that Rivals makes the player the home side and Squad Battles the away side, and that Rivals stalls after the game-settings defaults. Make the player the away side through server-written team and controller attributes and see whether the Rivals setup then behaves like Squad Battles and starts. No imitation of a human opponent or of match traffic (REQ-054). Finding in docs/research/R-049-rivals-away-side.md.",
+    "req_ids": ["REQ-041", "REQ-050", "REQ-054", "REQ-100", "REQ-111"],
+    "verification_steps": [
+      "docs/research/R-049-rivals-away-side.md states, with a confidence for each and what it rests on: what was changed in the replies, what the game did, whether the match started, what remains unknown, and the proposed build tasks in order with a size.",
+      "MANUAL: a game run with a throwaway server tries it and the finding records what happens, up to a started match or the point that blocks it.",
+      "Any change to our emulator build or any memory patch is not made without the owner; read-only Frida hooks are allowed, closed before the game is closed, and never committed.",
+      "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-143",
+    "milestone": "M6",
+    "description": "Spike: which job of the Rivals setup pipeline never finishes (R-048): with read-only Frida hooks, log the start and the end of every job and the calls between the last completion and the cancel, in Rivals and in Squad Battles, compare, name the job that never ends and what it waits for, then try the reply or setting that feeds it. To be run only if T-142 does not start the match. No imitation of a human opponent or of match traffic (REQ-054). Finding in docs/research/R-050-rivals-stalled-job.md.",
+    "req_ids": ["REQ-041", "REQ-050", "REQ-054", "REQ-100", "REQ-111"],
+    "verification_steps": [
+      "docs/research/R-050-rivals-stalled-job.md states, with a confidence for each and what it rests on: the job that never finishes, what it waits for, what was tried, the reply or setting that fixes it (or why none does), what remains unknown, and the proposed build tasks in order with a size.",
+      "MANUAL: a game run with a throwaway server tries it and the finding records what happens, up to a started match or the point that blocks it.",
+      "Any change to our emulator build or any memory patch is not made without the owner; read-only Frida hooks are allowed, closed before the game is closed, and never committed.",
+      "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
   }
 ]

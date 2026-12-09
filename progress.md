@@ -1914,3 +1914,7 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Checks: net-report strict and snapshot-game -Compare exit 0 after the runs; the Squad Battles runs changed the club, restored each time with Hut.Admin restore from club-before-t140.db, final sha256 06997d2d... (the owner's); game and server stopped, firewall rules kept, emulator network switch off.
 - Proposed next tasks (not added): a tracing spike that logs job starts as well, then, if it is the player's side, a side-swap spike. The owner decides.
 - passes set to true (finding written, exact point recorded, no emulator change, checks done); the question itself ends as "not determined".
+
+## 2026-12-09 - Plan: T-142 and T-143 (Rivals spikes after R-048)
+- Owner approved the two spikes proposed in R-048 ("Yes, do your recommendations, use sub-agents"): T-142 (the player as the away side), then T-143 (the job that never ends) only if T-142 does not start the match.
+- No product code changed.
