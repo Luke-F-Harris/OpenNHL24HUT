@@ -1673,5 +1673,19 @@
       "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
     "passes": true
+  },
+  {
+    "id": "T-141",
+    "milestone": "M6",
+    "description": "Spike: find the failing check in the Rivals 'configure game' step (R-047): after Ready on the Rivals setup screen the match start fails with popup 9999 and the cause is not identified. Find the message text and the calling place, by a log line in our emulator build where the game raises its setup errors, or a faster memory scan right after the popup, and find the server reply that fixes it. If only a memory patch can fix it, stop and ask the owner. No imitation of a human opponent or of match traffic (REQ-054). Finding in docs/research/R-048-rivals-configure-game.md.",
+    "req_ids": ["REQ-041", "REQ-050", "REQ-054", "REQ-100", "REQ-111"],
+    "verification_steps": [
+      "docs/research/R-048-rivals-configure-game.md states, with a confidence for each and what it rests on: where and why configure game fails, what was tried, the server reply that fixes it (or why none does, and what a patch would have to change), what remains unknown, and the proposed build tasks in order with a size.",
+      "MANUAL: a game run with a throwaway server gets past configure game and starts the Rivals match, or the finding records the exact point that blocks it.",
+      "Any change to our emulator build is small, reversible, listed in the finding, and does not contact EA or PSN.",
+      "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
   }
 ]

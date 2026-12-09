@@ -1902,3 +1902,7 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Found: the Rivals screen opens and shows division, skill rating and tiers with server replies; a server-supplied CPU opponent reaches the Rivals setup screen (the game loads our squad). The match does not start yet: configure game fails after Ready (popup 9999), cause not identified. No memory patch or emulator change was tried. A first build task is a small spike to find the failing check.
 - Checks: net-report strict and snapshot-game -Compare exit 0 after every run; club.db unchanged (sha256 06997d2d...), no restore needed; game and server stopped, firewall rules kept.
 - passes set to true for T-140 (the finding and its verification steps are met; the question was answered as "not yet", for the owner to decide).
+
+## 2026-12-09 - Plan: T-141 (the Rivals configure-game spike)
+- Owner approved option (a) of R-047 ("Do a"). Added T-141 (spike: find the failing check in configure game). The later Rivals tasks still need the owner's approval each.
+- No product code changed.
