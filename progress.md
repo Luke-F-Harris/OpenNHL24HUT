@@ -1932,3 +1932,7 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Protocol log sessions: 20261209-214154Z-1929f7, 20261209-215130Z-745947, 20261209-220822Z-1dbfd3, 20261209-221330Z-d67f9e, 20261209-221846Z-bb7ec6, 20261209-222349Z-12c90b, 20261209-222843Z-41261a, 20261209-223345Z-3f7a5d, 20261209-223920Z-71c8a5, 20261209-224504Z-7962a7, 20261209-225009Z-2e2b33, 20261209-225508Z-fb2511. protocol.md updated.
 - Checks: the club was changed by the two Squad Battles matches and put back each time (Hut.Admin restore from club-before-t140.db, sha256 06997d2d... at the end); net-report strict and snapshot-game -Compare exit 0; one launch ended with a lost graphics device (exit code -2147483645, no network or game-folder finding); game and server stopped, firewall rules kept, emulator network switch off; t140.json put back.
 - passes set to true (finding written, runs done, no patch or emulator change).
+
+## 2026-12-09 - Plan: T-144 (the Rivals create-game route)
+- Owner approved the create-game route of R-050 ("Do 1."): our server answers the game's own create-game chain with a group of one user; no other console or player, the opponent stays a CPU side (REQ-054). Added T-144.
+- No product code changed.

@@ -1715,5 +1715,19 @@
       "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
     "passes": true
+  },
+  {
+    "id": "T-144",
+    "milestone": "M6",
+    "description": "Spike: the Rivals create-game route (R-050), owner approved: the server answers the game's own create-game chain with a group of one user and a CPU opponent. Find what ends the first matchmaking operation (the game fails with 'MatchmakingMatch::CreateStart() already in progress'), then run on through configure game to the match start and the 2188/8 and 28/2 reports. No other console or player and no imitation of a human opponent or of match traffic (REQ-054). Finding in docs/research/R-051-rivals-create-game.md.",
+    "req_ids": ["REQ-041", "REQ-050", "REQ-054", "REQ-100", "REQ-111"],
+    "verification_steps": [
+      "docs/research/R-051-rivals-create-game.md states, with a confidence for each and what it rests on: the replies and notifications needed, whether the match started, what was reported afterwards, what remains unknown, and the proposed build tasks in order with a size.",
+      "MANUAL: a game run with a throwaway server tries it and the finding records what happens, up to a started match or the point that blocks it.",
+      "Any change to our emulator build or any memory patch is not made without the owner; read-only Frida hooks are allowed, closed before the game is closed, and never committed.",
+      "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
   }
 ]
