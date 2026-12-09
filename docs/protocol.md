@@ -2695,3 +2695,40 @@ Defined by us; recorded here when they are built (admin endpoint in M4, status p
   2188/8 `USHM` 1). Confirmed.
 - Evidence: R-049; sessions `20261209-211713Z-9371af`, `20261209-212216Z-712ff4`.
 - Last updated: 2026-12-09 (T-142)
+
+### GameSetup and GameManager: the create-game path of an online game type (T-143, 2026-12-09)
+- Status: confirmed that the game takes this path and accepts the replies below (12 game launches, throwaway
+  server, read-only look at the running game, never committed); the end of the path is not reached.
+- Direction: both
+- Transport: Blaze (2072 `GameSetup`, 4 `GameManager`)
+- The Rivals stall of T-141/T-142: the settings step of an online game type (Rivals, type 67) adds the data
+  job `nhl-data:online-session:game-attributes:info:get`; it reads the current game of the game's network
+  session, which does not exist for a setup group made from the lobby template (4/10), so it fails with
+  "Get game attributes failed." (9999) and the settings write and the later jobs never start; the game cancels
+  after about 1.5 s. Squad Battles (type 72, not online) does not add that job. Confirmed (logs, empty pointer);
+  that the failed job is the reason the later ones do not start is likely.
+- 2072/50 `getMatchmakingGameType` without `PLAY_LOCAL_GAME` (17) in `MMRL` (tried with [16]): the game sends
+  100 (`setTeamInfo` again), 340 `setGameType` (`GMTY` 1, `GRUP`; empty success was accepted), then 4/1
+  `createGame` (`CMGD`: `DELG`, `GGTY`, `GVER`, `PNET`, `ETRN`, `GMCD` with `ATTR` `NHL_PeriodLength`,
+  `SA_DESIRED_ROSTERCRC`, `SA_DESIRED_TUNERSETCRC`, `SA_MODE_TYPE`, capacity 1, `PLJD` with the one local user).
+  Confirmed (run).
+- 4/1 answered like 4/10 with `GID` (a new number) and `JGS` 0, plus `NotifyGameSetup` for the new number: the
+  game then sends 2072/10 `GSGT` 0 (answered like a setup mode), 4/65 and 4/15 for the new game (answered as
+  for the template group), three times 4/177, and 2072/490 `migrateInfo` (`DGID` new game, `SGID` setup group,
+  `MGI`, `PRST`, `SSID`, `UID`). Confirmed (run).
+- 2072/490 `migrateInfo`: an empty success leaves the game's job waiting for ever (no completion callback ran,
+  setup screen with both sides Ready, no request for 25 s). Answered with the attribute-version reply (`GIVL`:
+  `GRUP` the new game, `VINF` `VNUM`), plus `NotifyPlayerAttribChange` (`controllersinfo`, `presencestate`) and
+  `NotifyGameAttribChange` for the new game, the game takes the new game as its group, leaves the setup group
+  (4/22 `REAS` 8) and repeats 2072/50, 100, 340 for the new game. Confirmed (run).
+- Where it stops: in the new game the game raises "MatchmakingMatch::CreateStart() Attempting to start
+  matchmaking while matchmaking operation already in progress", then cancels. Unknown: what ends the first
+  matchmaking operation (a notification is the likely missing piece). The configure-game step, the match start,
+  2188/8 and 28/2 were not reached in Rivals.
+- Not for the build as it stands: answering 4/1 is an answer to the game's matchmaking chain for a game of one
+  user; whether that is a "divert to a CPU match" under REQ-054 is the owner's decision (R-050).
+- Evidence: R-050; sessions `20261209-214154Z-1929f7`, `20261209-215130Z-745947`, `20261209-220822Z-1dbfd3`,
+  `20261209-221330Z-d67f9e`, `20261209-221846Z-bb7ec6`, `20261209-222349Z-12c90b`, `20261209-222843Z-41261a`,
+  `20261209-223345Z-3f7a5d`, `20261209-223920Z-71c8a5`, `20261209-224504Z-7962a7`, `20261209-225009Z-2e2b33`,
+  `20261209-225508Z-fb2511`.
+- Last updated: 2026-12-09 (T-143)
