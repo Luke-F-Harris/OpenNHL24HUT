@@ -1906,3 +1906,11 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 ## 2026-12-09 - Plan: T-141 (the Rivals configure-game spike)
 - Owner approved option (a) of R-047 ("Do a"). Added T-141 (spike: find the failing check in configure game). The later Rivals tasks still need the owner's approval each.
 - No product code changed.
+
+## 2026-12-09 - T-141: the Rivals configure-game failure (spike, agent runs)
+- Spike, finding in docs/research/R-048-rivals-configure-game.md. Six game launches, eight Rivals setups and three Squad Battles comparisons, with a throwaway server under .local/research/t140 (never committed) and a read-only Frida look at the running game (temporary hooks on the game's error builder, job completion, cancel; scripts under .local/research/t141, never committed). No emulator change, no patch.
+- Found: the popup is not a failed check. The game raises no setup error of its own; a setup job never finishes after the game-settings defaults (Squad Battles goes on in under 40 ms, Rivals idles 1.1 s) and the game cancels it about 1.5 s after the last reply and leaves the group. R-047's "missing away team info" is not raised. "Get seed failed" and "Get game attributes failed" are harmless (also in Squad Battles). Answering 4100 and 4102 with content and changing the game style did not help. No server reply found that fixes it; cause of the stall not determined.
+- Protocol log sessions: 20261209-194301Z-f8b8c5, 20261209-200323Z-68b71f, 20261209-200822Z-730f5c, 20261209-203044Z-95e883, 20261209-203626Z-d802e0, 20261209-204155Z-109645.
+- Checks: net-report strict and snapshot-game -Compare exit 0 after the runs; the Squad Battles runs changed the club, restored each time with Hut.Admin restore from club-before-t140.db, final sha256 06997d2d... (the owner's); game and server stopped, firewall rules kept, emulator network switch off.
+- Proposed next tasks (not added): a tracing spike that logs job starts as well, then, if it is the player's side, a side-swap spike. The owner decides.
+- passes set to true (finding written, exact point recorded, no emulator change, checks done); the question itself ends as "not determined".

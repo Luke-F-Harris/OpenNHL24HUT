@@ -2648,3 +2648,31 @@ Defined by us; recorded here when they are built (admin endpoint in M4, status p
   `20261208-174020Z-abe530`, `20261208-174640Z-ac77e6`, `20261209-133302Z-c88f9a`,
   `20261209-135423Z-9093f4`.
 - Last updated: 2026-12-09 (T-140)
+
+### GameSetup: what the Rivals setup does after Ready, and what it does not (T-141, 2026-12-09)
+- Status: confirmed (eight Rivals setups and three Squad Battles comparisons, a read-only look at the
+  running game; throwaway server, never committed); the reason for the stall is unknown.
+- Direction: both
+- Transport: Blaze (2072 `GameSetup`, 2148 `CardHouse`, 4 `GameManager`) and the game's own
+  job pipeline
+- The popup (9999, `nhl:ut:game-setup:configure-game`) after Ready is not a failed check. The game
+  raises no setup error of its own (the text "missing away team info" of R-047 is not raised). It
+  cancels a setup job that never finished about 1.5 s after the last reply: error "MatchmakingMatch::
+  Cancel() Matchmaking request cancelled" (match state -1, never started, binary `0x3bb2871`), then
+  4/22 `REAS` 8 from the game. Confirmed (job and error logs).
+- The errors "Get seed failed." and "Get game attributes failed." (binary `0x35a039d`, `0x35a0008`)
+  appear on every setup screen, also in Squad Battles, and are harmless. Confirmed.
+- The step that does not finish is after the game-settings defaults (`GameSettingGeneral::
+  DefaultValuesSet`, `0x34b9670`) and before the starting lines job (`0x3bed259`). Squad Battles
+  continues in 3 to 40 ms and the game then sends 2072/150 (`PRST` 4); Rivals is idle for 1.1 s.
+  Unknown what it waits for.
+- Request order after 2072/440: Squad Battles 707 (opponent, `TYPE` 1, `SQID` 11), 4114 opponent,
+  4114 own, 150; Rivals 4114 own, 707 (opponent, `TYPE` 0, `SQID` 0), 4114 opponent, nothing.
+  In Rivals the player is the home side (`teaminfo_0`), in Squad Battles the away side.
+- 4102 and 4100 answered with content (R-047 field lists) change the Rivals screen (division badges,
+  filled rewards box, no UTRivals errors) and do not change the setup. `GPST` 1 shows "Traditional"
+  instead of "Arcade" and does not change it either. Confirmed (runs).
+- Evidence: R-048; sessions `20261209-194301Z-f8b8c5`, `20261209-200323Z-68b71f`,
+  `20261209-200822Z-730f5c`, `20261209-203044Z-95e883`, `20261209-203626Z-d802e0`,
+  `20261209-204155Z-109645`.
+- Last updated: 2026-12-09 (T-141)
