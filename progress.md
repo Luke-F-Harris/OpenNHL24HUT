@@ -1918,3 +1918,10 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 ## 2026-12-09 - Plan: T-142 and T-143 (Rivals spikes after R-048)
 - Owner approved the two spikes proposed in R-048 ("Yes, do your recommendations, use sub-agents"): T-142 (the player as the away side), then T-143 (the job that never ends) only if T-142 does not start the match.
 - No product code changed.
+
+## 2026-12-09 - T-142: Rivals with the player as the away side (spike, agent runs)
+- Spike, finding in docs/research/R-049-rivals-away-side.md. Two game launches, three Rivals setups with a throwaway server under .local/research/t140 (never committed; server-written controller side and team, lines, strategy attributes turned round) and a read-only Frida job log on one setup (closed before the game was closed). No emulator change, no patch.
+- Found: the server can make the game take the away side (its own ready then goes out for side 1), but the Rivals setup stalls exactly as before (same requests, same 1.1 s silence, same cancel, popup 9999). The side is not the cause. R-048's note that Squad Battles is away was a coincidence: a Squad Battles match starts with the player home too (session 20261209-203044Z-95e883). One variant of mine (ready flags also turned round) was a mistake and blocked at Ready; recorded. The match did not start; no 2188/8 or 28/2. T-143 is needed.
+- Protocol log sessions: 20261209-211713Z-9371af, 20261209-212216Z-712ff4. protocol.md updated (and the side sentence of T-141 corrected).
+- Checks: net-report strict and snapshot-game -Compare exit 0; club.db unchanged (sha256 06997d2d..., no restore needed, Rivals only); game and server stopped, firewall rules kept, emulator network switch off; t140.json put back.
+- passes set to true (finding written, runs done, no patch).

@@ -2668,7 +2668,8 @@ Defined by us; recorded here when they are built (admin endpoint in M4, status p
   Unknown what it waits for.
 - Request order after 2072/440: Squad Battles 707 (opponent, `TYPE` 1, `SQID` 11), 4114 opponent,
   4114 own, 150; Rivals 4114 own, 707 (opponent, `TYPE` 0, `SQID` 0), 4114 opponent, nothing.
-  In Rivals the player is the home side (`teaminfo_0`), in Squad Battles the away side.
+  In Rivals the player was the home side (`teaminfo_0`) in every setup so far; the game picks the side
+  per attempt (a Squad Battles match also starts with the player home; correction by T-142).
 - 4102 and 4100 answered with content (R-047 field lists) change the Rivals screen (division badges,
   filled rewards box, no UTRivals errors) and do not change the setup. `GPST` 1 shows "Traditional"
   instead of "Arcade" and does not change it either. Confirmed (runs).
@@ -2676,3 +2677,21 @@ Defined by us; recorded here when they are built (admin endpoint in M4, status p
   `20261209-200822Z-730f5c`, `20261209-203044Z-95e883`, `20261209-203626Z-d802e0`,
   `20261209-204155Z-109645`.
 - Last updated: 2026-12-09 (T-141)
+
+### GameSetup: the player as the away side in Rivals (T-142, 2026-12-09)
+- Status: confirmed (two Rivals setups, one with a read-only look at the running game; throwaway
+  server, never committed).
+- Direction: both
+- Transport: Blaze (2072 `GameSetup`, 4 `GameManager` notifications)
+- The game takes its side from the group attributes: when the server writes the controller's `SIDE`
+  (`controllersinfo`) as 1, `teaminfo_1` as the player's team and `teaminfo_0` as the opponent, the
+  game sends its own ready (2072/230) for side 1 first, as in a Squad Battles away run. The ready flags
+  of 230 are in the game's current side numbers: do not turn them round. The requests made at the start
+  (90, 100, 370, 400) are in the game's original numbers. Confirmed (run).
+- The side is **not** the cause of the Rivals stall of T-141: with the player away the same requests
+  follow (707 opponent `TYPE` 0, 4114 for both, nothing more), the same 1.1 s silence after the
+  game-settings defaults, the same cancel, 4/22 `REAS` 8 and popup 9999. Confirmed (job log).
+- A Squad Battles match starts with the player home too (session `20261209-203044Z-95e883`,
+  2188/8 `USHM` 1). Confirmed.
+- Evidence: R-049; sessions `20261209-211713Z-9371af`, `20261209-212216Z-712ff4`.
+- Last updated: 2026-12-09 (T-142)
