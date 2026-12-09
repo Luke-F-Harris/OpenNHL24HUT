@@ -1896,3 +1896,9 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 ## 2026-12-08 - Plan: T-140, start of Milestone 6
 - Owner: "Please continue development using sequential sub agents". Added T-140 (spike: the Rivals screen). The other M6 tasks are planned from its finding, with the owner.
 - No product code changed.
+
+## 2026-12-09 - T-140: the Rivals screen spike (agent runs)
+- Spike, finding in docs/research/R-047-rivals-screen.md. Six agent game runs with a throwaway server under .local/research/t140 (never committed); the PC crashed twice in between. Protocol log sessions: 20261208-172239Z-e79cbb, 20261208-172853Z-a9802e, 20261208-174020Z-abe530, 20261208-174640Z-ac77e6, 20261209-133302Z-c88f9a, 20261209-135423Z-9093f4.
+- Found: the Rivals screen opens and shows division, skill rating and tiers with server replies; a server-supplied CPU opponent reaches the Rivals setup screen (the game loads our squad). The match does not start yet: configure game fails after Ready (popup 9999), cause not identified. No memory patch or emulator change was tried. A first build task is a small spike to find the failing check.
+- Checks: net-report strict and snapshot-game -Compare exit 0 after every run; club.db unchanged (sha256 06997d2d...), no restore needed; game and server stopped, firewall rules kept.
+- passes set to true for T-140 (the finding and its verification steps are met; the question was answered as "not yet", for the owner to decide).

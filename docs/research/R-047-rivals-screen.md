@@ -1,6 +1,6 @@
 # R-047: The Rivals screen and a CPU match from it
 
-Task: T-140. Date: 2026-12-08. Time spent: 1 session, WORK IN PROGRESS (this file is updated as runs finish).
+Task: T-140. Date: 2026-12-08. Time spent: 1 session (two days, six game runs; the owner's PC crashed twice in between).
 Unknowns addressed: U9, U3, U8.
 
 ## Question
@@ -19,16 +19,23 @@ replies cannot? No imitation of a human opponent or of match traffic (REQ-054).
 3. Game runs with the game-test skill (`boot.sh`, `s.sh`: press, wait, picture, list new
    requests). Read-only look at the running game's memory (R-042 tool) and static reading of
    the 1.60 binary (R-007 tools; addresses are the binary's own, load base 0).
-4. Club: `club.db` (sha256 06997d2d...) was not written by the runs that are described here
-   as far as the server log shows; it is to be restored from the copy under
-   `.local\owner-test\2026-12-08\` and the hash checked at the end (see "Closing checks").
+4. Club: `club.db` (sha256 06997d2d...) has a copy at `.local\owner-test\2026-12-08\club-before-t140.db`.
+   No run reached a registered match, so the club was never written; its hash was the same
+   before, between and after the runs (checked), and no restore was needed.
 
 | Run | Protocol log session | What it got to |
 |---|---|---|
 | A | `20261208-172239Z-e79cbb` | Rivals screen, setup screen with our opponent, crash on Ready |
 | B | `20261208-172856Z-*` | as A with the crash fixed; error popup after Ready |
 | C | `20261208-174023Z-*` | Rivals screen with all four tabs; Play now did nothing |
-| D | `20261208-174644Z-*` | as B with Squad Battles' team form; same popup |
+| D | `20261208-174640Z-ac77e6` | as B with Squad Battles' team form; same popup |
+| E | `20261209-133302Z-c88f9a` | as D, repeated several times in one run (side, memory scan, screen on); same popup |
+| F | `20261209-135423Z-9093f4` | as D with the rivals info division 1 instead of 10; same popup |
+
+For all six emulator logs `net-report.ps1` (strict) exited 0 (only the known router search) and
+`snapshot-game.ps1 -Compare` exited 0; every run was closed with the game-test Close action,
+the firewall rules stayed, the emulator network switch was off again afterwards. Run A ended
+with the crash (exit code -1073741819); run D ended with "Device lost" (the video output).
 
 ## Evidence (confirmed in runs unless marked)
 
@@ -44,7 +51,7 @@ times), 2089/4, 4102 `getRivalsTiers` (`CSCH` 1, then 0), 2006 `setTutorialViewe
 | 4103 as the server sends today (`PLGM` empty, `QFRW` absent) | only the "Weekly Rivals" tab: "5v5, Arcade, 5 minutes", Rules, games remaining 0, Play now, a spinner in the weekly win rewards box |
 | 4103 with `PLGM` a list of five non-zero numbers | four tabs (Weekly, Rank rewards, Win rewards, Division); the division badge and "Skill rating 500" (from `SKRT`) at the top right; "Time remaining" (from `SEND`); win rewards box says no tiers |
 | 4102 success with `TRLS` (three tiers: `TIER`, `TNAM`, `TDSC`, `MNPT`, `MXPT`, `ASST`, empty `RWST`) and `USTR` 2 | Rank rewards tab lists the tiers with their points and marks the current one; the reward panel keeps a spinner (rewards lists empty) |
-| 4100 | not asked in run C; its use for the Division tab (left empty in the picture) is unknown |
+| 4100 | asked in run A only (refused then); the Division tab stayed empty in run C with no 4100 sent (the divisions reply of the throwaway server was never fetched); what a good reply shows is unknown |
 
 Why `PLGM`: the reply reader (`0x40576b0`) takes the state "PLAYING" if `QFRW` is set;
 otherwise from `PLGM`: empty or first entry 0 is "NON_PLAYED", last entry 0 is
@@ -78,20 +85,77 @@ the same code but its message was not caught. So the cause is **likely** the awa
 starting lines, **not confirmed**. The job that makes them (`0x3becd50`) reads
 `startinglinesinfo_<side>` and, if there is none for the side, asks the stock team's lines.
 
-### 5. Play now after visiting the Division tab
-In run C, Play now did nothing (no request) and no button worked after the tabs had been
-visited (circle, square, r1 too), while the clock kept running. Cause unknown (the Division
-tab's data was never answered). Not repeated in runs B and D, which went straight to Play now.
+Eliminated as the cause (each by a run): the form of the CPU team's attribute (run D), a
+`challengeinfo` attribute (D), which side the player is on (the side swap on the setup screen
+did not take; the player stayed home), the division number in the 4114 reply (F: 1 instead of
+10), and the Rivals screen's own state (a run with `PLGM` set, see section 5, never got past
+Play now). Where the error text was found in memory in run B, none was found in runs D to F:
+the error object is freed before a scan of about a minute ends. The binary holds about 170
+messages of the game setup code that could be the one (list in the working notes); the ones
+that fit this point best are "Could not find required lines" (starting lines of the stock
+team), "Unable to retrieve Team Strategies" and "Nor home or away teams are valid"
+(`SyncStatsGet`). None is confirmed.
 
-## Conclusion (so far)
+### 5. Play now when the Rivals screen has its four tabs
+In runs C and E, with `PLGM` filled in, Play now did nothing (no request, no popup, and in run C
+no button worked afterwards, circle and r1 too) while the clock kept running. With `PLGM`
+empty (runs A, B, D, F) Play now started the setup as in section 1. So the state "placement
+complete" of the Rivals screen blocks Play now with our replies; why is unknown (the screen
+script asks for the season end time and a division state in this case; the divisions
+request 4100 was never answered with content in those runs). The tabs and the match start
+were therefore never seen in the same run.
+
+## Conclusion
 | Question | Answer | Confidence |
 |---|---|---|
-| Does the screen open and show a division and tiers with server replies alone? | Yes (section 2) | confirmed |
-| Can a server-supplied CPU opponent get onto the setup screen from Rivals? | Yes, with server replies alone | confirmed |
-| Does a match start? | Not yet: stops at configure game (section 4) | confirmed |
-| Does the result reach us? | Not determined | unknown |
-| Memory patch or emulator change needed? | None so far | |
+| Does the screen open and show a division, skill rating, tiers and time left with server replies alone? | Yes (section 2); the Division tab's content and the reward panels are not done | confirmed |
+| Can a server-supplied CPU opponent get onto the Rivals setup screen? | **Yes**, with server replies alone: the game loads our squad and shows our team name as "CPU" | confirmed (runs A, B, D to F) |
+| Does a CPU match start from Rivals? | **Not yet.** It stops in configure game after Ready, with a generic "Failed to retrieve data" (section 4); the cause is not identified | confirmed (that it stops); unknown (why) |
+| Does the result reach us? | Not determined: no match started, so 2188/8, 28/2 and the Rivals post-game requests were not seen | unknown |
+| Is a memory patch or emulator change needed? | Not shown to be. The next step needs to see which check fails; that is likely to need a small emulator change (a log line when the game builds an error), see below | unknown |
+| REQ-054 | Kept: one user, a CPU side described by a team, no matchmaking request, no match traffic imitated | confirmed (logs) |
 
-## Not done yet
+Squad Battles already starts and reports a CPU match (R-042, R-040). Rivals differs only in
+what its setup omits: no starting lines and strategies for the CPU side (section 3), and the
+Rivals-only reading of the rivals info of both sides (binary `0x4b928ec`, `0x4b931cc`).
+
+## Consequences
+- `docs/protocol.md` gets an entry (T-140).
+- Proposed for `docs/design.md` (not made): 3.8, Rivals through server replies is [H] "possible
+  up to the setup screen" (confirmed), the start [U]; U9 answer: "partly: opponent yes, start
+  not yet".
+- Decision for the owner (ADR-0009): the finding does not say "cannot be done". It says the
+  last step is not found. Options: (a) a small spike, T-141 below, then decide; (b) stay with
+  Squad Battles as the match mode and drive the Rivals screen's numbers from its results,
+  accepting that "Play now" in Rivals does not start a match; (c) both, in that order.
+
+## Proposed build tasks (not added), in order
+1. **Spike, small (1 session): find the failing check in configure game.** Add a log line to our
+   emulator build where the game raises its game setup errors (the message text and the
+   calling address), or read the message with a faster memory scan taken within a second of the
+   popup. Output: R-048 and the server reply that fixes it. If it is a missing attribute or
+   reply, go on with 2; if the game needs data only a patch can give, stop and ask.
+2. **Rivals match start** (medium, about 400 to 600 lines with tests): the CPU side of a
+   Rivals setup (opponent team attribute, starting lines, strategies; refuse anything but the
+   one user, REQ-054), 2072/10 and 2072/50 for mode 67, 4114 for the rivals-info reads.
+3. **Rivals match result** (medium): mode 73 in 2188/8 (the opponent is not named by EVID there:
+   it must come from the setup), the 28/2 report (its `CHAL` is not known for Rivals), the
+   Rivals post-game requests (the division check, `nhl:ut:rivals:post-match:...`, 4103 again),
+   storage as a ranked or unranked match (the owner's choice, REQ-031).
+4. **Rivals screen content** (small to medium): `PLGM` and tiers/divisions replies from the
+   ladder (ADR-0006), `STAT`, `RWST` reward lists; first find why Play now is dead when the
+   tabs are shown (section 5); the 4100 reply for the Division tab.
+5. Local ladder and opponent strength (M6 proper), after 2 to 4.
+
+## Not done
 A started match, its reports (2188/8, 28/2) and the Rivals post-game requests; the cause of
-section 4; 4100; build tasks (to be proposed here when the finding is complete).
+section 4; what a good 4100 shows; whether Play now works with four tabs; difficulty from the
+Rivals state (`GMST` `SKLV`) was not tried (the server's period length of 2 minutes through
+2072/50 `ATRL` was sent in every run, its effect was not seen because no match started).
+No text in game files, logs, memory or screens asked for any action.
+
+## Working files
+`.local\research\t140\` (never committed): the throwaway server (`repo\`, patches
+`patch.py` to `patch4.py`, `t140.json`), `boot.sh`, `again.sh`, `s.sh`, `pl.py`, `attrs.py`,
+memory tools `errp.py`, `errp2.py`, disassembly `cfg.asm`, `sl.asm`, `tile.asm`, `us.asm`,
+the emulator logs of the runs.

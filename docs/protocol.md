@@ -2617,3 +2617,34 @@ Defined by us; recorded here when they are built (admin endpoint in M4, status p
 - Confirmed (run, agent and owner; `20261207-211957Z-5795ba`, `20261207-230512Z-026cfc`): with
   `strategiesinfo_<side>` published and non-zero faceoff positions, the match's Strategies screen
   shows each penalty kill faceoff spot with its own player and the faceoff works (R-045).
+
+### CardHouse and GameSetup: the Rivals screen and a Rivals setup with a server opponent (T-140, 2026-12-09)
+- Status: confirmed (six runs with a throwaway server, never committed) for what is listed as
+  confirmed; what EA sends is unknown. A Rivals match did not start.
+- Direction: both
+- Transport: Blaze (2148 `CardHouse`, 2072 `GameSetup`)
+- 4103 `PLGM` (list of numbers): empty gives only the "Weekly Rivals" tab; a list of five non-zero
+  numbers gives the tabs Rank rewards, Win rewards and Division, the division badge and `SKRT`
+  as skill rating (code `0x40576b0`: `QFRW` set is "PLAYING", else the list: empty or first 0 is
+  not played, last 0 is placement in progress, else placement complete). Confirmed (code, run).
+- 4102 `getRivalsTiers` success: `DIVS`, `RVPT`, `SCID`, `USTR`, `TRLS` (`ASST`, `MNPT`, `MXPT`,
+  `RWST` empty, `TDSC`, `TIER`, `TNAM`). The Rank rewards tab lists the tiers with their points and
+  marks `USTR`. Confirmed (run). 4100 `getRivalsDivisions` (`DIVS` of `ASST`, `DDSC`, `DIVN`, `DNAM`,
+  `MULT`, `SKRL`, `SKRT`, `TIER`; `SCID`) was not asked when the tabs were shown; the Division tab
+  stayed empty. Unknown.
+- Rivals setup (2072/10 `GSGT` 67): the game sends 2072/100 for the other side with custom team 0.
+  If the server writes `teaminfo_<side>` with `CTID` of one of our opponents, the game asks 707
+  (`TYPE` 0, `SQID` 0, `UID` that user), shows the squad's team on the setup screen as "CPU" after
+  Ready, and asks 4114 for it. Confirmed (run).
+- Rivals sends no 2072/370 or 2072/400 for that side. Without `startinglinesinfo_<side>` the
+  game crashes in configure game (binary `0x4b938d4`). With it (value `4,0`) no crash. Confirmed.
+- After Ready the game sends the sequence of the T-130 entry up to 440 (`GSTA` 8), then 4114 for
+  both sides (Rivals-only code reads the rivals info of both, `0x4b928ec`, `0x4b931cc`), and
+  fails 2 s later with a popup, middle number 9999, service
+  `nhl:ut:game-setup:configure-game`. No match starts. Unknown which check fails.
+- With the four tabs shown, Play now sent nothing in two runs. Unknown why.
+- Unknown: the cause above; 2188/8 and 28/2 for mode 73; the Rivals post-game requests.
+- Evidence: R-047; sessions `20261208-172239Z-e79cbb`, `20261208-172853Z-a9802e`,
+  `20261208-174020Z-abe530`, `20261208-174640Z-ac77e6`, `20261209-133302Z-c88f9a`,
+  `20261209-135423Z-9093f4`.
+- Last updated: 2026-12-09 (T-140)
