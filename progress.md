@@ -1959,3 +1959,7 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Checks: strict net-report exit 0 for all nine emulator logs; snapshot-game -Compare exit 0; club changed by the started matches and put back after every run (sha256 06997d2d... at the end); t140.json put back; emulator network switch off; game and server stopped, firewall rules kept; check-repo and init.ps1 exit 0.
 - Open decision for the owner: keep Squad Battles as the match mode (recommended), one more spike reading the pause menu script, or allow a memory change (R-052, "Proposed tasks"). No tasks added. T-144 stays passes=false.
 - passes set to true (finding written with confidence per claim, runs done up to the blocking point, no patch).
+
+## 2026-12-10 - Plan: T-146 (how the nhl24pc online-play repositories do it)
+- Owner, after R-052: "No, figure it out. Find out how this repo does it, use sub-agents" (github.com/TannerHollis/nhl24pc). Added T-146 (read-only research of it and of the same account's nhl24-online).
+- No product code changed.

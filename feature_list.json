@@ -1743,5 +1743,17 @@
       "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
     "passes": true
+  },
+  {
+    "id": "T-146",
+    "milestone": "M6",
+    "description": "Spike: how the owner-named repositories TannerHollis/nhl24pc (branch online-play) and TannerHollis/nhl24-online get an online match to start, pause, resume, finish and report, and what of it applies to the Rivals CPU match that stays paused (R-052). Read their source only; clone under .local, never commit it, do not build or run it. No imitation of a human opponent or of match traffic (REQ-054). Finding in docs/research/R-053-how-nhl24pc-online-does-it.md.",
+    "req_ids": ["REQ-041", "REQ-050", "REQ-054", "REQ-100", "REQ-111"],
+    "verification_steps": [
+      "docs/research/R-053-how-nhl24pc-online-does-it.md states, with a confidence for each and where in those repositories it was read: how an online match is set up, paused, resumed, finished and reported there, which parts are server replies and which are emulator or memory changes, their license, what applies to our Rivals problem and what does not fit REQ-054 or ADR-0009, and the proposed next tasks in order with a size.",
+      "Nothing from those repositories is built, run or committed, and no file of the game is downloaded.",
+      "check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
   }
 ]
