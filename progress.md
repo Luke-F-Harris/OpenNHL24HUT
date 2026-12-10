@@ -1948,3 +1948,14 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 ## 2026-12-10 - Plan: T-145, ADR-0009 amended
 - Owner answered after R-051: one more spike (T-145, the intermission, one session); the ADR-0009 addition for a one-user created game is approved and written; T-144 stays passes=false.
 - No product code changed.
+
+## 2026-12-10 - T-145: Rivals past the intermission (spike, agent runs)
+- Spike, finding in docs/research/R-052-rivals-intermission.md. Nine game launches (eight Rivals with the throwaway server under .local/research/t140, one Squad Battles comparison on the real server), read-only Frida hooks in seven of them (scripts under .local/research/t145, never committed). No emulator change, no memory patch.
+- Found: the "loading screen" is the match still paused. Resume (or circle) only closes the pause menu; the menu never calls the game's resume function, which it does call in Squad Battles. The same happens when pausing in the middle of a period, so no Rivals match can be finished. Why the menu (a script in the game files, not read) takes that path is not determined.
+- Tried with server replies, no change: telling the game it is "in game" (state 131) at match start; refusing 4101.
+- Not reached: the end of a match. Reported: 2188/8 (mode 73) and 305 at the start, 2089/4 and 4101 each time the pause menu opens. No 406, 28/2, 4004 or 1101.
+- One run (emulator log 20261210-190106-138Z) the game crashed while a large hook script loaded; its network report and game-folder check passed. Closing the Frida session after the game had exited did not hang.
+- Protocol log sessions: 20261210-184010Z-37a40d, 20261210-185049Z-4c2f05, 20261210-190056Z-748cb0, 20261210-190856Z-61ff92, 20261210-191819Z-1365fa, 20261210-192711Z-8837bf, 20261210-193455Z-cc99a3, 20261210-194056Z-16bb88, 20261210-194703Z-c58bb5 (Squad Battles). protocol.md updated.
+- Checks: strict net-report exit 0 for all nine emulator logs; snapshot-game -Compare exit 0; club changed by the started matches and put back after every run (sha256 06997d2d... at the end); t140.json put back; emulator network switch off; game and server stopped, firewall rules kept; check-repo and init.ps1 exit 0.
+- Open decision for the owner: keep Squad Battles as the match mode (recommended), one more spike reading the pause menu script, or allow a memory change (R-052, "Proposed tasks"). No tasks added. T-144 stays passes=false.
+- passes set to true (finding written with confidence per claim, runs done up to the blocking point, no patch).
