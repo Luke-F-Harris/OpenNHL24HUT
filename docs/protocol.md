@@ -2755,8 +2755,29 @@ Defined by us; recorded here when they are built (admin endpoint in M4, status p
   fields (binary): `CDVA`, `CUDV`, `CUHC`, `CURD`, `CURV`, `CUSK`, `ERGL`, `ERRS`, `MHCP`, `PDVA`, `PLGM`,
   `PLMT`, `PRDV`, `PRHC`, `PROC`, `PRRV`, `PRSK`, `RCDN`, `RELG`, `REMN`, `RPDN`, `RVLT`. A success with
   made-up values showed the intermission screen. Confirmed (run); which fields matter is unknown.
-- After "Resume" at that intermission the game stays on a loading screen and sends nothing. Unknown why.
-  406, 28/2, 4004 and 1101 were not seen in Rivals.
+- After "Resume" at that intermission the game stays on what looks like a loading screen and sends
+  nothing. It is the match still paused (T-145 entry below). 406, 28/2, 4004 and 1101 were not seen in Rivals.
 - Evidence: R-051; sessions `20261209-235016Z-c16750`, `20261209-235713Z-8b2857`,
   `20261210-001220Z-d1dc72`, `20261210-011940Z-651b15`, `20261210-013343Z-aa0183`.
 - Last updated: 2026-12-09 (T-144)
+
+### Rivals match: the pause menu does not resume it (T-145, 2026-12-10)
+- Status: confirmed for the symptom (runs with a throwaway server, never committed); the cause is unknown.
+- Direction: both
+- Transport: Blaze (4 `GameManager`, 2089, 2148 `CardHouse`)
+- In the Rivals match of the T-144 entry, pausing works, but "Resume" (or circle) only closes the menu: the
+  game stays paused. At an intermission only the menu background is left. The menu does not call the game's
+  own resume function (`UIFullPauseResumeHandler`, `0x5597750`), which it does call in Squad Battles.
+  Confirmed (read-only hooks and pictures, both modes). No Rivals match can be finished.
+- 2089/4 and 2148/4101 are sent every time the pause menu opens in Rivals (also mid-period), not only at the
+  intermission. Squad Battles sends neither when pausing. Confirmed (runs).
+- Resume sends nothing to the server. 4101 refused instead of answered: pause menu still opens, Resume still
+  does nothing. Confirmed (one run).
+- 4/100 `NotifyGameStateChange` with `GSTA` 131 for the created game, sent with the 2188/8 reply: accepted
+  without a visible effect; the match plays, Resume still does nothing. Confirmed (one run).
+- At the end of a match: nothing is known; no end was reached.
+- Evidence: R-052; sessions `20261210-184010Z-37a40d`, `20261210-185049Z-4c2f05`,
+  `20261210-190056Z-748cb0`, `20261210-190856Z-61ff92`, `20261210-191819Z-1365fa`,
+  `20261210-192711Z-8837bf`, `20261210-193455Z-cc99a3`, `20261210-194056Z-16bb88`,
+  `20261210-194703Z-c58bb5` (Squad Battles).
+- Last updated: 2026-12-10 (T-145)
