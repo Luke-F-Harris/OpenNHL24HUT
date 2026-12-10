@@ -1987,3 +1987,7 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Protocol log sessions: 20261210-210539Z-cbc45f, 20261210-211240Z-d1f073, 20261210-211829Z-7b141d, 20261210-212415Z-c9ed86 (Squad Battles), 20261210-212952Z-7d3705, 20261210-213955Z-1c1501, 20261210-214820Z-da5fe0, 20261210-215351Z-7d04fe. protocol.md updated.
 - Checks: strict net-report and snapshot-game -Compare passed after all eight runs; club changed by the started matches and put back after every run (sha256 06997d2d... at the end); t140.json put back; emulator network switch off; game and server stopped, firewall rules kept; check-repo and init.ps1 exit 0.
 - passes set to true: the finding covers every point of step 1; runs done up to the blocking point; no patch; checks clean.
+
+## 2026-12-10 - Plan: T-148 (try the Resume patch)
+- Owner approved ("try the patch") the 6-byte in-memory patch of R-054 for a test. Added T-148. Not to be made permanent without the owner.
+- No product code changed.

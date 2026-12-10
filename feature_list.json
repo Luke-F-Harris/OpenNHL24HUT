@@ -1769,5 +1769,19 @@
       "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
     "passes": true
+  },
+  {
+    "id": "T-148",
+    "milestone": "M6",
+    "description": "Spike, owner approved: try the in-memory patch of R-054 for a test (game version 1.60, code address 0x5590d08, bytes 0F 8E 98 00 00 00 to E9 99 00 00 00 90, so that Resume no longer waits for open requests), play a Rivals CPU match to the end and record what the game reports. Applied in memory only, never to the game folder (REQ-100); not made permanent without the owner. Within REQ-054 and ADR-0009: no other player, no reported connection to anyone else, no match traffic. Finding in docs/research/R-055-rivals-resume-patch.md.",
+    "req_ids": ["REQ-041", "REQ-050", "REQ-054", "REQ-100", "REQ-111"],
+    "verification_steps": [
+      "docs/research/R-055-rivals-resume-patch.md states, with a confidence for each and what it rests on: how the patch was applied and checked, whether Resume and the intermissions work, whether the match finished, what was reported afterwards, side effects seen (including on other modes and a second match), what remains unknown, and the proposed build tasks in order with a size.",
+      "MANUAL: a game run with a throwaway server and the patch plays a Rivals match, and the finding records what happens, up to a finished match and its reports or the point that blocks it.",
+      "The only change to the game is this patch in memory (and any further patch only after the owner's approval); it is checked against the original bytes before it is applied and is gone when the game closes.",
+      "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
   }
 ]
