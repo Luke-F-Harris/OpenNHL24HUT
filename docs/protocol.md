@@ -2781,3 +2781,18 @@ Defined by us; recorded here when they are built (admin endpoint in M4, status p
   `20261210-192711Z-8837bf`, `20261210-193455Z-cc99a3`, `20261210-194056Z-16bb88`,
   `20261210-194703Z-c58bb5` (Squad Battles).
 - Last updated: 2026-12-10 (T-145)
+
+### Online match with a dedicated server, as a third-party stand-in does it (T-146, 2026-12-10)
+- Status: inferred. Read from other people's source (`TannerHollis/nhl24-online`, made against game version
+  1.00); nothing here was run or captured by us. We do not send any of it (REQ-054, ADR-0009).
+- Direction: both
+- Transport: Blaze (4 `GameManager`) and UDP
+- Match game in 4/20: `NTOP` 1, `THST` and `DHST` naming the server as host, `HNET` and `DNET` with its UDP
+  address, players on connection slots 1 and 2. The game sends 4/65 for itself and again for the server link;
+  the server then sends 4/116 (state 4) and 4/30. 4/15 is followed by 4/100 state 130; state 131 follows the
+  "loaded" reports on UDP. The game itself sends 4/3 with state 4 at the end. Notification 4/10
+  `NotifyMatchmakingFailed` carries `USID`, `MSID`, `MSCD`, `RSLT`, `MGID`, `MAXF`, `DURA`; leaving `RSLT`
+  out reads as success and crashed the game in their run.
+- Match traffic (pause, sync points, controller input) goes over UDP between the games through that server.
+- Evidence: R-053 (files and sections named there).
+- Last updated: 2026-12-10 (T-146)

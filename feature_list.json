@@ -1754,6 +1754,6 @@
       "Nothing from those repositories is built, run or committed, and no file of the game is downloaded.",
       "check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
-    "passes": false
+    "passes": true
   }
 ]

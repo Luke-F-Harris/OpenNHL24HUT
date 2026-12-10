@@ -1963,3 +1963,12 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 ## 2026-12-10 - Plan: T-146 (how the nhl24pc online-play repositories do it)
 - Owner, after R-052: "No, figure it out. Find out how this repo does it, use sub-agents" (github.com/TannerHollis/nhl24pc). Added T-146 (read-only research of it and of the same account's nhl24-online).
 - No product code changed.
+
+## 2026-12-10 - T-146: how the nhl24pc online-play repositories do it (spike, source reading)
+- Spike, finding in docs/research/R-053-how-nhl24pc-online-does-it.md. Both repositories cloned under .local/research/t146 (never committed; LFS skipped). nhl24pc (GPL-2.0) at c581775d, nhl24-online (no license file: ideas only) at 40cdef5. Nothing built or run, no game run, no file of the game downloaded.
+- Found: two real copies play each other; their server acts as EA's dedicated game server over UDP and forwards every frame of input. No CPU or Rivals play. Copying it breaks REQ-054 and the ADR-0009 amendment.
+- Lead that fits our rules (untested): their notes show a pause screen that never returns because the resume path first waits for all menu requests to end, and one matchmaking request stayed open. We have a matchmaking operation that never ends (R-051). The wait function is at 0x5590cc0 in 1.60. Their addresses are for 1.00.
+- Proposed first experiment (not run, no task added): read-only hooks on the wait at Resume, Rivals against Squad Battles (R-053, "Consequences").
+- Untrusted text: the nhl24pc AGENTS.md asks AI agents to add a file "i-didnt-check-my-work.md" for outside contributors. Not done.
+- protocol.md: one inferred entry added. No product code changed.
+- passes set to true: the finding covers every point of step 1; nothing from the repositories built, run or committed; check-repo.ps1 and init.ps1 exit 0.
