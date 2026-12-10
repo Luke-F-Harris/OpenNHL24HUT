@@ -1944,3 +1944,7 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Also: the same run's game crashed while a hook script loaded. Later, closing a Frida session hung twice (30 minutes each); the session listed no scripts (hooks removed) before the game was closed.
 - Protocol log sessions: 20261209-235016Z-c16750, 20261209-235713Z-8b2857, 20261210-001220Z-d1dc72, 20261210-011940Z-651b15, 20261210-013343Z-aa0183. protocol.md updated.
 - Checks: club changed by three started matches and put back each time (Hut.Admin restore from club-before-t140.db, sha256 06997d2d... at the end); snapshot-game -Compare exit 0; emulator network switch off; game and server stopped, firewall rules kept; t140.json put back.
+
+## 2026-12-10 - Plan: T-145, ADR-0009 amended
+- Owner answered after R-051: one more spike (T-145, the intermission, one session); the ADR-0009 addition for a one-user created game is approved and written; T-144 stays passes=false.
+- No product code changed.

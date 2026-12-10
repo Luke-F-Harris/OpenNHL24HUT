@@ -55,3 +55,9 @@ Spike T-070 examines feasibility next, instead of after Rivals works.
 HUT is to work first; Rivals comes after it. If the Rivals screen cannot be made to
 start a CPU match, local Rivals may be dropped. Work still stops and reports to the
 owner at that point, and any change to REQ-050 is made then.
+
+## Amendment, 2026-12-10 (owner approved, after R-051)
+
+The server may answer the game's own request to create a game with a game that holds only
+the local user, as part of diverting to a CPU match. It never adds another player, never
+reports a connection to anyone else, and carries no match traffic.
