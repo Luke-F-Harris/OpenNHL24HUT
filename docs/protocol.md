@@ -2732,3 +2732,31 @@ Defined by us; recorded here when they are built (admin endpoint in M4, status p
   `20261209-223345Z-3f7a5d`, `20261209-223920Z-71c8a5`, `20261209-224504Z-7962a7`, `20261209-225009Z-2e2b33`,
   `20261209-225508Z-fb2511`.
 - Last updated: 2026-12-09 (T-143)
+
+### GameManager and GameSetup: a Rivals match from a one-user created game (T-144, 2026-12-09)
+- Status: confirmed (runs with a throwaway server, never committed) up to the first intermission; the
+  end of a Rivals match is unknown.
+- Direction: both
+- Transport: Blaze (4 `GameManager`, 2072 `GameSetup`, 2148 `CardHouse`, 2188 match registration)
+- After the create-game path of the T-143 entry, the second 2072/50 (for the new game, `MGGS` 0) answered
+  with `MMRL` [17 `PLAY_LOCAL_GAME`] leads to 240, 440, 707, 4114, 150, then 2188/8 (`GMOD` 73, `GMID` the
+  new game, `DIFF` -1, `EVID` 0), 305 and a running match. With [16] again the game raises "already in
+  progress": its first matchmaking operation ends only on a "connections up" event that looks only at
+  non-local players (code `0x50584e0`), so it never ends with one user. Confirmed.
+- 4/20 `NotifyGameSetup` for the created game, as run: `GGTY` 0, `NTOP` 255, the setup group's attributes plus
+  the 4/1 `GMCD.ATTR` entries plus `NHL_RosterCRC` and `NHL_TunerCRC`. Which of `GGTY` 0 and the CRC
+  attributes are required is unknown. `NTOP` 130 made the game try a UDP broadcast to 255.255.255.255:9999
+  (refused by the guard): do not send it. Confirmed (one run).
+- 4/3 `advanceGameState` (`GID`, `GSTA` 130), sent by the game for the created game: empty success accepted.
+  If the server sends 4/100 with state 130 for the created game, the game starts a setup timer and about 30 s
+  later leaves with "Lost connection" (4/22 `REAS` 8, no 2188/9). Without it (also not after 4/15) the match
+  runs on. Confirmed (runs); that the notification starts the timer is likely.
+- 2148/4101 `getRivalsPostMatchInfo` (`USER`) is asked at the first intermission, with 2089/4. Response
+  fields (binary): `CDVA`, `CUDV`, `CUHC`, `CURD`, `CURV`, `CUSK`, `ERGL`, `ERRS`, `MHCP`, `PDVA`, `PLGM`,
+  `PLMT`, `PRDV`, `PRHC`, `PROC`, `PRRV`, `PRSK`, `RCDN`, `RELG`, `REMN`, `RPDN`, `RVLT`. A success with
+  made-up values showed the intermission screen. Confirmed (run); which fields matter is unknown.
+- After "Resume" at that intermission the game stays on a loading screen and sends nothing. Unknown why.
+  406, 28/2, 4004 and 1101 were not seen in Rivals.
+- Evidence: R-051; sessions `20261209-235016Z-c16750`, `20261209-235713Z-8b2857`,
+  `20261210-001220Z-d1dc72`, `20261210-011940Z-651b15`, `20261210-013343Z-aa0183`.
+- Last updated: 2026-12-09 (T-144)

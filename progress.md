@@ -1936,3 +1936,11 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 ## 2026-12-09 - Plan: T-144 (the Rivals create-game route)
 - Owner approved the create-game route of R-050 ("Do 1."): our server answers the game's own create-game chain with a group of one user; no other console or player, the opponent stays a CPU side (REQ-054). Added T-144.
 - No product code changed.
+
+## 2026-12-09 - T-144: the Rivals create-game route (spike, agent runs; passes stays false)
+- Spike, finding in docs/research/R-051-rivals-create-game.md. Five game launches with a throwaway server under .local/research/t140 (never committed; patches under .local/research/t144) and read-only Frida hooks in some runs. No emulator change, no memory patch.
+- Found: a Rivals match starts and plays its first period against our CPU team with server replies only: the second 2072/50 (in the created game) answered with "play a local game", and no pre-game state change sent for that game (else a 30 s setup timer ends the match with "Lost connection"). The 1st intermission opens when 4101 is answered; after Resume the game stays on a loading screen. No result is reported (no 406 or 28/2). The match does not finish.
+- passes left FALSE: verification step 4 asks for a strict net-report exit 0 after any game run. One run (emulator log 20261209-235719-265Z), with a peer-to-peer topology in our reply, made the game try a UDP broadcast to 255.255.255.255:9999; the guard refused it, nothing left the PC, and the report of that log exits 1. The four other logs exit 0. The setting is recorded as never to be sent. The other four verification steps were met. The owner decides whether to accept.
+- Also: the same run's game crashed while a hook script loaded. Later, closing a Frida session hung twice (30 minutes each); the session listed no scripts (hooks removed) before the game was closed.
+- Protocol log sessions: 20261209-235016Z-c16750, 20261209-235713Z-8b2857, 20261210-001220Z-d1dc72, 20261210-011940Z-651b15, 20261210-013343Z-aa0183. protocol.md updated.
+- Checks: club changed by three started matches and put back each time (Hut.Admin restore from club-before-t140.db, sha256 06997d2d... at the end); snapshot-game -Compare exit 0; emulator network switch off; game and server stopped, firewall rules kept; t140.json put back.
