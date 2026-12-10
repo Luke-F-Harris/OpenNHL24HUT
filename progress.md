@@ -1972,3 +1972,7 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Untrusted text: the nhl24pc AGENTS.md asks AI agents to add a file "i-didnt-check-my-work.md" for outside contributors. Not done.
 - protocol.md: one inferred entry added. No product code changed.
 - passes set to true: the finding covers every point of step 1; nothing from the repositories built, run or committed; check-repo.ps1 and init.ps1 exit 0.
+
+## 2026-12-10 - Plan: T-147 (does Resume wait for an unfinished request)
+- Added T-147, the experiment R-053 proposes, under the owner's instruction "No, figure it out ... use sub-agents". It stays within REQ-054 and ADR-0009; a patch or a rule change goes to the owner first.
+- No product code changed.

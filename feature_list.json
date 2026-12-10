@@ -1755,5 +1755,19 @@
       "check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
     "passes": true
+  },
+  {
+    "id": "T-147",
+    "milestone": "M6",
+    "description": "Spike: does Resume in a Rivals match wait for the matchmaking request that never finishes (the lead of R-053)? With read-only Frida hooks, count the open requests when Resume is pressed, in Rivals and in Squad Battles. If the lead holds, find a way within the rules to finish or end that request (server replies first), then play the match to the end and record the reports. Within REQ-054 and ADR-0009: no other player, no reported connection to anyone else, no match traffic, never a peer-to-peer network setting. A memory patch or emulator change: stop and ask. Finding in docs/research/R-054-rivals-resume-wait.md.",
+    "req_ids": ["REQ-041", "REQ-050", "REQ-054", "REQ-100", "REQ-111"],
+    "verification_steps": [
+      "docs/research/R-054-rivals-resume-wait.md states, with a confidence for each and what it rests on: whether Resume waits for open requests and which, what was tried to end them, whether the match resumed and was played to the end, what was reported, what remains unknown, and the proposed build tasks in order with a size.",
+      "MANUAL: a game run with a throwaway server tries it and the finding records what happens, up to a finished match and its reports or the point that blocks it.",
+      "Any change to our emulator build or any memory patch is not made without the owner; read-only Frida hooks are allowed, closed before the game is closed, and never committed.",
+      "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
   }
 ]
