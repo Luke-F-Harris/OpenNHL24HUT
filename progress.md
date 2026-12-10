@@ -1976,3 +1976,14 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 ## 2026-12-10 - Plan: T-147 (does Resume wait for an unfinished request)
 - Added T-147, the experiment R-053 proposes, under the owner's instruction "No, figure it out ... use sub-agents". It stays within REQ-054 and ADR-0009; a patch or a rule change goes to the owner first.
 - No product code changed.
+
+## 2026-12-10 - T-147: does Resume wait for an unfinished request (spike, agent runs)
+- Spike, finding in docs/research/R-054-rivals-resume-wait.md. Eight game launches (seven Rivals with the throwaway server under .local/research/t140, one Squad Battles comparison on the real server), read-only Frida hooks (scripts under .local/research/t147, never committed; unloaded before every close). No emulator change, no memory write.
+- Found: yes. Resume waits until no menu request is open (0x5590cc0); in Rivals the "start matchmaking" request sent at Ready never ends, because with one user the matchmaking operation never does. Squad Battles has nothing open and resumes at once.
+- A server notification "player removed" from the created game ends the request: the parked resume then runs and calls the game's resume function (first time in Rivals), but the game also shows "Lost connection" and the match can only be quit (reports then: 2148/406, 2148/102; no 28/2). Other notifications and a variant with the created game sent as a group: no way found to end the request and keep the match.
+- No Rivals match was resumed to continued play or finished.
+- Needs the owner: a 6-byte in-memory change (R-054, "Patch A": code address 0x5590d08, 0F 8E 98 00 00 00 to E9 99 00 00 00 90) so the game stops waiting. Not made. Or stay with Squad Battles (ADR-0009 option b).
+- Also seen: a second Rivals match in the same launch stalls on the setup screen (once, cause unknown).
+- Protocol log sessions: 20261210-210539Z-cbc45f, 20261210-211240Z-d1f073, 20261210-211829Z-7b141d, 20261210-212415Z-c9ed86 (Squad Battles), 20261210-212952Z-7d3705, 20261210-213955Z-1c1501, 20261210-214820Z-da5fe0, 20261210-215351Z-7d04fe. protocol.md updated.
+- Checks: strict net-report and snapshot-game -Compare passed after all eight runs; club changed by the started matches and put back after every run (sha256 06997d2d... at the end); t140.json put back; emulator network switch off; game and server stopped, firewall rules kept; check-repo and init.ps1 exit 0.
+- passes set to true: the finding covers every point of step 1; runs done up to the blocking point; no patch; checks clean.

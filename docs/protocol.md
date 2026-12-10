@@ -2796,3 +2796,25 @@ Defined by us; recorded here when they are built (admin endpoint in M4, status p
 - Match traffic (pause, sync points, controller input) goes over UDP between the games through that server.
 - Evidence: R-053 (files and sections named there).
 - Last updated: 2026-12-10 (T-146)
+
+### Rivals match: Resume waits for the matchmaking request (T-147, 2026-12-10)
+- Status: confirmed (eight launches, read-only look at the running game; throwaway server). What is
+  said about 4/116, 4/16 and the reason values of 4/40 is inferred.
+- Direction: game's own behavior; server -> game for the notifications
+- Transport: Blaze (4 `GameManager`)
+- Behavior: before it handles Resume, the pause menu waits until no menu request is open
+  (`WaitForServiceRequestToCleanup`, `0x5590cc0`). In Rivals one stays open: the one sent at Ready
+  to start matchmaking. It ends only when the matchmaking operation ends: on "ready for game setup"
+  (needs connections to other players) or on a failure. Squad Battles has nothing open at Resume.
+- 4/40 `NotifyPlayerRemoved` (`CNTX` 0, `GID` the created game, `PID` the user, `REAS` 0 or 6): the
+  matchmaking operation fails, the request ends and a parked resume runs; the game then shows "Lost
+  connection" and the match can only be quit. Quitting sent 2148/406 and 2148/102, no 28/2.
+- No effect: 4/116 (state 4). With the created game sent as `GGTY` 1 (the match still starts, 2188/8
+  `GMID` 0): 4/40, 4/16, 4/10 `NotifyMatchmakingFailed` (`RSLT` 3) and 4/100 (state 4).
+- 2072/50 `MMRL` values are `Blaze::GameSetup::MatchmakingClientRequestType` (confirmed, binary):
+  16 `SET_CPU_GAMETYPE`, 17 `PLAY_LOCAL_GAME`.
+- Unknown: a message that ends the request and keeps the match; what a finished Rivals match reports.
+- Evidence: R-054; sessions `20261210-210539Z-cbc45f`, `20261210-211240Z-d1f073`,
+  `20261210-211829Z-7b141d`, `20261210-212415Z-c9ed86` (Squad Battles), `20261210-212952Z-7d3705`,
+  `20261210-213955Z-1c1501`, `20261210-214820Z-da5fe0`, `20261210-215351Z-7d04fe`.
+- Last updated: 2026-12-10 (T-147)
