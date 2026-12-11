@@ -2088,3 +2088,9 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 ## 2026-12-11 - Plan: T-158 (card types and event packs, research)
 - Owner, after checking nhlhutbuilder.com/NHL24 (pack guide empty, player pages show a Card Type per card, the Card Type list looks like the release events): research how card types map to events and packs, with NHL 27 as an analogy, and go from there. Added T-158 (read-only research).
 - No product code changed.
+
+## 2026-12-11 - T-158: card types and event packs (research R-060)
+- Agent research, no code, config or ADR changed; no game or server run.
+- Found: nhlhutbuilder.com lists 45 card types for NHL 24 (reported). Our catalog.db holds no card type (it is the roster of real players); the roster database has no HUT card or promotion table; so no per-type counts exist. The game stores a card type number (PCTY) per card and takes the names from a stock list the server sends (type 3), otherwise shows SDB_HUT_PLAYERTYPE<n> (confirmed, code). No public source shows a store pack per event: events paid choice packs, best-of packs and collectibles through objectives (reported). NHL 27 analogy: choice packs, loyalty pack, few store packs.
+- Proposed: our own card_type table, PCTY on cards, type rules in the draw, event packs in the Special list, then choice packs after a spike. Owner decisions listed in the note.
+- Result: passes=true after check-repo.ps1 and init.ps1 passed.

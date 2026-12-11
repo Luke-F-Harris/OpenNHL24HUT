@@ -1908,6 +1908,6 @@
       "docs/research/R-060-card-types-and-event-packs.md lists the card types of NHL 24 with a confidence for each, which ones and how many cards our local data holds (counts only, no player names), what is known about event packs in NHL 24 and in NHL 27 (marked as an analogy), and proposes a pack lineup built on card types, with the server and data work each needs, in order with sizes. Sources are public web pages read politely (few requests, no login, no bypass of any block, no bulk download); nothing is copied wholesale: the note is in our own words, with each source's URL and what it was used for, and facts are marked confirmed (two or more independent sources, or the game itself), reported (one source) or unknown.",
       "No change to code, config or ADRs is made, and no real player names, screenshots or data tables are committed; check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
-    "passes": false
+    "passes": true
   }
 ]
