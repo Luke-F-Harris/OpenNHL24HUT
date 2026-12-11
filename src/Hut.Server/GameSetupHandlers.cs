@@ -81,8 +81,10 @@ public static class GameSetupHandlers
 
     /// <param name="groups">The game groups; without them only the configuration is answered.</param>
     /// <param name="rivals">The Rivals opponents; without them the CPU side of a Rivals setup stays empty.</param>
+    /// <param name="difficulty">The CPU difficulty of a Rivals match (REQ-043); none is sent if null.</param>
     public static Dictionary<(ushort Component, ushort Command), BlazeHandler> Create(
-        BlazeConfig config, GameManagerHandlers.Groups? groups = null, RivalsOpponents? rivals = null)
+        BlazeConfig config, GameManagerHandlers.Groups? groups = null, RivalsOpponents? rivals = null,
+        Func<int>? difficulty = null)
     {
         var handlers = new Dictionary<(ushort Component, ushort Command), BlazeHandler>
         {
@@ -148,7 +150,8 @@ public static class GameSetupHandlers
                 : !kept.IsRivals
                 ? new BlazeReply(MatchSetupReplies.LocalGame(), Note: "play a local game against the CPU (R-042, T-131)")
                 : new BlazeReply(
-                    MatchSetupReplies.RivalsGame(group.IsOwnGame, config.Rivals.Match.PeriodLength),
+                    MatchSetupReplies.RivalsGame(
+                        group.IsOwnGame, config.Rivals.Match.PeriodLength, difficulty?.Invoke()),
                     Note: group.IsOwnGame
                         ? "play a local game against the CPU, in the Rivals game (R-051, T-150)"
                         : "set up a Rivals game against the CPU (R-050, T-150)"));

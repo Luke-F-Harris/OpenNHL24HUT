@@ -38,7 +38,27 @@ public sealed partial record HutConfig
             ParsePeriodRewards(section, packs, fallback.Rewards),
             ParseDivisionBonus(bonus, fallback.DivisionBonus),
             Real(bonus, "streak_step", fallback.StreakStep, "rivals.opponent_bonus.streak_step", 99),
-            Bounded(bonus, "streak_cap", fallback.StreakCap, "rivals.opponent_bonus.streak_cap", 0, 1000));
+            Bounded(bonus, "streak_cap", fallback.StreakCap, "rivals.opponent_bonus.streak_cap", 0, 1000))
+        {
+            CpuDifficulty = ParseCpuDifficulty(section, fallback.CpuDifficulty),
+        };
+    }
+
+    private static IReadOnlyList<int> ParseCpuDifficulty(JsonElement? section, IReadOnlyList<int> fallback)
+    {
+        const string Label = "rivals.cpu_difficulty";
+        if (section is not { } s || Section(s, "cpu_difficulty", Label) is not { } table)
+        {
+            return fallback;
+        }
+
+        return Enumerable.Range(1, LadderConfig.Divisions).Select(division =>
+        {
+            var key = division.ToString(CultureInfo.InvariantCulture);
+            return table.TryGetProperty(key, out _)
+                ? Bounded(table, key, 0, $"{Label}.{key}", 0, LadderConfig.HighestDifficulty)
+                : throw new ConfigException($"{Label}.{key} is missing: every division needs its difficulty.");
+        }).ToList();
     }
 
     private static IReadOnlyList<IReadOnlyList<PeriodReward>> ParsePeriodRewards(

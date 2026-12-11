@@ -218,6 +218,41 @@ public sealed partial class GameGroupTests
             n => Assert.Equal(User, n));
     }
 
+    // REQ-043 (T-153): the game takes the difficulty from the attributes of 2072/50 (R-042).
+    [Fact]
+    public void The_match_type_carries_the_cpu_difficulty_of_the_division()
+    {
+        using var world = new CatalogWorld();
+        var server = RivalsServer(world, fromLadder: true);
+        var group = RivalsGroup(server);
+        CpuSide(server, group);
+
+        var reply = server.Send(GameSetup, MatchType, WhatKind(group, User, "cpu")).Body();
+
+        var attributes = Assert.IsType<TdfList>(Value(reply, "ATRL")).Items.Cast<TdfStruct>()
+            .ToDictionary(a => Text(a, "NAME"), a => Text(a, "VALU"));
+        // A new club is in division 6, which plays at Pro (2).
+        Assert.Equal("2", attributes["NHL_SkillLevel"]);
+        Assert.Equal("5", attributes["NHL_PeriodLength"]);
+    }
+
+    [Fact]
+    public void In_a_rivals_setup_the_rivals_info_is_the_ladders()
+    {
+        using var world = new CatalogWorld();
+        var server = RivalsServer(world, fromLadder: true);
+        var group = RivalsGroup(server);
+        var opponent = CpuSide(server, group);
+
+        foreach (var user in new[] { User, opponent })
+        {
+            var info = server.Send(CardHouse, RivalsInfo, Encode(Field("USER", user))).Body();
+
+            Assert.Equal((6L, user), (Number(info, "DVID"), Number(info, "USER")));
+            Assert.All(["WINS", "LOSS", "OTLS"], tag => Assert.Equal(0, Number(info, tag)));
+        }
+    }
+
     // R-055: the game asks it at every pause and period break.
     [Fact]
     public void The_post_match_information_of_the_one_user_is_answered()
@@ -353,8 +388,9 @@ public sealed partial class GameGroupTests
         Assert.Equal((MatchState.Abandoned, MatchOutcome.Loss), (match.State, match.Outcome));
     }
 
-    // A server with a saved made-up club.
-    private TestServer RivalsServer(CatalogWorld world)
+    // A server with a saved made-up club. With the ladder, the Rivals screens and the CPU
+    // difficulty come from the stored ladder, as in the real server (T-153).
+    private TestServer RivalsServer(CatalogWorld world, bool fromLadder = false)
     {
         world.Created();
         var config = Setup("");
@@ -373,11 +409,13 @@ public sealed partial class GameGroupTests
                 LoginHandlers.Create(config, groups)
                     .Concat(CardHouseHandlers.Create(
                         config, whole.StarterClub, world.CatalogPath, world.Store, new Clock(), whole.Strength, whole.Packs,
-                        rivals, groups))
+                        rivals, groups, fromLadder ? whole.Ladder : null))
                     .Concat(MatchHandlers.Create(
                         config, whole.Matches, whole.StarterClub, world.CatalogPath, world.Store, whole.Strength,
                         groups, ladder))
-                    .Concat(GameSetupHandlers.Create(config, groups, rivals))
+                    .Concat(GameSetupHandlers.Create(
+                        config, groups, rivals,
+                        fromLadder ? () => whole.Ladder.Difficulty(ladder.Standing().Division) : null))
                     .Concat(GameManagerHandlers.Create(groups))
                     .ToDictionary(),
                 () => groups.RemovalOnKeepAlive(TimeSpan.FromSeconds(whole.Matches.RivalsRemovalAfterSeconds))),

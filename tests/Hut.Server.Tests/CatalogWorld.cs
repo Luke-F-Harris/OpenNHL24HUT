@@ -48,8 +48,9 @@ internal sealed class CatalogWorld : IDisposable
 
     /// <summary>One connection's worth of requests against one set of handlers (a server start).</summary>
     public Session Start(
-        string settings = "{}", ClubStore? store = null, bool withCatalog = true, TimeProvider? clock = null) =>
-        new(settings, withCatalog ? CatalogPath : null, store ?? Store, clock);
+        string settings = "{}", ClubStore? store = null, bool withCatalog = true, TimeProvider? clock = null,
+        bool ladder = false) =>
+        new(settings, withCatalog ? CatalogPath : null, store ?? Store, clock, ladder);
 
     /// <summary>A session that has already created the team "Keepers" [KEP].</summary>
     public Session Created(string settings = "{}")
@@ -80,14 +81,17 @@ internal sealed class CatalogWorld : IDisposable
         private readonly Dispatcher dispatcher;
         private readonly long user;
 
-        public Session(string settings, string? catalogPath, ClubStore? store, TimeProvider? clock = null)
+        /// <param name="ladder">The Rivals replies come from the stored ladder, as in the server (T-153).</param>
+        public Session(
+            string settings, string? catalogPath, ClubStore? store, TimeProvider? clock = null, bool ladder = false)
         {
             var config = HutConfig.Parse(settings, Path.GetTempPath());
             user = config.Blaze.Login.BlazeId;
             dispatcher = new Dispatcher(
                 config.Blaze,
                 CardHouseHandlers.Create(
-                    config.Blaze, config.StarterClub, catalogPath, store, clock, config.Strength, config.Packs));
+                    config.Blaze, config.StarterClub, catalogPath, store, clock, config.Strength, config.Packs,
+                    ladder: ladder ? config.Ladder : null));
         }
 
         public Dispatched Send(ushort command, TdfStruct? body = null)

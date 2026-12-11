@@ -94,7 +94,7 @@ public static class StoreReplies
         packs.Select(pack => (TdfValue)Entry(pack)).ToList());
 
     // StorePackTypeData (R-038 section 3), in the order of its tags.
-    private static TdfStruct Entry(ListedPack pack) => new(
+    internal static TdfStruct Entry(ListedPack pack) => new(
     [
         Field("ANIM", 0),
         Text("ARTS", pack.Art),

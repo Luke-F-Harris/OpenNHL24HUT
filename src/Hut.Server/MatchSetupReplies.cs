@@ -112,9 +112,22 @@ public static class MatchSetupReplies
     /// the CPU, on which the game makes its own. In that game: play a local one. Both carry the
     /// period length, as the runs did: the Rivals setup does not ask the player for it.
     /// </summary>
-    public static TdfStruct RivalsGame(bool ownGame, int periodLength) => GameKind(
-        ownGame ? PlayLocalGame : SetCpuGameType,
-        [new TdfStruct([Text("NAME", "NHL_PeriodLength"), Text("VALU", periodLength.ToString(CultureInfo.InvariantCulture))])]);
+    /// <param name="difficulty">
+    /// The CPU difficulty of the ladder's division (REQ-043, T-153): the game takes it from this
+    /// attribute instead of the player's choice (R-042 section 3). Null sends none.
+    /// </param>
+    public static TdfStruct RivalsGame(bool ownGame, int periodLength, int? difficulty = null)
+    {
+        static TdfStruct Attribute(string name, int value) =>
+            new([Text("NAME", name), Text("VALU", value.ToString(CultureInfo.InvariantCulture))]);
+        List<TdfValue> attributes = [Attribute("NHL_PeriodLength", periodLength)];
+        if (difficulty is { } level)
+        {
+            attributes.Add(Attribute("NHL_SkillLevel", level));
+        }
+
+        return GameKind(ownGame ? PlayLocalGame : SetCpuGameType, attributes);
+    }
 
     private static TdfStruct GameKind(long kind, IReadOnlyList<TdfValue> attributes) => new(
     [
@@ -137,6 +150,16 @@ public static class MatchSetupReplies
         Number("OTLS", setup.RivalsInfoOvertimeLosses),
         Number("USER", user),
         Number("WINS", setup.RivalsInfoWins),
+    ]);
+
+    /// <summary>The 4114 reply of a Rivals setup, with a division and a record (T-153).</summary>
+    public static TdfStruct RivalsInfo(long user, int division, int wins, int losses, int overtimeLosses) => new(
+    [
+        Number("DVID", division),
+        Number("LOSS", losses),
+        Number("OTLS", overtimeLosses),
+        Number("USER", user),
+        Number("WINS", wins),
     ]);
 
     // OnlineTeamTypeConfig as run: lines and strategies may be edited, team information and

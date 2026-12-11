@@ -40,8 +40,13 @@ public class LadderConfigTests
     }
 
     [Fact]
-    public void The_shipped_file_holds_the_defaults() =>
-        Assert.Equal(Text(LadderConfig.Default), Text(HutConfig.Load(Shipped()).Ladder));
+    public void The_shipped_file_holds_the_defaults()
+    {
+        var shipped = HutConfig.Load(Shipped()).Ladder;
+
+        Assert.Equal(Text(LadderConfig.Default), Text(shipped));
+        Assert.Equal(LadderConfig.Default.CpuDifficulty, shipped.CpuDifficulty);
+    }
 
     [Fact]
     public void The_period_length_carries_the_comment_the_decision_record_requires()

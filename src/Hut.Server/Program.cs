@@ -74,12 +74,14 @@ try
         .Concat(CommerceHandlers.Create())
         .Concat(CardHouseHandlers.Create(
             config.Blaze, config.StarterClub, catalogPath, clubStore, TimeProvider.System, config.Strength, config.Packs,
-            rivals, gameGroups))
+            rivals, gameGroups, config.Ladder))
         // A played match: its registration, result and end, and the post-game screens (T-119).
         .Concat(MatchHandlers.Create(
             config.Blaze, config.Matches, config.StarterClub, catalogPath, clubStore, config.Strength,
             gameGroups, ladder))
-        .Concat(GameSetupHandlers.Create(config.Blaze, gameGroups, rivals))
+        // The CPU difficulty of a Rivals match is that of the ladder's division (REQ-043, T-153).
+        .Concat(GameSetupHandlers.Create(
+            config.Blaze, gameGroups, rivals, () => config.Ladder.Difficulty(ladder.Standing().Division)))
         .Concat(GameManagerHandlers.Create(gameGroups))
         .Concat(ObjectivesHandlers.Create())
         .Concat(ContentReporterHandlers.Create())

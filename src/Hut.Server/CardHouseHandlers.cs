@@ -2,8 +2,10 @@ using Hut.Blaze;
 using Hut.Core.Config;
 using Hut.Core.Jerseys;
 using Hut.Core.Lineups;
+using Hut.Core.Matches;
 using Hut.Core.Opponents;
 using Hut.Core.Packs;
+using Hut.Core.Rivals;
 using Hut.Core.Starter;
 using Hut.Core.Strength;
 using Hut.Data;
@@ -132,13 +134,18 @@ public static partial class CardHouseHandlers
         StrengthWeights? strength = null,
         PackConfig? packs = null,
         RivalsOpponents? rivals = null,
-        GameManagerHandlers.Groups? groups = null)
+        GameManagerHandlers.Groups? groups = null,
+        LadderConfig? ladder = null)
     {
         var weights = strength ?? StrengthWeights.Default;
         var starter = starterRules ?? StarterSquadConfig.Default;
         var time = clock ?? TimeProvider.System;
         var packConfig = packs ?? PackConfig.Default;
         var shop = new Shop(config, packConfig, starter, catalogPath, store);
+        // With the ladder's rules the Rivals screens show the stored ladder (T-153); without them,
+        // the settings' placeholders.
+        var screens = ladder is null ? null : new RivalsReplies(config.Rivals, ladder, packConfig);
+        SavedLadder Standing() => store?.Load()?.Rivals ?? SavedLadder.Empty;
         return new Dictionary<(ushort Component, ushort Command), BlazeHandler>
         {
             [(Component, Login)] = request =>
@@ -277,21 +284,47 @@ public static partial class CardHouseHandlers
             [(Component, GetSquadBattlesRanks)] = request => new BlazeReply(
                 ModeReplies.Ranks(config.SquadBattles, Season(request.Body, config.SquadBattles)),
                 Note: "the Squad Battles ranks from the settings (R-036)"),
-            [(Component, GetRivalsUserState)] = _ => new BlazeReply(
-                ModeReplies.RivalsState(config.Rivals, time.GetUtcNow()),
-                Note: "the Rivals state from the settings (R-036)"),
-            // Refused, the game shows no popup and its rewards box keeps waiting (R-036 section 8).
-            [(Component, GetRivalsDivisions)] = _ => new BlazeReply(
-                ErrorCode: config.Rivals.RewardsErrorCode, Note: "the Rivals divisions are refused (R-036)"),
-            [(Component, GetRivalsTiers)] = _ => new BlazeReply(
-                ErrorCode: config.Rivals.RewardsErrorCode, Note: "the Rivals tiers are refused (R-036)"),
-            // Asked at every pause and period break of a Rivals match (R-051, R-055).
-            [(Component, GetRivalsPostMatchInfo)] = request => Integer(request.Body, "USER") == config.Login.BlazeId
+            [(Component, GetRivalsUserState)] = _ => screens is null
                 ? new BlazeReply(
-                    ModeReplies.RivalsPostMatch(config.Rivals),
-                    Note: "the Rivals post-match information from the settings (R-051, T-150)")
+                    ModeReplies.RivalsState(config.Rivals, time.GetUtcNow()),
+                    Note: "the Rivals state from the settings (R-036)")
                 : new BlazeReply(
-                    ErrorCode: config.MatchSetup.RefusalErrorCode, Note: "refused: not the one user (REQ-054)"),
+                    screens.State(Standing(), time.GetUtcNow()),
+                    Note: "the Rivals state from the stored ladder (T-153)"),
+            // Without the ladder: refused, the game shows no popup and its rewards box keeps
+            // waiting (R-036 section 8).
+            [(Component, GetRivalsDivisions)] = _ => screens is null
+                ? new BlazeReply(
+                    ErrorCode: config.Rivals.RewardsErrorCode, Note: "the Rivals divisions are refused (R-036)")
+                : new BlazeReply(screens.Divisions(), Note: "the Rivals divisions (T-153)"),
+            [(Component, GetRivalsTiers)] = request => screens is null
+                ? new BlazeReply(
+                    ErrorCode: config.Rivals.RewardsErrorCode, Note: "the Rivals tiers are refused (R-036)")
+                : new BlazeReply(
+                    screens.Tiers(Standing(), !Has(request.Body, "CSCH", 0)),
+                    Note: "the Rivals tiers and rewards from the stored ladder (T-153)"),
+            // Asked at every pause and period break of a Rivals match (R-051, R-055).
+            [(Component, GetRivalsPostMatchInfo)] = request =>
+            {
+                if (Integer(request.Body, "USER") != config.Login.BlazeId)
+                {
+                    return new BlazeReply(
+                        ErrorCode: config.MatchSetup.RefusalErrorCode, Note: "refused: not the one user (REQ-054)");
+                }
+
+                if (screens is null)
+                {
+                    return new BlazeReply(
+                        ModeReplies.RivalsPostMatch(config.Rivals),
+                        Note: "the Rivals post-match information from the settings (R-051, T-150)");
+                }
+
+                var club = store?.Load();
+                var open = club?.Matches.Any(m => m.State == MatchState.Started && m.Started.Mode == ladder!.GameMode);
+                return new BlazeReply(
+                    screens.PostMatch(club?.Rivals ?? SavedLadder.Empty, open == true),
+                    Note: "the Rivals post-match information from the stored ladder (T-153)");
+            },
             // How the game reads a viewed tutorial back is unknown, so nothing is saved.
             [(Component, SetTutorialViewed)] = _ => new BlazeReply(
                 Note: "a tutorial was viewed: an empty success, nothing saved (R-036)"),
@@ -305,14 +338,33 @@ public static partial class CardHouseHandlers
                 var battles = config.SquadBattles;
                 var matched = rivals?.Find(user) is not null;
                 var inRivals = matched || (user == config.Login.BlazeId && groups is { InRivalsSetup: true });
-                return user == config.Login.BlazeId || matched
-                    || (user >= battles.FirstOpponentUserId && user < (long)battles.FirstOpponentUserId + battles.OpponentCount)
-                    ? new BlazeReply(
-                        MatchSetupReplies.RivalsInfo(config.MatchSetup, user, inRivals ? config.Rivals.Division : null),
-                        Note: "a placeholder rivals info of the user (R-042, T-131)")
-                    : new BlazeReply(
+                if (user != config.Login.BlazeId && !matched
+                    && (user < battles.FirstOpponentUserId || user >= (long)battles.FirstOpponentUserId + battles.OpponentCount))
+                {
+                    return new BlazeReply(
                         ErrorCode: config.MatchSetup.RefusalErrorCode,
                         Note: "refused: neither the one user nor a listed opponent (REQ-054)");
+                }
+
+                if (!inRivals || ladder is null)
+                {
+                    return new BlazeReply(
+                        MatchSetupReplies.RivalsInfo(config.MatchSetup, user, inRivals ? config.Rivals.Division : null),
+                        Note: "a placeholder rivals info of the user (R-042, T-131)");
+                }
+
+                // The one user's division and record of every counted match; the CPU opponent is
+                // of the same division and has played nothing.
+                var standing = Standing();
+                var counted = user == config.Login.BlazeId ? standing.Matches : [];
+                return new BlazeReply(
+                    MatchSetupReplies.RivalsInfo(
+                        user,
+                        standing.State.Division,
+                        counted.Count(m => m.Result == LadderResult.Win),
+                        counted.Count(m => m.Result is LadderResult.RegulationLoss or LadderResult.Abandoned),
+                        counted.Count(m => m.Result == LadderResult.OvertimeLoss)),
+                    Note: "the rivals info from the stored ladder (T-153)");
             },
 
             // Before match setup (R-036, R-037, T-114): no club data, and nothing is saved.

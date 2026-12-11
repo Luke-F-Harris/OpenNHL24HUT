@@ -697,6 +697,10 @@
     // From this share on, a period that does not promote pays the upper of its two reward tiers
     // (0.5: 15 of 30). From relegation_up_to to promotion_from.
     "upper_reward_tier_from": 0.5,
+    // REQ-043, ADR-0006: how hard the CPU plays a Rivals match, by division, in the game's
+    // numbers: 0 Rookie, 1 Semi-Pro, 2 Pro, 3 All-Star, 4 Superstar. The server sends it with the
+    // match's settings, so the game does not ask you.
+    "cpu_difficulty": { "6": 2, "5": 2, "4": 3, "3": 3, "2": 4, "1": 4 },
     // What the end of a period pays, by the division it was played in and the tier its points
     // reached. The four entries of a division are the tiers, lowest first: relegation (0 to 8
     // points at 10 matches), staying below the upper tier (9 to 14), the upper tier (15 to 19)

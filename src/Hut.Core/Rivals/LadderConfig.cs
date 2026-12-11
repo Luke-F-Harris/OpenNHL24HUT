@@ -58,6 +58,17 @@ public sealed record LadderConfig(
         0.4,
         5);
 
+    /// <summary>
+    /// The CPU difficulty of a match, by division (the first entry is division 1), in the game's
+    /// numbers: Rookie 0 to Superstar 4 (REQ-043, ADR-0006).
+    /// </summary>
+    public IReadOnlyList<int> CpuDifficulty { get; init; } = [4, 4, 3, 3, 2, 2];
+
+    public const int HighestDifficulty = 4;
+
+    /// <summary>The CPU difficulty of a match played in a division.</summary>
+    public int Difficulty(int division) => CpuDifficulty[division - 1];
+
     /// <summary>The most points a period can bring.</summary>
     public int PeriodMaximum => WinPoints * PeriodMatches;
 
