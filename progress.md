@@ -2059,3 +2059,7 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Owner played Rivals: "it works". Reported: penalties and offsides not called; period rewards by division all look like a basic pack (research what they should be); the post-match "progress towards milestones" and a wider variety of packs (the store has three) to be researched and supported in a future milestone. "Use subagents."
 - Added T-154 (fix penalties/offsides), T-155 (Rivals rewards research), T-156 (all pack types research), T-157 (milestones research). Support for packs and milestones is listed under M7+ and planned from the findings.
 - No product code changed.
+
+## 2026-12-11 - T-155: Rivals rewards research (R-057)
+- Wrote docs/research/R-057-rivals-rewards.md. Public pages gave the structure of NHL 24 Rivals (6 divisions, one-week seasons, 50 games, rank within the division, reward options, Weekly Win Rewards in 3 tiers) but no per-division reward values; EA help and forum pages could not be read (no answer or 403, not bypassed). Game binary has matching message names (reward option sets, win-based tiers).
+- Found: all our reward packs look alike because the three store packs share one picture name. Proposed a new rewards table on Basic/Silver/Gold packs only, plus three ways to map 10 matches to the 50-game week. R-058 was not on origin/main yet. No code or config changed. passes left false: the step asks for a per-division table of what NHL 24 gave, which is unknown.
