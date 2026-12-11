@@ -327,6 +327,12 @@
       // holds. Every value is a placeholder of our own, as above; the division ladder of ADR-0006
       // (section "rivals" further down) is not sent here yet.
       "rivals": {
+        // Since T-153 the Rivals screens show the stored ladder (section "rivals" further down).
+        // Of the settings here the server still uses schedule_id, season_ends_in_seconds, match
+        // (except skill_level, which the ladder's cpu_difficulty replaces), theme, theme_asset,
+        // rules_button_text and the opponent's two. The others (division, division_asset,
+        // skill_rating, games_remaining, the two tiers, rules_text, rewards_error_code) are only
+        // used by a server without a ladder, as in the tests.
         // The schedule's number, 1 to 255: with 0 the Rivals tile cannot be selected.
         "schedule_id": 1,
         // Seconds from now to the end of the schedule, 1 to 315360000.
@@ -342,8 +348,8 @@
         "current_tier": { "tier": 1, "asset": 1, "name": "Local tier", "min_points": 0, "max_points": 100 },
         "next_tier": { "tier": 2, "asset": 2, "name": "Next tier", "min_points": 100, "max_points": 200 },
         // The match settings the screen shows and the player is not asked for (R-010), 0 to 255
-        // each. With these it showed "5v5, Arcade, 5 minutes". That they take effect in play is
-        // likely, not seen.
+        // each. With these it showed "5v5, Arcade, 5 minutes". The period length takes effect in
+        // play (T-153).
         "match": {
           "skill_level": 2,
           "period_length": 5,

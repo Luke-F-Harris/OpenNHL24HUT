@@ -32,7 +32,10 @@ public sealed class RivalsScreenTests : IDisposable
         Assert.Equal((6, 6, 6, 6), (Number(body, "CUDV"), Number(body, "RVDV"), Number(body, "DVAS"), Number(body, "CDAS")));
         Assert.Equal((0, 0, 10, 1), (Number(body, "RVPT"), Number(body, "NMGP"), Number(body, "REMN"), Number(body, "SKRT")));
         Assert.Equal((1, 1), (Number(body, "SCID"), Number(body, "VLSC")));
-        Assert.Contains("0 wins, 0 losses, 0 overtime losses", Text(body, "GRDC"));
+        Assert.Contains("Wins 0, losses 0, overtime losses 0.", Text(body, "GRDC"));
+        Assert.Contains("Points to move up: 20.", Text(body, "GRDC"));
+        // Nobody moves down from the lowest division.
+        Assert.DoesNotContain("move down", Text(body, "GRDC"));
     }
 
     // R-047 and T-153: "qualified for rewards" is what gives the screen its four tabs. No reward
@@ -56,7 +59,7 @@ public sealed class RivalsScreenTests : IDisposable
 
         Assert.Equal((10, 5, 5), (Number(body, "RVPT"), Number(body, "NMGP"), Number(body, "REMN")));
         Assert.Equal(RivalsBoard.Rating(LadderConfig.Default, 6, 10), Number(body, "SKRT"));
-        Assert.Contains("3 wins, 1 losses, 1 overtime losses", Text(body, "GRDC"));
+        Assert.Contains("Matches played: 5 of 10. Wins 3, losses 1, overtime losses 1.", Text(body, "GRDC"));
         var current = Message(body, "CUTR");
         var next = Message(body, "NXTR");
         Assert.Equal((2, "Holding", 9, 15), (Number(current, "TIER"), Text(current, "TNAM"), Number(current, "MNPT"), Number(current, "MXPT")));

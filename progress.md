@@ -2044,3 +2044,13 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Checks: dotnet test all pass; strict net-report exit 0; snapshot-game -Compare unchanged; club put back (sha256 06997d2d...); config put back; emulator network switch off; game and server stopped, firewall rules kept; game.lock released.
 - Seen, not changed: the Rivals screen still shows "Games remaining 0" and a spinning rewards box (T-153).
 - passes set to true.
+
+## 2026-12-11 - T-153: what the Rivals screens show (build, agent runs)
+- Built: 4103, 4102, 4100, 4101 and 4114 (in a Rivals setup) come from the stored ladder (Hut.Core\Rivals\RivalsBoard, Hut.Server\RivalsReplies): division, points, four tiers with their coins and pack rewards, the divisions, and the period's record on the Rules page. The CPU difficulty follows the division (new setting rivals.cpu_difficulty: Pro in 6 and 5, All-Star in 4 and 3, Superstar in 2 and 1), sent as NHL_SkillLevel in 2072/50. The old placeholder settings under blaze.card_house.rivals (division, skill_rating, games_remaining, tiers, rules_text, rewards_error_code) are no longer used by the real server.
+- Found: Play now was dead with four tabs (R-047 section 5) because a tier without a reward option makes the game's rank tab script stop with an error, which blocks the screen's later requests. Every tier now has one.
+- Run 1 (agent, session 20261211-161207Z-94b9d3, pictures .local\agent-test\20261211-161214Z\; test settings file .local\research\t153\hut.jsonc: 2-minute periods, difficulty 1 in division 6): four tabs, Division 6, 0 points; Play now started a match; the game registered it with difficulty 1; overtime loss 0-1; afterwards the screen showed 1 point, skill rating 5 (from 1), record 0-0-1; Play now worked again.
+- Run 2 (agent, session 20261211-163350Z-1f9397, pictures .local\agent-test\20261211-163350Z\, shipped settings): a made-up ladder written into the club (Division 3, 16 points, one ended period): all tabs showed it, Play now opened the lineup.
+- Not seen: a promotion or relegation happening in the game; the previous period's tiers on screen; the 4114 numbers on screen.
+- Checks: dotnet test all pass; strict net-report exit 0 after both runs; snapshot-game -Compare unchanged; club copied before each run and put back (sha256 06997d2d... at the start and the end); emulator network switch off; game and server stopped, firewall rules kept; game.lock released. The owner did not run the game meanwhile.
+- Seen, not changed: `Hut.Admin club` prints "opponent 0" for a Rivals match (T-150 stores place 0; the admin tool could leave the number out). docs/design.md 3.7 still calls the difficulty setting unproven; it is confirmed now (proposed edit, not made).
+- passes set to true.

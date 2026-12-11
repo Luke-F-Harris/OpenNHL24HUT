@@ -2893,3 +2893,60 @@ Defined by us; recorded here when they are built (admin endpoint in M4, status p
 - Quit from the pause menu: 4/22 (`REAS` 8) first, then 406 (here 324 goalie seconds), no 2089/4 and no 2188/9. The game showed "Lost connection ... other player(s)" and, after OK, the main menu. We store such a match (fewer than `matches.rivals_finished_after_seconds` goalie seconds) as abandoned. Whether the popup can be avoided is unknown.
 - Evidence: session `20261211-151810Z-096a2c`, emulator log `20261211-151814-332Z`; `RivalsEndTests`, `RivalsResultTests`.
 - Last updated: 2026-12-11 (T-151)
+
+### CardHouse: the Rivals screens from the stored ladder, and the CPU difficulty (T-153)
+- Status: confirmed (two agent game runs, our server) for what is listed as shown. What EA sends is
+  unknown. Meanings marked "code" are from the binary or the game's menu scripts.
+- Direction: both
+- Transport: Blaze (2148 `CardHouse`, 2072 `GameSetup`)
+- **Why Play now was dead with four tabs** (R-047 section 5): the rank tab's script stops with an
+  error when a tier of the 4102 reply has no reward option (`RWST` empty). The screen's data
+  requests run one after the other, so 4100 and then Play now's own request never run, and the
+  screen's input stays blocked. With one option in every tier (its reward list may be empty) 4100
+  is sent and Play now works. Confirmed (code: `rivalsranktab.lua`; runs).
+- 4103: `QFRW` 1 gives the state "playing" and the tabs Weekly Rivals, Rank rewards, Win rewards,
+  Division. We send `CUDV`, `RVDV`, `CDAS`, `DVAS` = the division (the picture number equals the
+  division number: badges "DIV 6" to "DIV 1"), `RVPT` (shown as "1 RP"), `CUTR` and `NXTR` (the
+  bar from the current tier to the next, with their names), `SKRT` ("Skill rating", top right),
+  `GRDC` (the page behind the Rules button), `GMST`, `SEND` ("Time remaining"), `REMN`, `NMGP`,
+  `RVPP`, `LSDV`, `PPRV`, `PSCI`. No `RWDS`: a reward set makes the state "rewards available"
+  and opens the screen to pick one (code, `0x4bbe3e4`; not tried). The Online tab's tile showed
+  the points to the next tier and the time remaining.
+- 4102 request `CSCH` 1 (this period) and 0 (the one before), `SCID` 0. Reply `DIVS`, `RVPT`, `SCID`,
+  `TRLS`, `USTR` (marked "current rank"). Tiers are listed highest first (code: the game takes the
+  first whose `MNPT` is reached, `0x405e3e0`); `MXPT` is the next tier's `MNPT`. The tab showed
+  `TNAM`, `MNPT` and, for the selected tier, `TDSC`. Before any period has ended we send an empty
+  `TRLS` for `CSCH` 0: accepted. With a period ended we send its tiers; no button to show them was
+  seen on the screen.
+- Rewards: `RWST` is a list of `RivalsRewardOption` (`OPID`, `RWLS` of `RivalsRewardData`: `RWDS`,
+  `CARD` map, `PACK` map of `StorePackTypeData` by pack number). `RivalsReward` (`TYPE`, `VALU`,
+  `QUAN`, `DESC`): `TYPE` 0 is shown as a card and 2 as a card pack, other numbers are left out
+  (code, `0x4058e73`), so there is no coin reward to show; we put the coins in `TDSC`. A `TYPE` 2
+  reward with `VALU` the pack number and the pack in `PACK` showed the pack's picture and name.
+- 4100 request `SCID` 0. Reply `SCID`, `DIVS` (`ASST`, `DDSC`, `DIVN`, `DNAM`, `MULT`, `SKRL`, `SKRT`,
+  `TIER`), lowest division first. The Division tab showed the badges with `SKRT` under each, the
+  user's own `SKRT` of 4103 on the line between them, and `MULT` as "1.00 x HUT Champions Points".
+- The "skill rating" is our own number, as the ladder has none: 100 for each division above 6,
+  plus 1 to 99 for the way to the promotion points.
+- 4101 from the ladder: before and after the match counted last (`PRRV`, `CURV`, `ERRS`, `PRDV`,
+  `CUDV`, ...); while a match is open both are the present standing. `PLMT` 0 keeps the game's
+  division check at "no change"; below 0 it reads `RELG` (code, `0x4bcd732`; never sent). The
+  pause menus and the end screens worked with it (run). No rank or points page was seen among the
+  end screens (Objectives, Game stats, End of game).
+- 4114 in a Rivals setup: `DVID` the ladder's division, `WINS`, `LOSS`, `OTLS` the user's counted
+  matches; the CPU opponent the same division and zeros. Not seen on screen.
+- **CPU difficulty** (REQ-043): the server sets it, with `ATRL` `NHL_SkillLevel` in the 2072/50
+  reply (0 Rookie, 1 Semi-Pro, 2 Pro, 3 All-Star, 4 Superstar). With 1 for division 6 the game sent
+  2072/240 `HSTM` {0: 1, 3: 2} and registered the match with `DIFF` 1 (run). We send the same
+  number as 4103 `GMST.SKLV`; whether that field alone does anything is unknown.
+- What the screens cannot show, or do not: the wins and losses outside the Rules page's text;
+  coin rewards except as text; the matches left in the period outside that text; "Win rewards" and
+  "Weekly win rewards" say there are none (our ladder has no per-win rewards; `WNTR` not sent); the
+  "HUT Champions" box and the "week" wording are the game's own; "Time remaining" counts down from
+  `season_ends_in_seconds` although a period ends after its matches; a promotion or relegation is
+  not announced.
+- Evidence: sessions `20261211-161207Z-94b9d3` (emulator log `20261211-161218-483Z`: new ladder, one
+  match to the end, 1 point shown afterwards, Play now twice) and `20261211-163350Z-1f9397` (emulator
+  log `20261211-163355-324Z`: a made-up ladder in Division 3 with one ended period);
+  `RivalsScreenTests`, `RivalsBoardTests`.
+- Last updated: 2026-12-11 (T-153)

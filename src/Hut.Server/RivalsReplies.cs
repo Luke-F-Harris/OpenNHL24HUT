@@ -165,15 +165,25 @@ public sealed class RivalsReplies(RivalsConfig screens, LadderConfig rules, Pack
     private int Remaining(LadderState standing) =>
         Math.Clamp(rules.PeriodMatches - standing.MatchesPlayed, 0, byte.MaxValue);
 
-    // The text behind the screen's rules button: the record of the period and what counts.
-    private string Rules(LadderState standing) => string.Create(
-        CultureInfo.InvariantCulture,
-        $"{DivisionName(standing.Division)}, period {standing.Period}: {standing.Points} points. "
-        + $"{standing.MatchesPlayed} of {rules.PeriodMatches} matches played: {standing.Wins} wins, "
-        + $"{standing.Losses} losses, {standing.OvertimeLosses} overtime losses. "
-        + $"A win is {rules.WinPoints} points, an overtime loss {rules.OvertimeLossPoints}. "
-        + $"{rules.PromotionPoints} points move you up, {rules.RelegationPoints} or fewer move you down. "
-        + $"CPU: {RivalsBoard.DifficultyName(rules.Difficulty(standing.Division))}.");
+    // The text behind the screen's rules button: the one place that shows the period's record.
+    private string Rules(LadderState standing)
+    {
+        var up = standing.Division > LadderState.HighestDivision
+            ? Words($"Points to move up: {rules.PromotionPoints}. ")
+            : "";
+        var down = standing.Division < LadderState.LowestDivision
+            ? Words($"You move down with {rules.RelegationPoints} or fewer. ")
+            : "";
+        return Words($"{DivisionName(standing.Division)}, period {standing.Period}. Points: {standing.Points}. ")
+            + Words($"Matches played: {standing.MatchesPlayed} of {rules.PeriodMatches}. Wins {standing.Wins}, ")
+            + Words($"losses {standing.Losses}, overtime losses {standing.OvertimeLosses}. ")
+            + Words($"Points for a win: {rules.WinPoints}, for an overtime loss: {rules.OvertimeLossPoints}. ")
+            + up
+            + down
+            + Words($"CPU: {RivalsBoard.DifficultyName(rules.Difficulty(standing.Division))}.");
+    }
+
+    private static string Words(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);
 
     // Highest first: the game takes the first tier whose lowest points are reached (binary 0x405e3e0).
     private IEnumerable<TdfStruct> TierList(int division) =>
