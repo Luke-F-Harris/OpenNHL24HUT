@@ -2877,7 +2877,19 @@ Defined by us; recorded here when they are built (admin endpoint in M4, status p
   rating, games remaining and two tiers; nothing played. 2089/4 is not answered.
 - Refused (REQ-054): 4/1 for anyone but the one user or outside such a setup, 4/3 or 490 for another
   game or user, 340 with another game type, 4101 and 4114 for anyone else.
-- Not yet answered (T-151): the end of the match. 2148/406 gets an empty success, no result is
-  recorded, and without a 4/40 the game waits after the final whistle (T-148 entry).
+- The end of the match: the T-151 entry below.
 - Evidence: sessions `20261211-012758Z-4cefc9` (Rivals), `20261211-013604Z-6a66ac` (a Squad Battles match still starts); `RivalsStartTests`, `MatchedOpponentTests`.
 - Last updated: 2026-12-11 (T-150)
+
+### Rivals match end as our server answers it (T-151)
+- Status: confirmed (one agent game run, our server, our patched emulator: one match to the end, a second one started and quit), except where marked.
+- Direction: both
+- Transport: Blaze (2148 `CardHouse`, 2089 `ContentReporter`, 4 `GameManager`)
+- Final whistle: the game sends 2148/406 (`CARD` 20 cards, each with `POSI` and the five `STAT` numbers; `UID`). Our reply: empty success. No 28/2 follows.
+- With nothing pressed, 2089/4 came 75 s after 406, after the closing scenes. We answer it with the default error as always and then send 4/40 `NotifyPlayerRemoved` (`CNTX` 0, `GID` the Rivals game, `PID` the user, `REAS` 0). The end screens opened (Objectives, Game stats, End of game), **with no "Lost connection" popup**; "Finish game", "Yes" led back to the HUT Rivals screen. A second match then started in the same launch.
+- Fallback, not seen in a run: if no 2089/4 comes, 4/40 follows a keep-alive ping once 406 is `matches.rivals_removal_after_seconds` (120) old.
+- 2089/4 is also sent on opening the Rivals screen and at every pause; the removal is only sent after a 406.
+- Score from 406 (`POSI` 5 is a goalie): our goals are the skaters' `STAT`[1] summed, theirs the goalies' `STAT`[3]; overtime when the goalies' `STAT`[2] (seconds) sum to more than 3600; a level score is a shootout, won if a goalie's `STAT`[1] is above 0. In the run: seconds 5650, 1 against, 12 shots; the end screen showed 0 to 1 and 12 shots. Inferred for wins and shootouts in Rivals (they match the 406 and 28/2 pairs of the Squad Battles logs of T-118 and later).
+- Quit from the pause menu: 4/22 (`REAS` 8) first, then 406 (here 324 goalie seconds), no 2089/4 and no 2188/9. The game showed "Lost connection ... other player(s)" and, after OK, the main menu. We store such a match (fewer than `matches.rivals_finished_after_seconds` goalie seconds) as abandoned. Whether the popup can be avoided is unknown.
+- Evidence: session `20261211-151810Z-096a2c`, emulator log `20261211-151814-332Z`; `RivalsEndTests`, `RivalsResultTests`.
+- Last updated: 2026-12-11 (T-151)

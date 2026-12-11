@@ -2035,3 +2035,12 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Found, not fixed: scripts\install-hooks.ps1 says "not a git repository" in a git worktree, so init.ps1 cannot pass there. EMUSRC had an empty .git\index.lock left from 2026-11-29 with no git process; removed.
 - Untrusted text: the emulator repository's AGENTS.md asks AI agents to add a file "i-didnt-check-my-work.md". Not done.
 - passes set to true.
+
+## 2026-12-11 - T-151: the server ends a Rivals match (build, agent run)
+- Built: 2148/406 of an open Rivals match gives its score (Hut.Core\Matches\RivalsResult), which is stored once with the match coins and counted on the ladder; a quit one (too few goalie seconds), and one left open, is stored as abandoned and counted. When the game then asks 2089/4 (its end screens), or 120 s after 406 on a keep-alive ping, the server sends 4/40 for the local user. The next opponent gets the ladder's strength bonus. New settings matches.rivals_finished_after_seconds (3480) and matches.rivals_removal_after_seconds (120).
+- Agent run (protocol session 20261211-151810Z-096a2c, emulator log 20261211-151814-332Z, pictures .local\agent-test\20261211-151810Z\; Rivals period_length set to 2 for the run, then put back): "[HutPatch] Rivals resume patch applied"; paused at 12:03 of the 1st and resumed; both intermissions and two overtime breaks resumed; final 0-1 in overtime. 2089/4 came 75 s after 406 with nothing pressed, the removal went with it: no "Lost connection" popup, end screens, "Finish game", back to HUT Rivals, coins 2650 to 3050. A second match started in the same launch and was quit from the pause menu: "Lost connection" popup, OK, main menu. Hut.Admin club then showed match 5 overtime loss 0-1 (400 coins), match 6 abandoned, Division 6 with 1 point, 2 of 10 played.
+- Not seen in a run: a Rivals win or shootout; skipping the closing scenes with cross; the 120 s fallback.
+- Limits of the score: a goal into an empty net is on no goalie's card and is not counted; a match quit after 58 game minutes counts as played out.
+- Checks: dotnet test all pass; strict net-report exit 0; snapshot-game -Compare unchanged; club put back (sha256 06997d2d...); config put back; emulator network switch off; game and server stopped, firewall rules kept; game.lock released.
+- Seen, not changed: the Rivals screen still shows "Games remaining 0" and a spinning rewards box (T-153).
+- passes set to true.
