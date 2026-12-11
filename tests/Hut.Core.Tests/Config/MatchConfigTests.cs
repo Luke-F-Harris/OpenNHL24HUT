@@ -20,11 +20,11 @@ public class MatchConfigTests
     }
 
     [Fact]
-    public void Without_the_section_squad_battles_is_unranked_and_each_outcome_has_a_placeholder_reward()
+    public void Without_the_section_squad_battles_is_unranked_rivals_ranked_and_each_outcome_has_a_placeholder_reward()
     {
         var matches = Parse("{}");
 
-        Assert.Equal([(72, false)], matches.RankedByMode.Select(m => (m.Key, m.Value)));
+        Assert.Equal([(72, false), (73, true)], matches.RankedByMode.OrderBy(m => m.Key).Select(m => (m.Key, m.Value)));
         Assert.Equal(new MatchRewards(600, 400, 300), matches.Rewards);
         Assert.Equal(1, matches.RefusalErrorCode);
     }

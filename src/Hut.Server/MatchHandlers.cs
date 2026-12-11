@@ -17,6 +17,8 @@ namespace Hut.Server;
 /// start of play (CardHouse 305) and the cards' numbers at the end (406) get empty successes and
 /// are not read. The two requests of the post-game screens (4004, 1101) are always answered with
 /// success: a refused 4004 is likely to end the screens in an error popup (R-040 section 5).
+/// A Rivals match names no opponent: it is the one of the Rivals game it is played in (T-150,
+/// R-051). Its result is not recorded yet (T-151).
 /// </summary>
 public static class MatchHandlers
 {
@@ -37,13 +39,17 @@ public static class MatchHandlers
     /// <param name="catalogPath">catalog.db; without a path no match is stored.</param>
     /// <param name="store">The club database; without one no match is stored.</param>
     /// <param name="strength">The weights of an opponent's overall rating; the shipped ones if null.</param>
+    /// <param name="rivalsOpponent">
+    /// The opponent of the Rivals game of that number (T-150); without it no Rivals match is stored.
+    /// </param>
     public static Dictionary<(ushort Component, ushort Command), BlazeHandler> Create(
         BlazeConfig config,
         MatchConfig matches,
         StarterSquadConfig? starterRules = null,
         string? catalogPath = null,
         ClubStore? store = null,
-        StrengthWeights? strength = null)
+        StrengthWeights? strength = null,
+        Func<long, Opponent?>? rivalsOpponent = null)
     {
         var starter = starterRules ?? StarterSquadConfig.Default;
         var weights = strength ?? StrengthWeights.Default;
@@ -65,16 +71,33 @@ public static class MatchHandlers
                     return Refused($"matches of mode {mode} are not stored (matches.mode_kinds){earlier}");
                 }
 
-                // The game names the opponent by its place in the list of opponents (R-040 section 2).
-                var listed = OpponentSquads.Generate(
-                    CatalogReader.Open(catalogPath).Players(), starter, config.SquadBattles, weights);
-                var place = Integer(request.Body, "EVID");
-                if (place < 1 || place > listed.Count)
+                Opponent opponent;
+                long place = 0;
+                if (mode == MatchConfig.RivalsMode)
                 {
-                    return Refused($"no opponent is listed at place {place}{earlier}");
+                    // Rivals names no opponent (EVID 0): it is the one of the game's setup (R-051).
+                    var game = Integer(request.Body, "GMID");
+                    if (rivalsOpponent?.Invoke(game) is not { } matched)
+                    {
+                        return Refused($"no Rivals game {game} with a CPU opponent is open{earlier}");
+                    }
+
+                    opponent = matched;
+                }
+                else
+                {
+                    // The game names the opponent by its place in the list of opponents (R-040 section 2).
+                    var listed = OpponentSquads.Generate(
+                        CatalogReader.Open(catalogPath).Players(), starter, config.SquadBattles, weights);
+                    place = Integer(request.Body, "EVID");
+                    if (place < 1 || place > listed.Count)
+                    {
+                        return Refused($"no opponent is listed at place {place}{earlier}");
+                    }
+
+                    opponent = listed[(int)place - 1];
                 }
 
-                var opponent = listed[(int)place - 1];
                 var id = store.StartMatch(new NewMatch(
                     (int)mode,
                     ranked,
@@ -91,7 +114,8 @@ public static class MatchHandlers
                     Integer(request.Body, "USHM") != 0));
                 return new BlazeReply(
                     MatchReplies.Registered(id),
-                    Note: $"match {id} is open, {(ranked ? "ranked" : "unranked")}, against opponent {place}{earlier} (T-119)");
+                    Note: $"match {id} is open, {(ranked ? "ranked" : "unranked")}, against "
+                    + (mode == MatchConfig.RivalsMode ? "the Rivals opponent" : $"opponent {place}") + $"{earlier} (T-119)");
             },
             [(CardHouseHandlers.Component, PlayGame)] = _ => new BlazeReply(
                 Note: "the game starts to play: an empty success (R-040)"),

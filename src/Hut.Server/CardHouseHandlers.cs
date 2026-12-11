@@ -42,7 +42,9 @@ namespace Hut.Server;
 /// card there get empty successes (T-122). Lineups are listed, created, made active, renamed and
 /// deleted, and Ability limits gets an empty success (T-123). The store lists the packs of the
 /// settings, sells them for coins only, opens a bought one once and lists the unopened ones, and a
-/// revealed card can be sent to the collection (T-126).
+/// revealed card can be sent to the collection (T-126). The opponent of a Rivals setup is answered
+/// with its squad and rivals info, and the Rivals post-match information of the one user, asked at
+/// every pause of a Rivals match, with the settings' standing (T-150).
 /// </summary>
 public static partial class CardHouseHandlers
 {
@@ -80,6 +82,7 @@ public static partial class CardHouseHandlers
     public const ushort GetSquadBattlesUserState = 4001;
     public const ushort GetSquadBattlesRanks = 4005;
     public const ushort GetRivalsDivisions = 4100;
+    public const ushort GetRivalsPostMatchInfo = 4101;
     public const ushort GetRivalsTiers = 4102;
     public const ushort GetRivalsUserState = 4103;
     public const ushort SetTutorialViewed = 2006;
@@ -99,6 +102,7 @@ public static partial class CardHouseHandlers
     // An opponent's cards are numbered from here, a hundred numbers for each opponent, so that none
     // carries the number of a card of the club: the game keeps cards by their number (R-029).
     private const long FirstOpponentCardId = 1_000_000_000;
+    private const long FirstRivalsCardId = 1_100_000_000;
     private const int CardIdsPerOpponent = 100;
 
     // StockInfoRequestType (R-029): the player types.
@@ -117,6 +121,8 @@ public static partial class CardHouseHandlers
     /// The weights of the team's overall rating (config section strength.weights); the shipped ones if null.
     /// </param>
     /// <param name="packs">The store's packs and quick-sell values (config section packs); the shipped ones if null.</param>
+    /// <param name="rivals">The Rivals opponents (T-150); without them only listed opponents are known.</param>
+    /// <param name="groups">The game groups, which tell whether a Rivals match is set up.</param>
     public static Dictionary<(ushort Component, ushort Command), BlazeHandler> Create(
         BlazeConfig config,
         StarterSquadConfig? starterRules = null,
@@ -124,7 +130,9 @@ public static partial class CardHouseHandlers
         ClubStore? store = null,
         TimeProvider? clock = null,
         StrengthWeights? strength = null,
-        PackConfig? packs = null)
+        PackConfig? packs = null,
+        RivalsOpponents? rivals = null,
+        GameManagerHandlers.Groups? groups = null)
     {
         var weights = strength ?? StrengthWeights.Default;
         var starter = starterRules ?? StarterSquadConfig.Default;
@@ -193,7 +201,13 @@ public static partial class CardHouseHandlers
             // By the user number: the setup asks for the other side's team with any type (R-039).
             [(Component, SquadLoad)] = request => Has(request.Body, "TYPE", OpponentSquadType)
                 || (UserId(request.Body) != 0 && UserId(request.Body) != config.Login.BlazeId)
-                ? OpponentSquad(request.Body, config, starter, catalogPath, weights)
+                ? rivals?.Find(UserId(request.Body)) is { } matched && catalogPath is not null
+                    ? TeamSquad(
+                        matched,
+                        FirstRivalsCardId + (rivals.CardSlot(matched) * CardIdsPerOpponent),
+                        config, starter, CatalogReader.Open(catalogPath), catalogPath,
+                        "the squad of the Rivals opponent (R-047, T-150)")
+                    : OpponentSquad(request.Body, config, starter, catalogPath, weights)
                 : OwnSquad(request.Body, config, store, catalogPath, starter, weights, packConfig),
             // Editing a lineup (R-037, T-121), and the lineup actions of the same save (T-123).
             [(Component, SquadSave)] = request => SaveSquad(request.Body, config, store, catalogPath, starter, weights, packConfig),
@@ -271,20 +285,30 @@ public static partial class CardHouseHandlers
                 ErrorCode: config.Rivals.RewardsErrorCode, Note: "the Rivals divisions are refused (R-036)"),
             [(Component, GetRivalsTiers)] = _ => new BlazeReply(
                 ErrorCode: config.Rivals.RewardsErrorCode, Note: "the Rivals tiers are refused (R-036)"),
+            // Asked at every pause and period break of a Rivals match (R-051, R-055).
+            [(Component, GetRivalsPostMatchInfo)] = request => Integer(request.Body, "USER") == config.Login.BlazeId
+                ? new BlazeReply(
+                    ModeReplies.RivalsPostMatch(config.Rivals),
+                    Note: "the Rivals post-match information from the settings (R-051, T-150)")
+                : new BlazeReply(
+                    ErrorCode: config.MatchSetup.RefusalErrorCode, Note: "refused: not the one user (REQ-054)"),
             // How the game reads a viewed tutorial back is unknown, so nothing is saved.
             [(Component, SetTutorialViewed)] = _ => new BlazeReply(
                 Note: "a tutorial was viewed: an empty success, nothing saved (R-036)"),
 
             // Asked while a match is configured, also in Squad Battles (R-042 section 3). Only
-            // for the one user and the listed opponents (REQ-054).
+            // for the one user and the CPU opponents this server made (REQ-054). In Rivals the
+            // division is the Rivals screen's.
             [(Component, GetRivalsInfoForUser)] = request =>
             {
                 var user = Integer(request.Body, "USER");
                 var battles = config.SquadBattles;
-                return user == config.Login.BlazeId
+                var matched = rivals?.Find(user) is not null;
+                var inRivals = matched || (user == config.Login.BlazeId && groups is { InRivalsSetup: true });
+                return user == config.Login.BlazeId || matched
                     || (user >= battles.FirstOpponentUserId && user < (long)battles.FirstOpponentUserId + battles.OpponentCount)
                     ? new BlazeReply(
-                        MatchSetupReplies.RivalsInfo(config.MatchSetup, user),
+                        MatchSetupReplies.RivalsInfo(config.MatchSetup, user, inRivals ? config.Rivals.Division : null),
                         Note: "a placeholder rivals info of the user (R-042, T-131)")
                     : new BlazeReply(
                         ErrorCode: config.MatchSetup.RefusalErrorCode,
@@ -447,10 +471,27 @@ public static partial class CardHouseHandlers
         }
 
         var (team, place) = found[0];
+        return TeamSquad(
+            team,
+            FirstOpponentCardId + (place * CardIdsPerOpponent),
+            config, starter, catalog, catalogPath,
+            $"the squad of listed opponent {place + 1}, generated from the catalog (R-036, T-113)");
+    }
+
+    // The squad reply of a generated team, its cards numbered from the one after the given number.
+    private static BlazeReply TeamSquad(
+        Opponent team,
+        long cardsAfter,
+        BlazeConfig config,
+        StarterSquadConfig starter,
+        CatalogReader catalog,
+        string catalogPath,
+        string note)
+    {
         var teams = catalog.TeamIds();
         var cards = team.Cards
             .Select((card, n) => new OwnedCard(
-                FirstOpponentCardId + (place * CardIdsPerOpponent) + n + 1,
+                cardsAfter + n + 1,
                 CardPlayer.From(card.Player, starter, teams)
                     ?? throw new InvalidOperationException("An eligible player gave no card.")))
             .ToList();
@@ -468,7 +509,7 @@ public static partial class CardHouseHandlers
                 team.PoolId,
                 // Without them every faceoff spot of its special teams is its first card (T-138).
                 kept: LineupFields.Kept(LineupValues.None, config.DefaultStrategies)),
-            Note: $"the squad of listed opponent {place + 1}, generated from the catalog (R-036, T-113)");
+            Note: note);
     }
 
     // The season the ranks were asked for, if the request names one that fits the reply's field.

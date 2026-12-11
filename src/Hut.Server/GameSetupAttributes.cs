@@ -1,5 +1,6 @@
 using System.Globalization;
 using Hut.Blaze;
+using Hut.Core.Opponents;
 
 namespace Hut.Server;
 
@@ -13,7 +14,8 @@ internal sealed record SetupChange(
     TdfStruct? User = null,
     TdfStruct? Controller = null,
     IReadOnlyList<(string Name, string Value)>? Game = null,
-    IReadOnlyList<(string Name, string Value)>? Player = null);
+    IReadOnlyList<(string Name, string Value)>? Player = null,
+    Opponent? Opponent = null);
 
 /// <summary>
 /// The attributes of one game group and of its one player, with the version number the game waits
@@ -50,6 +52,13 @@ internal sealed class SetupAttributes
 
     /// <summary>The ControllerInfo of the one controller, once it was added.</summary>
     public TdfStruct? Controller { get; private set; }
+
+    /// <summary>The CPU opponent of a Rivals setup, once the server wrote it into a side (T-150).</summary>
+    public Opponent? Opponent { get; private set; }
+
+    /// <summary>Whether this is the setup of a Rivals match, once the group was joined.</summary>
+    public bool IsRivals => State?.Fields.Any(
+        f => f.Tag == "NGMT" && f.Value is TdfInteger { Value: GameSetupHandlers.RivalsSetupMode }) ?? false;
 
     /// <summary>
     /// Whether a match is being prepared or runs: a side was readied, or the game state is
@@ -91,6 +100,7 @@ internal sealed class SetupAttributes
         State = change.State ?? State;
         User = change.User ?? User;
         Controller = change.Controller ?? Controller;
+        Opponent = change.Opponent ?? Opponent;
         Version++;
         // VersionInfo, whose one value is the number.
         forGame.Add(("version", Version.ToString(CultureInfo.InvariantCulture)));

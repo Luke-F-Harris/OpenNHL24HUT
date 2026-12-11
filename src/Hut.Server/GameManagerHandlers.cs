@@ -1,6 +1,7 @@
 using System.Globalization;
 using Hut.Blaze;
 using Hut.Core.Config;
+using Hut.Core.Opponents;
 
 namespace Hut.Server;
 
@@ -11,12 +12,17 @@ namespace Hut.Server;
 /// Matchmaking, other players' games, and any request that names another player or a group this
 /// server did not make are refused (REQ-054). The server carries no match traffic: the "mesh"
 /// requests report the game's link to its own group. The open group also keeps the attributes
-/// that the setup requests change (T-129).
+/// that the setup requests change (T-129). One request to create a game is answered (T-150, R-051,
+/// ADR-0009 amendment of 2026-12-10): the one the game sends out of a Rivals setup group with a CPU
+/// side, for the one local user. That game holds nobody else, has no network, and the setup then
+/// moves into it (GameSetup migrateInfo).
 /// </summary>
 public static class GameManagerHandlers
 {
     public const ushort Component = 4;
+    public const ushort CreateGame = 1;
     public const ushort DestroyGame = 2;
+    public const ushort AdvanceGameState = 3;
     public const ushort CreateGameTemplate = 10;
     public const ushort FinalizeGameCreation = 15;
     public const ushort LeaveGameByGroup = 22;
@@ -35,9 +41,9 @@ public static class GameManagerHandlers
     /// <summary>The online setting (preAuth) that names the group's mode attribute (R-039 section 2).</summary>
     public const string ModeKeySetting = "GAMESETUP_MODE_KEY";
 
-    // createGame, joinGame, startMatchmakingScenario, joinGameByUserList, createOrJoinGame, the
-    // pseudo and tournament games, the game lists and swapPlayers: the binary's command names.
-    private static readonly ushort[] ForOtherPlayers = [1, 9, 16, 30, 45, 50, 51, 90, 99, 100, 101, 111, 112, 152];
+    // joinGame, startMatchmakingScenario, joinGameByUserList, createOrJoinGame, the pseudo and
+    // tournament games, the game lists and swapPlayers: the binary's command names.
+    private static readonly ushort[] ForOtherPlayers = [9, 16, 30, 45, 50, 51, 90, 99, 100, 101, 111, 112, 152];
 
     // The user's connection group, as the mesh requests name it (R-039): object type 30722/2.
     private const ushort UserSessions = 30722;
@@ -47,6 +53,8 @@ public static class GameManagerHandlers
     {
         var handlers = new Dictionary<(ushort Component, ushort Command), BlazeHandler>
         {
+            [(Component, CreateGame)] = request => groups.MakeOwnGame(request.Body),
+            [(Component, AdvanceGameState)] = request => groups.Advance(request.Body),
             [(Component, CreateGameTemplate)] = request => groups.Make(request.Body),
             [(Component, MeshEndpointsConnected)] = request => groups.Connected(request.Body),
             [(Component, FinalizeGameCreation)] = request => groups.Finalize(request.Body),
@@ -77,6 +85,9 @@ public static class GameManagerHandlers
         // The open group's attributes: made and dropped with it.
         private SetupAttributes? setup;
 
+        // The game the open Rivals setup group asked for, until the setup has moved into it (T-150).
+        private GameGroup? own;
+
         private long User => config.Login.BlazeId;
 
         public BlazeReply Refuse(string why) => new(
@@ -94,15 +105,149 @@ public static class GameManagerHandlers
                 var group = asked with
                 {
                     Number = newNumber(),
-                    Created = (clock.GetUtcNow() - DateTimeOffset.UnixEpoch).Ticks / TimeSpan.TicksPerMicrosecond,
+                    Created = Microseconds(),
                 };
                 made.Add(group.Number);
                 current = group;
+                own = null;
                 setup = new SetupAttributes(group.Attributes);
                 return new BlazeReply(
                     new TdfStruct([Number("GID", group.Number), Number("JGS", 0)]),
                     Note: "a new game group of the one user (R-039, T-128)",
                     Notifications: [Notify(NotifyGameSetup, "NotifyGameSetup", GameGroupReplies.Setup(config.MatchSetup, User, group))]);
+            }
+        }
+
+        /// <summary>
+        /// createGame (4/1, R-051 row 4): a game of the one user for the open Rivals setup group that
+        /// has a CPU side. It gets the group's attributes, those of the request and, copied from
+        /// them, the two checks the game then reads.
+        /// </summary>
+        public BlazeReply MakeOwnGame(TdfStruct request)
+        {
+            if (Field(Field(request, "PLJD") as TdfStruct, "PLDL") is not TdfList { Items: [TdfStruct player] }
+                || Integer(Field(player, "USID") as TdfStruct, "ID") != User)
+            {
+                return Refuse("a game for anyone but the one local user");
+            }
+
+            var asked = Attributes(Field(Field(request, "GMCD") as TdfStruct, "ATTR") as TdfMap);
+            var roster = asked.FirstOrDefault(a => a.Name == "SA_DESIRED_ROSTERCRC").Value;
+            var tuner = asked.FirstOrDefault(a => a.Name == "SA_DESIRED_TUNERSETCRC").Value;
+            if (roster is null || tuner is null)
+            {
+                return Refuse("a game without the roster and tuner checks");
+            }
+
+            lock (gate)
+            {
+                if (current is null || current.IsOwnGame || setup is not { IsRivals: true, Opponent: not null })
+                {
+                    return Refuse("a game is only made for a Rivals setup with a CPU side");
+                }
+
+                List<(string Name, string Value)> added = [.. asked, ("NHL_RosterCRC", roster), ("NHL_TunerCRC", tuner)];
+                own = current with
+                {
+                    Number = newNumber(),
+                    Created = Microseconds(),
+                    IsOwnGame = true,
+                    Added = added,
+                    Attributes = [.. current.Attributes.Where(a => added.All(x => x.Name != a.Name)), .. added],
+                };
+                made.Add(own.Number);
+                return new BlazeReply(
+                    new TdfStruct([Number("GID", own.Number), Number("JGS", 0)]),
+                    Note: "the game's own Rivals game, of the one user and without a network (R-051, T-150)",
+                    Notifications: [Notify(NotifyGameSetup, "NotifyGameSetup", GameGroupReplies.Setup(config.MatchSetup, User, own))]);
+            }
+        }
+
+        /// <summary>
+        /// advanceGameState of the game's own game (R-051 row 6): an empty success without the state
+        /// notification, which would start the game's 30 second setup timer.
+        /// </summary>
+        public BlazeReply Advance(TdfStruct request)
+        {
+            lock (gate)
+            {
+                return Open(request) is { IsOwnGame: true } ? Success() : NotTheGroup();
+            }
+        }
+
+        /// <summary>
+        /// migrateInfo (2072/490, R-051 row 10): the setup moves from its group into the game's own
+        /// game, which is the open group from now on. Answered with the attribute version; with an
+        /// empty success the game waits for ever (R-050).
+        /// </summary>
+        internal BlazeReply Migrate(TdfStruct request)
+        {
+            if (Integer(request, "UID") != User)
+            {
+                return Refuse("the setup of another user");
+            }
+
+            lock (gate)
+            {
+                if (own is null || current is null || setup is null
+                    || Integer(request, "DGID") != own.Number || Integer(request, "SGID") != current.Number)
+                {
+                    return NotTheGroup();
+                }
+
+                setup.Apply(new SetupChange(Game: own.Added));
+                current = own;
+                own = null;
+                return new BlazeReply(
+                    GameGroupReplies.AttributeVersion(current.Number, setup.Version),
+                    Note: "the game setup moved into the Rivals game (R-051, T-150)",
+                    Notifications:
+                    [
+                        Notify(
+                            NotifyPlayerAttribChange,
+                            nameof(NotifyPlayerAttribChange),
+                            GameGroupReplies.PlayerAttributes(User, current.Number, setup.Player)),
+                        Notify(
+                            NotifyGameAttribChange,
+                            nameof(NotifyGameAttribChange),
+                            GameGroupReplies.GameAttributes(current.Number, setup.Game)),
+                    ]);
+            }
+        }
+
+        /// <summary>Whether the open group's setup is of a Rivals match.</summary>
+        public bool InRivalsSetup
+        {
+            get
+            {
+                lock (gate)
+                {
+                    return setup?.IsRivals ?? false;
+                }
+            }
+        }
+
+        /// <summary>Whether the game's own Rivals game is made or open.</summary>
+        public bool HasOwnGame
+        {
+            get
+            {
+                lock (gate)
+                {
+                    return own is not null || current is { IsOwnGame: true };
+                }
+            }
+        }
+
+        /// <summary>
+        /// The CPU opponent of the match in the game of that number: the Rivals game the setup moved
+        /// into. Null for any other number.
+        /// </summary>
+        public Opponent? RivalsOpponentOf(long game)
+        {
+            lock (gate)
+            {
+                return current is { IsOwnGame: true } && current.Number == game ? setup?.Opponent : null;
             }
         }
 
@@ -119,11 +264,13 @@ public static class GameManagerHandlers
         }
 
         // A question about the open group that changes nothing (T-131).
-        internal BlazeReply Ask(long? number, Func<BlazeReply> answer)
+        internal BlazeReply Ask(long? number, Func<GameGroup, SetupAttributes, BlazeReply> answer)
         {
             lock (gate)
             {
-                return current is null || number != current.Number ? NotTheGroup() : answer();
+                return current is null || setup is null || number != current.Number
+                    ? NotTheGroup()
+                    : answer(current, setup);
             }
         }
 
@@ -169,7 +316,7 @@ public static class GameManagerHandlers
         {
             lock (gate)
             {
-                return !IsCurrent(request, out var group) ? NotTheGroup()
+                return Open(request) is not { } group ? NotTheGroup()
                     : Field(request, "TCG") is not TdfObjectId { Component: UserSessions, Type: ConnectionGroup } target || target.Id != User
                         ? Refuse("a link to anything but the user's own connection")
                         : Success(Notify(NotifyPlayerJoinCompleted, "NotifyPlayerJoinCompleted", GameGroupReplies.JoinCompleted(User, group)));
@@ -180,12 +327,21 @@ public static class GameManagerHandlers
         {
             lock (gate)
             {
-                return !IsCurrent(request, out var group)
-                    ? NotTheGroup()
+                if (Open(request) is not { } group)
+                {
+                    return NotTheGroup();
+                }
+
+                var host = Notify(NotifyPlatformHostInitialized, "NotifyPlatformHostInitialized", GameGroupReplies.HostInitialized(User, group.Number));
+                var joined = Notify(NotifyPlayerJoinCompleted, "NotifyPlayerJoinCompleted", GameGroupReplies.JoinCompleted(User, group));
+                // The game's own game is not told it is ready: that starts its 30 second setup timer,
+                // after which it leaves with "Lost connection" (R-051).
+                return group.IsOwnGame
+                    ? Success(host, joined)
                     : Success(
-                        Notify(NotifyPlatformHostInitialized, "NotifyPlatformHostInitialized", GameGroupReplies.HostInitialized(User, group.Number)),
+                        host,
                         Notify(NotifyGameStateChange, "NotifyGameStateChange", GameGroupReplies.ReadyForSetup(group.Number)),
-                        Notify(NotifyPlayerJoinCompleted, "NotifyPlayerJoinCompleted", GameGroupReplies.JoinCompleted(User, group)));
+                        joined);
             }
         }
 
@@ -249,11 +405,16 @@ public static class GameManagerHandlers
 
         private BlazeReply NotTheGroup() => Refuse("not a game group this server has open");
 
-        private bool IsCurrent(TdfStruct request, out GameGroup group)
+        // The open group, or the game being made from it, that the request names.
+        private GameGroup? Open(TdfStruct request)
         {
-            group = current!;
-            return current is not null && Integer(request, "GID") == current.Number;
+            var number = Integer(request, "GID");
+            return current is not null && number == current.Number ? current
+                : own is not null && number == own.Number ? own
+                : null;
         }
+
+        private long Microseconds() => (clock.GetUtcNow() - DateTimeOffset.UnixEpoch).Ticks / TimeSpan.TicksPerMicrosecond;
 
         private bool Known(TdfStruct? holder, out long group)
         {
@@ -263,10 +424,16 @@ public static class GameManagerHandlers
 
         private void End(long group)
         {
+            if (own?.Number == group)
+            {
+                own = null;
+            }
+
             if (current?.Number == group)
             {
                 current = null;
                 setup = null;
+                own = null;
             }
         }
 

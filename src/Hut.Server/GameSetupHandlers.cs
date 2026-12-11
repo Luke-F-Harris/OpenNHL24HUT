@@ -14,7 +14,10 @@ namespace Hut.Server;
 /// is refused (REQ-054). From the ready step to the start of the offline match (T-131, R-042
 /// section 3) the requests change the ready flags, the settings step, the game state and the
 /// presence; the settings preview offers no matchmaking settings, and the only kind of game is a
-/// local one against the CPU. The component's other requests are not answered.
+/// local one against the CPU. In a Rivals setup (T-150, R-050, R-051) the side the game sends without
+/// a team gets a generated opponent with its starting lines and strategies; the first question for the
+/// kind of game gets "set up a game against the CPU", on which the game makes a game of its own, and
+/// the same question in that game gets the local one. The component's other requests are not answered.
 /// </summary>
 public static class GameSetupHandlers
 {
@@ -36,7 +39,20 @@ public static class GameSetupHandlers
     public const ushort SetStartingLinesInfo = 370;
     public const ushort SetChallengeGameInfo = 380;
     public const ushort SetStrategyInfoList = 400;
+    public const ushort SetGameType = 340;
     public const ushort SetGameState = 440;
+    public const ushort MigrateInfo = 490;
+
+    /// <summary>The setup mode of Rivals (R-051).</summary>
+    public const long RivalsSetupMode = 67;
+
+    // The setup mode the game asks for in the game it made itself (R-051 row 5).
+    private const long OwnGameMode = 0;
+
+    // The starting lines of the CPU side, which the game does not send; without them it crashes
+    // (R-047). The values the player's side sent in the runs.
+    private const long CpuDefenseLine = 4;
+    private const long CpuOffenseLine = 0;
 
     // onJoinLobbyGroup, setHUTPlayAFriendRequirements, bootUser, kickUnreadyUsers and
     // openToSetupMatchmaking: the binary's command names.
@@ -64,13 +80,16 @@ public static class GameSetupHandlers
     private const long NoPosition = -1;
 
     /// <param name="groups">The game groups; without them only the configuration is answered.</param>
+    /// <param name="rivals">The Rivals opponents; without them the CPU side of a Rivals setup stays empty.</param>
     public static Dictionary<(ushort Component, ushort Command), BlazeHandler> Create(
-        BlazeConfig config, GameManagerHandlers.Groups? groups = null)
+        BlazeConfig config, GameManagerHandlers.Groups? groups = null, RivalsOpponents? rivals = null)
     {
         var handlers = new Dictionary<(ushort Component, ushort Command), BlazeHandler>
         {
             [(Component, GetOnlineGameSetupConfig)] = request =>
-                Integer(request.Body, "GSGT") is { } mode && config.MatchSetup.SetupModes.Any(m => m == mode)
+                Integer(request.Body, "GSGT") is { } mode
+                && (config.MatchSetup.SetupModes.Any(m => m == mode)
+                    || (mode == OwnGameMode && groups is { HasOwnGame: true }))
                     ? new BlazeReply(
                         MatchSetupReplies.SetupConfiguration(config.MatchSetup),
                         Note: "the game setup configuration: only play against the CPU (R-036, T-114)")
@@ -97,9 +116,9 @@ public static class GameSetupHandlers
         // The settings themselves are not written into the controller: that was not tried (R-039).
         Own(SetControllerSettings, (body, kept) => HasController(body, kept) ? new SetupChange() : NoController());
         Own(JoinSide, Joining);
-        Own(SetTeamInfo, (body, _) => Side(body) is { } side && Whole(body, "FVTI", TeamTags) is { } team
-            ? new SetupChange(Game: [Sided("teaminfo", side, team)])
-            : Incomplete());
+        Setup(SetTeamInfo, (body, group, kept) => Integer(body, "USRI") == config.Login.BlazeId
+            ? TeamOfSide(body, group, kept, rivals)
+            : Refused("a request for another user (REQ-054)"));
         Setup(SetValidityFlag, (body, _, kept) => kept.State is { } state && Integer(body, "VLDS") is { } validity
             ? new SetupChange(State: With(state, "GVDS", Number(validity)))
             : Refused("a validity without a joined group"));
@@ -111,7 +130,7 @@ public static class GameSetupHandlers
             ? new SetupChange(Game: [("challengeinfo", AttributeText.Write(challenge))])
             : Incomplete());
         // The match takes a side's strategies from this attribute (T-138, R-045).
-        Own(SetStrategyInfoList, (body, _) => Side(body) is { } side ? StrategyAttribute(body, side) : Incomplete());
+        Own(SetStrategyInfoList, (body, kept) => Side(body) is { } side ? Strategy(body, side, kept) : Incomplete());
         // From the ready step to the start of the match (T-131, R-042 section 3).
         handlers[(Component, SetReadyFlag)] = request => groups.Change(
             Integer(request.Body, "GSTI"), (_, kept) => Readying(request.Body, kept));
@@ -124,9 +143,20 @@ public static class GameSetupHandlers
         Setup(SetSoloGameSettings, (_, _, _) => new SetupChange());
         handlers[(Component, GetMatchmakingGameType)] = request => groups.Ask(
             Integer(request.Body, "GSTI"),
-            () => Integer(request.Body, "MBLZ") == config.Login.BlazeId && PlayType(request.Body) == "cpu"
+            (group, kept) => Integer(request.Body, "MBLZ") != config.Login.BlazeId || PlayType(request.Body) != "cpu"
+                ? groups.Refuse("matchmaking, or a game of anyone but the one user against the CPU")
+                : !kept.IsRivals
                 ? new BlazeReply(MatchSetupReplies.LocalGame(), Note: "play a local game against the CPU (R-042, T-131)")
-                : groups.Refuse("matchmaking, or a game of anyone but the one user against the CPU"));
+                : new BlazeReply(
+                    MatchSetupReplies.RivalsGame(group.IsOwnGame, config.Rivals.Match.PeriodLength),
+                    Note: group.IsOwnGame
+                        ? "play a local game against the CPU, in the Rivals game (R-051, T-150)"
+                        : "set up a Rivals game against the CPU (R-050, T-150)"));
+        // setGameType: the game sends it before it makes its own Rivals game (R-050).
+        Setup(SetGameType, (body, _, kept) => kept.IsRivals && Integer(body, "GMTY") == PlayAgainstCpu
+            ? new SetupChange()
+            : Refused("another kind of game than a Rivals game against the CPU (REQ-054)"));
+        handlers[(Component, MigrateInfo)] = request => groups.Migrate(request.Body);
         Setup(SetGameState, (body, _, kept) => kept.State is { } state && Integer(body, "GSTA") is { } next
             ? new SetupChange(State: Moved(state, next))
             : Incomplete());
@@ -256,6 +286,51 @@ public static class GameSetupHandlers
             User: kept.User is { } user ? With(user, "FVTI", team) : null,
             Controller: With(kept.Controller!, "SIDE", Number(side)),
             Game: [Sided("teaminfo", side, team)]);
+    }
+
+    // setTeamInfo: the side's team. In Rivals the game sends the other side without a team (custom
+    // team 0); there the setup's opponent goes, with the starting lines the game does not send and
+    // the challenge attribute, as run (R-047, R-051).
+    private static SetupChange TeamOfSide(TdfStruct body, GameGroup group, SetupAttributes kept, RivalsOpponents? rivals)
+    {
+        if (Side(body) is not { } side || Whole(body, "FVTI", TeamTags) is not { } team)
+        {
+            return Incomplete();
+        }
+
+        if (rivals is null || !kept.IsRivals || Integer(team, "CTID") != 0)
+        {
+            return new SetupChange(Game: [Sided("teaminfo", side, team)]);
+        }
+
+        if ((kept.Opponent ?? rivals.Make(group.Number)) is not { } opponent)
+        {
+            return Refused("there is no club or catalog to make an opponent from");
+        }
+
+        var cpu = team;
+        foreach (var (tag, value) in new (string, long)[]
+        {
+            ("AJID", -1), ("CTCX", 0), ("CTID", opponent.UserId), ("HJID", -1), ("LGID", -1), ("TGEN", 0), ("TMID", -1),
+        })
+        {
+            cpu = With(cpu, tag, Number(value));
+        }
+
+        var lines = Message(("DEFL", Number(CpuDefenseLine)), ("OFFL", Number(CpuOffenseLine)));
+        return new SetupChange(
+            Opponent: opponent,
+            Game: [Sided("teaminfo", side, cpu), Sided("startinglinesinfo", side, lines), ("challengeinfo", "1")]);
+    }
+
+    // The side's strategies. In Rivals the game sends none for the CPU side, which gets the
+    // player's, as run (R-051).
+    private static SetupChange Strategy(TdfStruct body, long side, SetupAttributes kept)
+    {
+        var own = StrategyAttribute(body, side);
+        return kept is { IsRivals: true, Opponent: not null } && own.Game is [var list]
+            ? own with { Game = [list, (string.Create(CultureInfo.InvariantCulture, $"strategiesinfo_{1 - side}"), list.Value)] }
+            : own;
     }
 
     // setReadyFlag: the side's ready flag in the game state, home (0) or away (1).

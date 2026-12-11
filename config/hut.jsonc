@@ -361,6 +361,13 @@
         // refused with: no popup, and the "weekly win rewards" box keeps spinning (R-036 section 8).
         // Not 0: what a success must hold is unknown.
         "rewards_error_code": 1,
+        // The Rivals opponent (T-150, REQ-041, design 3.7): each match setup gets a new CPU team of
+        // one of the clubs of squad_battles.opponents, whose strength (strength.weights) aims within
+        // "opponent_band" rating points (0 to 99) of your active lineup's. Division and win streak
+        // do not raise it yet. "first_opponent_user_id" is where these opponents' user numbers
+        // start: it must not include "blaze.login.blaze_id" or a Squad Battles opponent's number.
+        "opponent_band": 2,
+        "first_opponent_user_id": 2100000000,
       },
     },
 
@@ -638,9 +645,11 @@
     // "unranked". A ranked match with no reported result by the next match or the next sign-in is
     // stored as an "abandoned" loss with no coins; an unranked one records no result. A mode not
     // named here is not stored at all. 72 is Squad Battles, unranked: the owner's decision of
-    // 2026-12-04 (ADR-0011, docs\tasks.md "T-128 to T-131").
+    // 2026-12-04 (ADR-0011, docs\tasks.md "T-128 to T-131"). 73 is Rivals, ranked: an abandoned
+    // Rivals match counts as a loss (docs\decisions\ADR-0006-local-rivals-ladder.md).
     "mode_kinds": {
-      "72": "unranked"
+      "72": "unranked",
+      "73": "ranked"
     },
     // REQ-020: the coins a finished match credits, by its outcome, 0 to 1000000 each. Made-up
     // placeholders to adjust; a shootout counts as overtime (owner, 2026-12-04). An abandoned

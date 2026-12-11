@@ -1,3 +1,4 @@
+using System.Globalization;
 using Hut.Blaze;
 using Hut.Core.Config;
 
@@ -18,6 +19,10 @@ public static class MatchSetupReplies
 
     // MatchmakingResponseType PLAY_LOCAL_GAME (R-010): the match is played on this PC.
     private const long PlayLocalGame = 17;
+
+    // MatchmakingClientRequestType SET_CPU_GAMETYPE (R-054): without PLAY_LOCAL_GAME the game makes
+    // a game of its own, which Rivals needs (R-050).
+    private const long SetCpuGameType = 16;
 
     // SpecialAbilityCalculationResponse::AutoActivateCode AUTO_ACTIVATE_NOTHING_CHANGED.
     private const long NothingChanged = 1;
@@ -100,10 +105,21 @@ public static class MatchSetupReplies
     /// attributes, so the difficulty and period length the player chose stand. None of it is a
     /// setting: nothing but a local game is offered (REQ-054).
     /// </summary>
-    public static TdfStruct LocalGame() => new(
+    public static TdfStruct LocalGame() => GameKind(PlayLocalGame, []);
+
+    /// <summary>
+    /// The 2072/50 reply in Rivals (T-150, R-050, R-051). In the setup group: set up a game against
+    /// the CPU, on which the game makes its own. In that game: play a local one. Both carry the
+    /// period length, as the runs did: the Rivals setup does not ask the player for it.
+    /// </summary>
+    public static TdfStruct RivalsGame(bool ownGame, int periodLength) => GameKind(
+        ownGame ? PlayLocalGame : SetCpuGameType,
+        [new TdfStruct([Text("NAME", "NHL_PeriodLength"), Text("VALU", periodLength.ToString(CultureInfo.InvariantCulture))])]);
+
+    private static TdfStruct GameKind(long kind, IReadOnlyList<TdfValue> attributes) => new(
     [
-        new TdfField("ATRL", new TdfList(TdfType.Message, [])),
-        new TdfField("MMRL", new TdfList(TdfType.Integer, [new TdfInteger(PlayLocalGame)])),
+        new TdfField("ATRL", new TdfList(TdfType.Message, [.. attributes])),
+        new TdfField("MMRL", new TdfList(TdfType.Integer, [new TdfInteger(kind)])),
         Number("MPGT", PlayAgainstCpu),
         Number("MPTH", 0),
         Number("MPTL", 0),
@@ -113,9 +129,10 @@ public static class MatchSetupReplies
     ]);
 
     /// <summary>The 2148/4114 reply: a placeholder standing of the asked user (R-042 section 3).</summary>
-    public static TdfStruct RivalsInfo(MatchSetupConfig setup, long user) => new(
+    /// <param name="division">The division sent; the settings' if null.</param>
+    public static TdfStruct RivalsInfo(MatchSetupConfig setup, long user, int? division = null) => new(
     [
-        Number("DVID", setup.RivalsInfoDivision),
+        Number("DVID", division ?? setup.RivalsInfoDivision),
         Number("LOSS", setup.RivalsInfoLosses),
         Number("OTLS", setup.RivalsInfoOvertimeLosses),
         Number("USER", user),

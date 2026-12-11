@@ -1,3 +1,4 @@
+using System.Globalization;
 using Hut.Blaze;
 using Hut.Core.Config;
 using Hut.Core.Opponents;
@@ -112,6 +113,54 @@ public static class ModeReplies
         // isValidSchedule.
         Number("VLSC", 1),
     ]);
+
+    /// <summary>
+    /// The 4101 reply, asked at every pause and period break of a Rivals match and after it (R-051,
+    /// R-055): the standing of the settings, before and after the same, nothing played. The pause
+    /// menu opened with these fields; which of them matter is unknown. The ladder's values come with
+    /// the Rivals screen content (T-153).
+    /// </summary>
+    public static TdfStruct RivalsPostMatch(RivalsConfig rivals)
+    {
+        var division = string.Create(CultureInfo.InvariantCulture, $"Local division {rivals.Division}");
+        TdfStruct Reward(RivalsTierConfig tier) => new(
+        [
+            Number("ASST", tier.Asset),
+            Number("MNPT", tier.MinPoints),
+            Number("MXPT", tier.MaxPoints),
+            new TdfField("RWST", new TdfList(TdfType.Message, [])),
+            Text("TDSC", tier.Name),
+            Number("TIER", tier.Tier),
+            Text("TNAM", tier.Name),
+        ]);
+
+        // The numbers without a setting are those of the run.
+        return new TdfStruct(
+        [
+            Number("CDVA", rivals.DivisionAsset),
+            Number("CUDV", rivals.Division),
+            Number("CUHC", 0),
+            Number("CURD", 0),
+            Number("CURV", 3),
+            Number("CUSK", rivals.SkillRating),
+            Number("ERGL", 0),
+            Number("ERRS", 3),
+            Number("MHCP", 0),
+            Number("PDVA", rivals.DivisionAsset),
+            new TdfField("PLGM", new TdfList(TdfType.Integer, [])),
+            Number("PLMT", 0),
+            Number("PRDV", rivals.Division),
+            Number("PRHC", 0),
+            Number("PROC", 1),
+            Number("PRRV", 0),
+            Number("PRSK", rivals.SkillRating),
+            Text("RCDN", division),
+            Number("RELG", 0),
+            Number("REMN", rivals.GamesRemaining),
+            Text("RPDN", division),
+            Messages("RVLT", [Reward(rivals.CurrentTier), Reward(rivals.NextTier)]),
+        ]);
+    }
 
     private static TdfStruct Listed(SquadBattlesConfig battles, Opponent opponent, int at) => new(
     [

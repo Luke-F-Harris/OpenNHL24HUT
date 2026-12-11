@@ -114,6 +114,18 @@ public sealed record RivalsConfig(
     string RulesButtonText,
     int RewardsErrorCode)
 {
+    /// <summary>
+    /// How far a Rivals opponent's target strength may be from the player's, either way (REQ-041,
+    /// design 3.7; T-150).
+    /// </summary>
+    public int OpponentBand { get; init; } = 2;
+
+    /// <summary>
+    /// The Rivals opponents' user numbers start here: each setup gets one of the 100000 from it
+    /// (T-150). None may be the signed-in user's or a Squad Battles opponent's.
+    /// </summary>
+    public int FirstOpponentUserId { get; init; } = 2_100_000_000;
+
     public static RivalsConfig Default { get; } = new(
         1,
         7 * 24 * 60 * 60,
@@ -286,7 +298,12 @@ public sealed partial record HutConfig
             Value("theme_asset", fallback.ThemeAsset, byte.MaxValue),
             Text(section, "rules_text", fallback.RulesText, $"{Label}.rules_text"),
             Text(section, "rules_button_text", fallback.RulesButtonText, $"{Label}.rules_button_text"),
-            error);
+            error)
+        {
+            OpponentBand = Value("opponent_band", fallback.OpponentBand, StarterSquad.HighestRating),
+            FirstOpponentUserId = Value(
+                "first_opponent_user_id", fallback.FirstOpponentUserId, int.MaxValue - 100_000, least: 1),
+        };
     }
 
     private static int Bounded(JsonElement? section, string key, int fallback, string label, int least, int most)

@@ -23,7 +23,17 @@ public sealed record GameGroup(
     TdfStruct Platform,
     long ConsoleUser,
     string PlayerName,
-    TdfValue Address);
+    TdfValue Address)
+{
+    /// <summary>
+    /// Whether this is the game the game itself asked to be made out of a Rivals setup group
+    /// (createGame, R-051), not a setup group.
+    /// </summary>
+    public bool IsOwnGame { get; init; }
+
+    /// <summary>The attributes the createGame request added to those of its setup group.</summary>
+    public IReadOnlyList<(string Name, string Value)> Added { get; init; } = [];
+}
 
 /// <summary>
 /// The notifications of the game group (T-128, R-039 section 1) and what its setup requests are
@@ -37,7 +47,8 @@ public static class GameGroupReplies
     // Blaze::ClientPlatformType ps4.
     private const long PlayStation4 = 20;
 
-    // GameType GAME_TYPE_GROUP.
+    // GameType GAME_TYPE_GAMESESSION and GAME_TYPE_GROUP.
+    private const long Session = 0;
     private const long Group = 1;
 
     // GameState INITIALIZING and PRE_GAME.
@@ -67,7 +78,7 @@ public static class GameGroupReplies
             Number("CPLY", 0),
             Numbers("CPOV", PlayStation4),
             Number("CTIM", group.Created),
-            Number("GGTY", Group),
+            Number("GGTY", group.IsOwnGame ? Session : Group),
             Number("GID", group.Number),
             Text("GNAM", group.PersistedId),
             Number("GPVH", setup.GroupProtocolVersionHash),
@@ -76,6 +87,8 @@ public static class GameGroupReplies
             Number("GSTA", Initializing),
             Number("MCAP", 1),
             Number("MNCP", 1),
+            // No network, also where the game asks for a peer-to-peer one: that made it try a
+            // broadcast (R-051).
             Number("NTOP", NoNetwork),
             Text("PGID", group.PersistedId),
             Host("PHST", user),

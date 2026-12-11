@@ -61,17 +61,21 @@ try
         config.Blaze,
         new GroupNumbers(GroupNumbers.PathIn(config.LocalRoot), config.Blaze.MatchSetup.FirstGroupNumber).Next,
         TimeProvider.System);
+    // The CPU opponents of the Rivals setups (T-150).
+    var rivals = new RivalsOpponents(config.Blaze, config.StarterClub, config.Strength, catalogPath, clubStore);
     // A request without a handler gets the configured default reply.
     var handlers = UtilHandlers.Create(config.Blaze, TimeProvider.System, clientConfig)
         .Concat(LoginHandlers.Create(config.Blaze, gameGroups, () => MatchHandlers.SessionBegins(clubStore)))
         .Concat(OptInHandlers.Create())
         .Concat(CommerceHandlers.Create())
         .Concat(CardHouseHandlers.Create(
-            config.Blaze, config.StarterClub, catalogPath, clubStore, TimeProvider.System, config.Strength, config.Packs))
+            config.Blaze, config.StarterClub, catalogPath, clubStore, TimeProvider.System, config.Strength, config.Packs,
+            rivals, gameGroups))
         // A played match: its registration, result and end, and the post-game screens (T-119).
         .Concat(MatchHandlers.Create(
-            config.Blaze, config.Matches, config.StarterClub, catalogPath, clubStore, config.Strength))
-        .Concat(GameSetupHandlers.Create(config.Blaze, gameGroups))
+            config.Blaze, config.Matches, config.StarterClub, catalogPath, clubStore, config.Strength,
+            gameGroups.RivalsOpponentOf))
+        .Concat(GameSetupHandlers.Create(config.Blaze, gameGroups, rivals))
         .Concat(GameManagerHandlers.Create(gameGroups))
         .Concat(ObjectivesHandlers.Create())
         .Concat(ContentReporterHandlers.Create())

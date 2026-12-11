@@ -17,12 +17,17 @@ public sealed record MatchConfig(
     /// <summary>GameMode of a Squad Battles match (R-040 section 2).</summary>
     public const int SquadBattlesMode = 72;
 
+    /// <summary>GameMode of a Rivals match (R-051).</summary>
+    public const int RivalsMode = 73;
+
     // The most one match may be set to credit.
     internal const int LargestReward = 1_000_000;
 
-    // Squad Battles is unranked: the owner, 2026-12-04 (ADR-0011).
+    // Squad Battles is unranked: the owner, 2026-12-04 (ADR-0011). Rivals is ranked (ADR-0006).
     public static MatchConfig Default { get; } = new(
-        new Dictionary<int, bool> { [SquadBattlesMode] = false }, new MatchRewards(600, 400, 300), 1);
+        new Dictionary<int, bool> { [SquadBattlesMode] = false, [RivalsMode] = true },
+        new MatchRewards(600, 400, 300),
+        1);
 }
 
 public sealed partial record HutConfig
