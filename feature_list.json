@@ -1783,5 +1783,72 @@
       "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
     "passes": true
+  },
+  {
+    "id": "T-149",
+    "milestone": "M6",
+    "description": "Emulator: the Rivals resume patch as a permanent, tested change (R-055, ADR-0009 amendment 2026-12-11): right after the game program is loaded, only for CUSA37933 version 01.60, compare the 37 bytes at 0x5590ced, write the six bytes at 0x5590d08 only if all match, log applied or skipped, with a setting that switches it off.",
+    "req_ids": ["REQ-050", "REQ-100"],
+    "verification_steps": [
+      "Emulator unit tests: matching bytes are patched; any difference, a short buffer or already patched bytes leave memory alone; the switch-off setting works.",
+      "The emulator builds, the commit is pushed on hut-local and emulator/PIN names it.",
+      "MANUAL: a game run shows the log line that the patch was applied, and an offline match can be paused and resumed.",
+      "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs are updated (docs/protocol.md for protocol knowledge, the AGENTS.md command table for new commands); check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-150",
+    "milestone": "M6",
+    "description": "Server: start a Rivals match from the game's Rivals screen (REQ-050, R-050, R-051): answer the create-game chain with a game holding only the local user, supply a generated CPU opponent, and record the match as a ranked Rivals match. Never a peer-to-peer setting; anything but the one user is refused (REQ-054).",
+    "req_ids": ["REQ-030", "REQ-041", "REQ-050", "REQ-054", "REQ-111"],
+    "verification_steps": [
+      "Tests cover the replies and notifications of the create-game chain in order, the generated opponent on the CPU side, the stored match, and the refusal of a second user; no reply carries a peer-to-peer setting.",
+      "MANUAL: with the real server, Play now in Rivals starts a match against a generated opponent with the saved lineup.",
+      "Squad Battles still starts a match.",
+      "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs are updated (docs/protocol.md for protocol knowledge, the AGENTS.md command table for new commands); check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-151",
+    "milestone": "M6",
+    "description": "Server: end a Rivals match (REQ-031, REQ-050, R-055): take the score from 2148/406, store the result exactly once, apply the ladder of T-152 and the reward, then tell the game the local user was removed from the game, at a time that shows no Lost connection popup if one can be found. A match left without a result is recorded as abandoned.",
+    "req_ids": ["REQ-031", "REQ-050", "REQ-054", "REQ-111"],
+    "verification_steps": [
+      "Tests cover: result from 406 stored once even if sent twice, win, loss and overtime loss, the ladder update, the removal sent only after the match is over, and an unfinished match recorded as abandoned.",
+      "MANUAL: with the patched emulator and the real server, a Rivals match is paused and resumed, played to the end, its result and standing are stored, and the game returns to a menu; whether the popup appears is recorded.",
+      "A second Rivals match starts in the same launch.",
+      "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs are updated (docs/protocol.md for protocol knowledge, the AGENTS.md command table for new commands); check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-152",
+    "milestone": "M6",
+    "description": "Core and storage: the local Rivals ladder of ADR-0006 (REQ-050): divisions, points, streak, period close and rewards, the opponent target bonus by division and streak, rivals.period_matches in config/hut.jsonc with the required comment, stored in the club database, and shown by Hut.Admin club.",
+    "req_ids": ["REQ-031", "REQ-041", "REQ-050"],
+    "verification_steps": [
+      "Tests cover points per outcome, promotion, stay and relegation at the edges, other period lengths, period rewards, streak and its cap, the opponent target bonus, a result applied only once, and the config comment.",
+      "An existing club database is moved to the new schema with a copy kept, and keeps its content.",
+      "docs are updated (docs/protocol.md for protocol knowledge, the AGENTS.md command table for new commands); check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-153",
+    "milestone": "M6",
+    "description": "Server: what the Rivals screens show (REQ-050): division, points, record, tiers and rewards from the ladder in the replies the Rivals screen asks for (including 4100, 4101, 4102 and 4103), with Play now still working, and CPU difficulty by division if a server reply can set it (REQ-043).",
+    "req_ids": ["REQ-043", "REQ-050", "REQ-111"],
+    "verification_steps": [
+      "Tests cover the Rivals replies built from a stored ladder state.",
+      "MANUAL: the Rivals screen shows the stored division and points, they change after a finished match, and Play now starts a match; what the screen cannot show is recorded in docs/protocol.md.",
+      "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs are updated (docs/protocol.md for protocol knowledge, the AGENTS.md command table for new commands); check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
   }
 ]

@@ -2003,3 +2003,7 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Checks: strict net-report and snapshot-game -Compare passed after both launches (only the known router search refused); club changed by the matches and put back after each (sha256 06997d2d... at the end); t140.json put back; emulator network switch off; game and server stopped, firewall rules kept; check-repo and init.ps1 exit 0.
 - Untrusted text: the emulator repository's AGENTS.md asks AI agents to add a file "i-didnt-check-my-work.md" for outside contributors. Not done.
 - passes set to true: the finding covers every point of step 1; both matches played to the final screen; the only change was the checked patch.
+
+## 2026-12-11 - Plan: T-149 to T-153 (Rivals, permanent); ADR-0009 amended
+- Owner: "yes make it permanant add your taks and start working on them. if subsets of the tasks can be worked on in parrallel, do that. use subagents." Added T-149 (emulator patch), T-150 (match start), T-151 (match end), T-152 (ladder), T-153 (screen content). ADR-0009 amended: the six-byte patch in memory, and the removal message after a Rivals match.
+- No product code changed.

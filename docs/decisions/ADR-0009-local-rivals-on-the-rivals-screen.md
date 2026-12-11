@@ -61,3 +61,13 @@ owner at that point, and any change to REQ-050 is made then.
 The server may answer the game's own request to create a game with a game that holds only
 the local user, as part of diverting to a CPU match. It never adds another player, never
 reports a connection to anyone else, and carries no match traffic.
+
+## Amendment, 2026-12-11 (owner approved, after R-055)
+
+- The emulator may change six bytes of the game in memory (at `0x5590d08`, version 1.60
+  only, after checking the original bytes), so that a paused Rivals match can be resumed
+  (R-054, R-055). The game folder is not touched (REQ-100).
+- After a Rivals match is over, the server may tell the game that the local user has been
+  removed from the game it created.
+
+Neither adds a player, a connection or match traffic.
