@@ -2844,5 +2844,7 @@ Defined by us; recorded here when they are built (admin endpoint in M4, status p
 - A second Rivals match in the same launch starts after a match that ended this way.
 - Squad Battles with the same change: one match paused, resumed through both intermissions (one menu request still
   open at each), finished 0 to 6 and reported 406, 28/2, 4004 and 1101 as before.
+- Since T-149 our emulator makes the six-byte change itself, after checking the original bytes
+  (`emulator\README.md`, "Rivals resume patch").
 - Evidence: R-055; sessions `20261210-232044Z-ed8cfb`, `20261211-003610Z-320ec6` (Squad Battles).
-- Last updated: 2026-12-10 (T-148)
+- Last updated: 2026-12-11 (T-149)

@@ -47,13 +47,36 @@ The first configure downloads GoogleTest from GitHub.
 |---|---|
 | `shadps4_net_test` | `HutIdentityTest`, `HutNetLogTest`, `HutRedirectTest`, `HutPinTest`, `HutGuardTest`, `HutGuardSocketTest`, `NetP2PGuest.LocalModeRefusesAPeerElsewhere` |
 | `shadps4_net_lib_test` | `NetLib.ResolverUsesTheRedirectTable`, `HutLogSinkTest`, `HutBindTest` (T-062; needs a network adapter with a gateway, else skipped) |
-| `shadps4_settings_test` | `EmulatorSettingsTest.*Hut*` |
+| `shadps4_settings_test` | `EmulatorSettingsTest.*Hut*`, `HutResumePatch` (T-149) |
 | `shadps4_net_kernel_test` | `NetKernel.LocalModeAnswersTheIpWithoutAProbeAndStopsUPnP` |
 | `shadps4_hut_http_test` | `HutHttpPendingTest` (T-061; a request goes to a server on this PC) |
 | `shadps4_http_test` | none; run it after network changes |
 
 Upstream's test list left out the code behind `Diag::NoteLog`, so several targets did
 not link. `tests\stubs\common_stub.cpp` has an empty one since T-022.
+
+## Rivals resume patch
+
+Without a change to the game, a paused Rivals match against our server cannot be resumed:
+the game waits for a matchmaking request that never ends (R-054, R-055; allowed by the
+ADR-0009 amendment of 2026-12-11). Right after it loads the game's program, our build
+changes six bytes in memory at `0x5590d08`, only for CUSA37933 version 01.60 and only if
+the 37 bytes from `0x5590ced` are the expected ones. The game folder is not touched.
+
+The log shows one of these lines:
+
+```
+[HutPatch] Rivals resume patch applied at 0x...
+[HutPatch] Rivals resume patch skipped, bytes differ
+[HutPatch] Rivals resume patch skipped, switched off
+```
+
+It is on by default. To switch it off, set this under `General` in `user\config.json`
+(a per-game config cannot change it):
+
+```
+"hut_resume_patch": false
+```
 
 ## Redirect and loopback guard settings
 
