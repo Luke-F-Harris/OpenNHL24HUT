@@ -2950,3 +2950,28 @@ Defined by us; recorded here when they are built (admin endpoint in M4, status p
   log `20261211-163355-324Z`: a made-up ladder in Division 3 with one ended period);
   `RivalsScreenTests`, `RivalsBoardTests`.
 - Last updated: 2026-12-11 (T-153)
+
+### GameSettings in the Rivals user state: the rules of the match (T-154, 2026-12-11)
+- Status: field names and types confirmed (type table of the binary); the numbers for style, icing
+  and offsides confirmed by the game's Rules page (run); effect in play of the penalty number not
+  seen.
+- Direction: server to game
+- Transport: Blaze (2148/4103 `GMST`, type `HutGameModes::GameSettings`)
+- The type has 37 fields; the server sent six until T-153. The rule fields: `GPST` style (0 Arcade,
+  1 Traditional, 2 Competitive, 3 Full sim by name order), `ICNG` icing (0 off, 1 on, 2 no-touch,
+  3 hybrid), `OFFS` offsides (0 off, 1 on, 2 delayed), `PENS` penalties (signed; names
+  `PENALTY_SHOT`, `PENALTY_0` to `PENALTY_4`), `FGHT` fighting (0 to 2), `INJR` injuries (0, 1),
+  `PWRL` post-whistle rule (0 anything goes, 1 relaxed, 2 authentic), `PNSC` and `CNSC` penalty time
+  scaling, `TBRK` tie break, `TRZD` trapezoid rule, `MNPK` money puck, `WBTW` win by two, `EGCR`,
+  `EGLM` end of game criteria, `HMSC`, `AWSC` start scores, `CLCK` real-time clock, `LNCH` line
+  changes, `LNST` line setting, `PSLC` position lock, `PRST` starting period, `PRTR` period time
+  remaining, `SKLV` skill, `PRLN`, `PRCT`, `LNSZ`, `GMTP`, and the ice: `ARNA`, `LOGO`, `CENT`,
+  `ADID`, `HOTA` to `HOTD`, `TNFL` tuner file.
+- A field left out is 0. The Rivals Rules page showed Icing OFF and Offside OFF with the old reply
+  and the cause of "no penalty, offside or icing called in Rivals" (owner report) is that these
+  were never sent. Since T-154 `ICNG`, `OFFS`, `PENS` are sent from `rivals.match` (icing 3,
+  offsides 1, penalties 2) and `GPST` is 2: the page shows Competitive, Icing HYBRID, Offside ON.
+  Squad Battles sends no attributes and keeps the player's own saved rules.
+- Not run: the other rule fields; what each `PENS` value does in play.
+- Evidence: R-056; session `20261211-182238Z`; `RivalsScreenTests`, `ModeScreenTests`.
+- Last updated: 2026-12-11 (T-154)
