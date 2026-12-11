@@ -1,5 +1,7 @@
+using System.Globalization;
 using Hut.Core.Lineups;
 using Hut.Core.Matches;
+using Hut.Core.Rivals;
 using Hut.Data;
 
 namespace Hut.Admin;
@@ -10,9 +12,12 @@ namespace Hut.Admin;
 /// </summary>
 public static class ClubCommand
 {
+    private const int RecentResults = 10;
+
     private static readonly string[] Positions = ["C", "LW", "RW", "LD", "RD", "G"];
 
-    public static int Run(ClubPreview? preview, CatalogReader? catalog, TextWriter output, TextWriter error)
+    public static int Run(
+        ClubPreview? preview, CatalogReader? catalog, LadderConfig rules, TextWriter output, TextWriter error)
     {
         var club = preview?.Club;
         if (club is null)
@@ -96,6 +101,8 @@ public static class ClubCommand
             output.WriteLine($"    started {match.StartedAt:u}; {Ending(match)}");
         }
 
+        Standings(club.Rivals, rules, output);
+
         if (club.Coins == club.LedgerSum)
         {
             return 0;
@@ -104,6 +111,64 @@ public static class ClubCommand
         error.WriteLine($"The club's balance ({club.Coins}) differs from the ledger's sum ({club.LedgerSum}).");
         return 1;
     }
+
+    // The Rivals ladder (T-152, ADR-0006).
+    private static void Standings(SavedLadder ladder, LadderConfig rules, TextWriter output)
+    {
+        var state = ladder.State;
+        var left = Math.Max(rules.PeriodMatches - state.MatchesPlayed, 1);
+        output.WriteLine($"Rivals: Division {state.Division}, {state.Points} points, win streak {state.Streak}");
+        output.WriteLine(
+            $"  period {state.Period}: {state.MatchesPlayed} of {rules.PeriodMatches} matches played, {left} left; "
+            + Record(state.Wins, state.Losses, state.OvertimeLosses));
+        var moves = new List<string>();
+        if (state.Division > LadderState.HighestDivision)
+        {
+            moves.Add($"{rules.PromotionPoints} points or more promote");
+        }
+
+        if (state.Division < LadderState.LowestDivision)
+        {
+            moves.Add($"{rules.RelegationPoints} or fewer relegate");
+        }
+
+        output.WriteLine($"  at the end of the period: {string.Join(", ", moves)}");
+        var bonus = rules.OpponentBonus(state.Division, state.Streak).ToString("0.0#", CultureInfo.InvariantCulture);
+        output.WriteLine($"  next opponent's strength bonus: +{bonus}");
+        output.WriteLine($"  ended periods: {ladder.Periods.Count}");
+        foreach (var period in ladder.Periods)
+        {
+            var close = period.Close;
+            var moved = close.Movement switch
+            {
+                Movement.Promoted => $"promoted to Division {close.NewDivision}",
+                Movement.Relegated => $"relegated to Division {close.NewDivision}",
+                _ => "stayed",
+            };
+            var packs = close.Reward.Packs.Count == 0 ? "" : $", packs {string.Join(", ", close.Reward.Packs)}";
+            output.WriteLine(
+                $"    period {close.Period}: Division {close.Division}, {close.Points} points, "
+                + $"{Record(close.Wins, close.Losses, close.OvertimeLosses)}; {moved}; "
+                + $"reward {close.Reward.Coins} coins{packs}; ended {period.ClosedAt:u}");
+        }
+
+        var recent = ladder.Matches.Reverse().Take(RecentResults).ToList();
+        output.WriteLine($"  recent results, newest first: {recent.Count} of {ladder.Matches.Count}");
+        foreach (var match in recent)
+        {
+            var result = match.Result switch
+            {
+                LadderResult.Win => "win",
+                LadderResult.RegulationLoss => "loss",
+                LadderResult.OvertimeLoss => "overtime loss",
+                _ => "abandoned (a loss)",
+            };
+            output.WriteLine($"    match {match.MatchId}  period {match.Period}  {result}, {match.Points} points  {match.At:u}");
+        }
+    }
+
+    private static string Record(int wins, int losses, int overtimeLosses) =>
+        $"{wins} won, {losses} lost, {overtimeLosses} lost in overtime";
 
     private static string Ending(SavedMatch match)
     {

@@ -41,25 +41,7 @@ public sealed partial class ClubStore
             return new PackPurchase(PurchaseKind.NotEnoughCoins, null, coins, UnopenedCount(connection, transaction));
         }
 
-        var drawn = draw();
-        if (drawn.Count == 0)
-        {
-            throw new ClubStoreException($"Pack {definition} drew no card.");
-        }
-
-        var last = Number(connection, transaction, "SELECT last_card FROM club")!.Value;
-        var cards = drawn.Select((catalogId, at) => new PackCard(last + at + 1, catalogId)).ToList();
-        Run(connection, transaction, "UPDATE club SET last_card = $last", ("$last", cards[^1].Id));
-        Run(
-            connection,
-            transaction,
-            "INSERT INTO pack_open (at, pack_def, cards_json) VALUES ($at, $pack, $cards)",
-            ("$at", Now()),
-            ("$pack", definition),
-            ("$cards", JsonSerializer.Serialize(cards)));
-        // The row's number is never given twice (AUTOINCREMENT), so it serves as the ticket.
-        var ticket = Number(connection, transaction, "SELECT last_insert_rowid()")!.Value;
-        Run(connection, transaction, "UPDATE pack_open SET ticket = id WHERE id = $id", ("$id", ticket));
+        var ticket = AddUnopenedPack(connection, transaction, definition, draw());
         Book(connection, transaction, PackPurchaseKind, -price, "pack", ticket, $"pack {definition} bought");
         var bought = ReadPacks(connection, transaction, "WHERE ticket = $ticket", ("$ticket", ticket))[0];
         var unopened = UnopenedCount(connection, transaction);
@@ -186,6 +168,31 @@ public sealed partial class ClubStore
         transaction.Commit();
         return new CardSale(CardRefusal.None, 0, sold, credited, coins, inbox);
     });
+
+    // Stores a pack's drawn cards under a new ticket, which is returned.
+    private long AddUnopenedPack(
+        SqliteConnection connection, SqliteTransaction transaction, int definition, IReadOnlyList<int> drawn)
+    {
+        if (drawn.Count == 0)
+        {
+            throw new ClubStoreException($"Pack {definition} drew no card.");
+        }
+
+        var last = Number(connection, transaction, "SELECT last_card FROM club")!.Value;
+        var cards = drawn.Select((catalogId, at) => new PackCard(last + at + 1, catalogId)).ToList();
+        Run(connection, transaction, "UPDATE club SET last_card = $last", ("$last", cards[^1].Id));
+        Run(
+            connection,
+            transaction,
+            "INSERT INTO pack_open (at, pack_def, cards_json) VALUES ($at, $pack, $cards)",
+            ("$at", Now()),
+            ("$pack", definition),
+            ("$cards", JsonSerializer.Serialize(cards)));
+        // The row's number is never given twice (AUTOINCREMENT), so it serves as the ticket.
+        var ticket = Number(connection, transaction, "SELECT last_insert_rowid()")!.Value;
+        Run(connection, transaction, "UPDATE pack_open SET ticket = id WHERE id = $id", ("$id", ticket));
+        return ticket;
+    }
 
     // Why there is no card of this number among the club's.
     private static CardRefusal Missing(SqliteConnection connection, SqliteTransaction transaction, long card) =>

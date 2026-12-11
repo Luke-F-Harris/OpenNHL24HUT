@@ -133,5 +133,42 @@ public static class Migrations
                 opened_at  TEXT
             );
             """),
+        // T-152, design 3.10, ADR-0006: the Rivals ladder. ladder has one row per ladder, from the
+        // first match on; ladder_match one row per counted match, so that none counts twice;
+        // period_history one row per ended period, with its reward.
+        new(5, """
+            CREATE TABLE ladder (
+                mode            TEXT    PRIMARY KEY,
+                division        INTEGER NOT NULL CHECK (division BETWEEN 1 AND 6),
+                points          INTEGER NOT NULL CHECK (points >= 0),
+                streak          INTEGER NOT NULL CHECK (streak >= 0),
+                period_no       INTEGER NOT NULL CHECK (period_no >= 1),
+                wins            INTEGER NOT NULL CHECK (wins >= 0),
+                losses          INTEGER NOT NULL CHECK (losses >= 0),
+                overtime_losses INTEGER NOT NULL CHECK (overtime_losses >= 0)
+            );
+            CREATE TABLE ladder_match (
+                match_id  INTEGER PRIMARY KEY,
+                mode      TEXT    NOT NULL,
+                period_no INTEGER NOT NULL,
+                result    TEXT    NOT NULL CHECK (result IN ('win', 'loss', 'overtime_loss', 'abandoned')),
+                points    INTEGER NOT NULL,
+                at        TEXT    NOT NULL
+            );
+            CREATE TABLE period_history (
+                mode            TEXT    NOT NULL,
+                period_no       INTEGER NOT NULL,
+                division        INTEGER NOT NULL,
+                new_division    INTEGER NOT NULL,
+                points          INTEGER NOT NULL,
+                wins            INTEGER NOT NULL,
+                losses          INTEGER NOT NULL,
+                overtime_losses INTEGER NOT NULL,
+                tier            INTEGER NOT NULL,
+                rewards_json    TEXT    NOT NULL,
+                closed_at       TEXT    NOT NULL,
+                PRIMARY KEY (mode, period_no)
+            );
+            """),
     ];
 }

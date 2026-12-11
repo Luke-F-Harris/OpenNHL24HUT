@@ -273,7 +273,7 @@ public sealed partial record HutConfig(
                 throw new ConfigException("paths.local_root must not be empty.");
             }
 
-            return new HutConfig(
+            var config = new HutConfig(
                 bindAddress,
                 listeners,
                 Path.GetFullPath(localRoot, baseDirectory),
@@ -288,6 +288,8 @@ public sealed partial record HutConfig(
                 ParseMatches(Section(root, "matches")),
                 ParsePacks(Section(root, "packs")),
                 ParseOodleLibrary(Section(root, "extract"), baseDirectory));
+            // The ladder's rewards name packs, so it is read after them.
+            return config with { Ladder = ParseLadder(Section(root, "rivals"), config.Packs) };
         }
         catch (JsonException e)
         {

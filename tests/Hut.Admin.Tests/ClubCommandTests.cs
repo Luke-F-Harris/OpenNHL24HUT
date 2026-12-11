@@ -1,4 +1,7 @@
 using Hut.Core.Matches;
+using Hut.Core.Packs;
+using Hut.Core.Rivals;
+using Hut.Core.Starter;
 using Hut.Data;
 using Hut.Tests.Shared;
 using Microsoft.Data.Sqlite;
@@ -182,6 +185,57 @@ public sealed class ClubCommandTests : IDisposable
         Assert.Contains("Unopened packs: 1", output);
         Assert.Contains($"ticket {second.Ticket}  pack 13  bought 2026-12-04 12:00:00Z", output);
         Assert.Contains("    card 15  catalog 1003  Madeup1003", output);
+    }
+
+    [Fact]
+    public void The_rivals_standing_ended_periods_and_recent_results_are_printed()
+    {
+        Save("Keepers", "KEP", 1000);
+        var store = ClubStore.Open(ClubStore.PathIn(root), new Clock());
+        var rules = LadderConfig.Default with
+        {
+            PeriodMatches = 2,
+            Rewards = Enumerable.Repeat(
+                (IReadOnlyList<PeriodReward>)Enumerable.Repeat(new PeriodReward(700, []), 4).ToList(), 6).ToList(),
+        };
+        var ladder = new RivalsLadder(
+            store, CatalogReader.PathIn(root), rules, PackConfig.Default, StarterSquadConfig.Default);
+        foreach (var result in new[] { LadderResult.Win, LadderResult.Win, LadderResult.Win, LadderResult.Abandoned, LadderResult.OvertimeLoss })
+        {
+            var id = store.StartMatch(new NewMatch(
+                73, true, new MatchOpponent(0, 2000000100, "Local Owls", "LOW", 79, []), 1, -1, 2, false));
+            ladder.Apply(id, result);
+        }
+
+        var (code, output, error) = Run();
+
+        Assert.Equal(0, code);
+        Assert.Empty(error);
+        Assert.Contains("Rivals: Division 5, 1 points, win streak 0", output);
+        // The command shows the period length of its own settings, here the default of 10.
+        Assert.Contains("period 3: 1 of 10 matches played, 9 left; 0 won, 0 lost, 1 lost in overtime", output);
+        Assert.Contains("at the end of the period: 20 points or more promote, 8 or fewer relegate", output);
+        Assert.Contains("next opponent's strength bonus: +0.5", output);
+        Assert.Contains("ended periods: 2", output);
+        Assert.Contains(
+            "period 1: Division 6, 6 points, 2 won, 0 lost, 0 lost in overtime; promoted to Division 5; "
+            + "reward 700 coins; ended 2026-12-04 12:00:00Z",
+            output);
+        Assert.Contains("recent results, newest first: 5 of 5", output);
+        Assert.Contains("match 5  period 3  overtime loss, 1 points", output);
+        Assert.Contains("match 4  period 2  abandoned (a loss), 0 points", output);
+    }
+
+    [Fact]
+    public void A_club_without_a_rivals_match_shows_the_start_of_the_ladder()
+    {
+        Save("Keepers", "KEP", 1000);
+
+        var (_, output, _) = Run();
+
+        Assert.Contains("Rivals: Division 6, 0 points, win streak 0", output);
+        Assert.Contains("period 1: 0 of 10 matches played, 10 left", output);
+        Assert.Contains("at the end of the period: 20 points or more promote\n", output);
     }
 
     private sealed class Clock : TimeProvider

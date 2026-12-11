@@ -22,6 +22,9 @@ public sealed partial class ClubStore
     // The first schema with packs and with cards in the inbox or the collection.
     private const int PacksVersion = 4;
 
+    // The first schema with the Rivals ladder.
+    private const int LadderVersion = 5;
+
     private readonly string path;
     private readonly TimeProvider clock;
 
@@ -177,6 +180,7 @@ public sealed partial class ClubStore
         {
             Matches = version >= MatchesVersion ? ReadMatches(connection, null) : [],
             Packs = version >= PacksVersion ? ReadPacks(connection, null) : [],
+            Rivals = version >= LadderVersion ? ReadLadder(connection) : SavedLadder.Empty,
         };
     }
 
@@ -373,7 +377,7 @@ public sealed partial class ClubStore
 
         using var connection = Connect();
         using var transaction = connection.BeginTransaction();
-        foreach (var table in new[] { "lineup_slot", "lineup", "card", "pack_open", "ledger", "\"match\"", "club" })
+        foreach (var table in new[] { "lineup_slot", "lineup", "card", "pack_open", "ledger", "\"match\"", "ladder", "ladder_match", "period_history", "club" })
         {
             Run(connection, transaction, $"DELETE FROM {table}");
         }

@@ -74,11 +74,13 @@ public static class AdminCli
 
             if (command == "club")
             {
-                var local = Config().LocalRoot;
+                var config = Config();
+                var local = config.LocalRoot;
                 var catalogFile = CatalogReader.PathIn(local);
                 return ClubCommand.Run(
                     ClubStore.Preview(ClubStore.PathIn(local), catalogFile),
                     File.Exists(catalogFile) ? CatalogReader.Open(catalogFile) : null,
+                    config.Ladder,
                     output,
                     error);
             }

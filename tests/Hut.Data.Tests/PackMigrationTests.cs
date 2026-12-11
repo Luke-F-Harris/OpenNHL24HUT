@@ -35,13 +35,13 @@ public sealed class PackMigrationTests : IDisposable
         var store = ClubStore.Open(DbPath);
 
         var club = store.Load()!;
-        Assert.Equal(4, store.SchemaVersion);
+        Assert.Equal(Migrations.All.Count, store.SchemaVersion);
         Assert.Equal(("Keepers", "KEP", 5000L, 5000L), (club.Name, club.Abbreviation, club.Coins, club.LedgerSum));
         Assert.Equal(pool.Select((p, i) => ((long)i + 1, p.GameId, "starter_squad", CardPile.Collection)), Cards(club));
         Assert.Equal(ledger, Rows("ledger"));
         Assert.Empty(club.Packs);
         Assert.Equal(pool.Count, LastCard());
-        Assert.EndsWith("-before-v4.db", store.MigrationBackupPath);
+        Assert.EndsWith($"-before-v{Migrations.All.Count}.db", store.MigrationBackupPath);
     }
 
     [Fact]
@@ -56,7 +56,7 @@ public sealed class PackMigrationTests : IDisposable
         var store = ClubStore.Open(DbPath);
 
         var club = store.Load()!;
-        Assert.Equal(4, store.SchemaVersion);
+        Assert.Equal(Migrations.All.Count, store.SchemaVersion);
         Assert.Equal([(1L, 1001, "starter_squad", CardPile.Collection), (7L, 1002, "starter_pack", CardPile.Collection)], Cards(club));
         Assert.Equal([7L, 1], club.ActiveLineup.Positions.Take(2));
         Assert.Equal([1, 2, 3], club.ActiveLineup.Values.Strategies!);

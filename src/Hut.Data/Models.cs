@@ -63,6 +63,9 @@ public sealed record SavedClub(
 
     /// <summary>The stored matches, oldest first (T-119).</summary>
     public IReadOnlyList<SavedMatch> Matches { get; init; } = [];
+
+    /// <summary>The Rivals ladder (T-152).</summary>
+    public SavedLadder Rivals { get; init; } = SavedLadder.Empty;
 }
 
 /// <summary>The saved club as the server will see it, read without changing the file.</summary>
