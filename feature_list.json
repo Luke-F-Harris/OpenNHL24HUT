@@ -1850,5 +1850,53 @@
       "docs are updated (docs/protocol.md for protocol knowledge, the AGENTS.md command table for new commands); check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
     "passes": true
+  },
+  {
+    "id": "T-154",
+    "milestone": "M6",
+    "description": "Fix: penalties, offsides and slashing are not called in Rivals matches (owner report 2026-12-11: offside was not called and a slash on a player drew nothing). Penalties were drawn in Squad Battles (T-138), so find what differs: the game settings and rules the server sends or leaves out for a Rivals match (penalties, offsides, icing, gameplay style, difficulty), compare with Squad Battles and the in-game settings screens, and fix it in the server replies. Finding in docs/research/R-056-rivals-penalties.md.",
+    "req_ids": ["REQ-030", "REQ-050"],
+    "verification_steps": [
+      "docs/research/R-056-rivals-penalties.md states, with a confidence for each and what it rests on: what the game's penalty, offside and icing rules depend on, what Squad Battles sends and Rivals sends, the cause, and the fix.",
+      "Tests cover the changed settings in the Rivals match start replies.",
+      "MANUAL: a game run shows the penalty, offside and icing settings of a Rivals match as the owner expects (as in Squad Battles, or as real Rivals uses them), and a penalty or an offside is seen called in a match; where the agent cannot make one happen, the owner is asked to confirm it.",
+      "Squad Battles and the rest of Rivals (pause, resume, end, result) still work.",
+      "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
+      "docs/protocol.md is updated where protocol knowledge was found; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-155",
+    "milestone": "M6",
+    "description": "Research: what NHL 24 Rivals gave as rewards by division and tier (weekly rank rewards, per-win or per-game rewards, milestone rewards inside Rivals), as reported by public sources, and what our placeholder ladder rewards should be, using only pack types our store can give or the ones T-156 proposes. Our current period rewards all come out as a basic pack (owner report 2026-12-11). Finding in docs/research/R-057-rivals-rewards.md.",
+    "req_ids": ["REQ-020", "REQ-021", "REQ-050"],
+    "verification_steps": [
+      "docs/research/R-057-rivals-rewards.md lists, per division and tier, what NHL 24 gave (coins, pack names, player picks, items) with a confidence for each, states what is unknown, compares with the reward table in config/hut.jsonc and in ADR-0006, and proposes new values for our six divisions and four tiers and the config or code change needed. Sources are public web pages read politely (few requests, no login, no bypass of any block, no bulk download); nothing is copied wholesale: the note is in our own words, with each source's URL and what it was used for, and facts are marked confirmed (two or more independent sources, or the game itself), reported (one source) or unknown.",
+      "No change to code, config or ADRs is made; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-156",
+    "milestone": "M6",
+    "description": "Research: every pack type NHL 24 Hockey Ultimate Team had (store packs for coins and for points, reward and objective packs, special and event packs, player picks and similar), what each gave (number of cards, guaranteed rarity or rating, odds if published, tradable or not, price), and how our store's three packs compare. Finding in docs/research/R-058-nhl24-packs.md.",
+    "req_ids": ["REQ-021", "REQ-024"],
+    "verification_steps": [
+      "docs/research/R-058-nhl24-packs.md lists each pack type with what it gave and a confidence, shows which pack types the game itself knows (names, store and pack replies already seen in docs/protocol.md and R-008, and strings or data in the installed game read without changing it), compares with the three packs in our store, and proposes which to add and in what order, with the server work each needs. Sources are public web pages read politely (few requests, no login, no bypass of any block, no bulk download); nothing is copied wholesale: the note is in our own words, with each source's URL and what it was used for, and facts are marked confirmed (two or more independent sources, or the game itself), reported (one source) or unknown.",
+      "No change to code, config or ADRs is made; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-157",
+    "milestone": "M6",
+    "description": "Research: the 'progress towards milestones' shown after a match (owner report 2026-12-11) and NHL 24 HUT milestones in general: what they are, the lists and rewards, how progress is counted, what the game asks the server for and what it shows after a match, and what support our server would need. Finding in docs/research/R-059-nhl24-milestones.md.",
+    "req_ids": ["REQ-024", "REQ-020"],
+    "verification_steps": [
+      "docs/research/R-059-nhl24-milestones.md states, with a confidence for each: what the post-match milestone screen is and what our server answers for it today (from the protocol logs and docs/protocol.md), the milestone types and rewards NHL 24 had, how progress is counted, which server requests carry them, and a proposed design and task list for supporting them, with sizes. Sources are public web pages read politely (few requests, no login, no bypass of any block, no bulk download); nothing is copied wholesale: the note is in our own words, with each source's URL and what it was used for, and facts are marked confirmed (two or more independent sources, or the game itself), reported (one source) or unknown.",
+      "No change to code, config or ADRs is made; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
   }
 ]

@@ -2054,3 +2054,8 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Checks: dotnet test all pass; strict net-report exit 0 after both runs; snapshot-game -Compare unchanged; club copied before each run and put back (sha256 06997d2d... at the start and the end); emulator network switch off; game and server stopped, firewall rules kept; game.lock released. The owner did not run the game meanwhile.
 - Seen, not changed: `Hut.Admin club` prints "opponent 0" for a Rivals match (T-150 stores place 0; the admin tool could leave the number out). docs/design.md 3.7 still calls the difficulty setting unproven; it is confirmed now (proposed edit, not made).
 - passes set to true.
+
+## 2026-12-11 - Plan: T-154 to T-157 (after the owner's first Rivals games)
+- Owner played Rivals: "it works". Reported: penalties and offsides not called; period rewards by division all look like a basic pack (research what they should be); the post-match "progress towards milestones" and a wider variety of packs (the store has three) to be researched and supported in a future milestone. "Use subagents."
+- Added T-154 (fix penalties/offsides), T-155 (Rivals rewards research), T-156 (all pack types research), T-157 (milestones research). Support for packs and milestones is listed under M7+ and planned from the findings.
+- No product code changed.

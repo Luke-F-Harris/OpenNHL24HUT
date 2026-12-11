@@ -729,6 +729,10 @@ T-103 and T-104 added 2026-12-02, owner approved (after T-101). T-102 waits for 
 | T-151 | build (manual) | Server: end a Rivals match and record it | 031, 050, 054, 111 | T-149, T-150, T-152 |
 | T-152 | build | The local Rivals ladder and its storage | 031, 041, 050 | T-148 |
 | T-153 | build (manual) | Server: what the Rivals screens show | 043, 050, 111 | T-151 |
+| T-154 | build (manual) | Fix: penalties, offsides and slashing in Rivals | 030, 050 | T-153 |
+| T-155 | research | Rivals rewards by division in NHL 24 | 020, 021, 050 | T-153 |
+| T-156 | research | All HUT pack types of NHL 24 and what they gave | 021, 024 | T-153 |
+| T-157 | research | HUT milestones and the post-match milestone screen | 020, 024 | T-153 |
 
 T-105 to T-109 added 2026-12-03, owner approved ("go ahead" after the M4 gate). Order:
 T-087, T-105, T-106, T-107, T-088, T-108, T-109, T-089, each by its own agent. The build
@@ -1151,6 +1155,16 @@ Order from here: T-136, T-137, T-135 (owner, 2026-12-07).
 ### T-153 Server: Rivals screen content
 - From R-047 and R-051. Verify: see `feature_list.json`.
 
+### T-154 to T-157: after the owner's first Rivals games
+- Added 2026-12-11. Owner, after playing Rivals ("it works"), reported: (1) penalties and
+  offsides are not called; (2) the period rewards by division all look like a basic pack,
+  research what they should be; (3) the post-match "progress towards milestones" and a
+  wider variety of packs (the store has three) are to be researched, with support added in
+  a future milestone. "Use subagents."
+- T-154 fixes (1). T-155 researches (2), T-156 the packs, T-157 the milestones; the support
+  itself is planned from their findings (see M7+).
+- Research notes use public pages only, in our own words (ADR-0008); no bulk copying.
+
 ### M6: Local Rivals
 - Strength formula and opponent generator with property tests (design 3.7).
 - Ladder per ADR-0006. Adds `rivals.period_matches` to `config\hut.jsonc` with the
@@ -1163,6 +1177,9 @@ Order from here: T-136, T-137, T-135 (owner, 2026-12-07).
 ### M7+: to be ordered with the owner at the M6 gate
 - Local Champions (REQ-051); local Rush (REQ-052); objectives and sets (REQ-024);
   authentic Rivals rules (REQ-055).
+- Owner request 2026-12-11: milestones (the post-match "progress towards milestones") and a
+  wider variety of store packs; Rivals rewards by division as NHL 24 gave them. Planned from
+  the findings of T-155, T-156 and T-157.
 - Squad Battles as its own mode (server support; needs a requirement and priority from
   the owner first).
 
