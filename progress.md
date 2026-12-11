@@ -2078,3 +2078,9 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Checks: strict net-report exit 0; snapshot-game -Compare unchanged; club put back, sha256 1f17e6a6...51ec at the start and the end (not the hash of the brief: the owner has played since); config period_length put back to 5; game and server stopped; firewall rules kept; emulator network switch off.
 - Found in MAIN: another agent's uncommitted lines (T-157) were in progress.md; only my entry is committed here.
 - passes stays false: the MANUAL step needs the owner's confirmation of a called penalty or offside.
+
+## 2026-12-11 - T-157: HUT milestones research (R-059)
+- Agent research (written back in by the main session: the agent's own entry was lost when another agent discarded an uncommitted change). Note: `docs/research/R-059-nhl24-milestones.md`, pushed as 0ef76da.
+- Found: the post-match "progress towards milestones" is the game's Objectives screen in end-of-game mode, the first of three end tabs. The game asks 2168/4 (GetObjectivesInfo) after 4101 at match end and twice when the Rivals screen opens; our server answers an empty success. Rewards are paid through 2168/6 (CollectObjectivesRewards). Confirmed from the game's field tables and menu scripts; no reply or collect tried in a run. NHL 24's real milestone names, targets and rewards were not found (EA pages refused automated reads; nothing bypassed).
+- Proposed: its own requirement REQ-026 (SHOULD), our own milestone list in config, two new tables, counting per recorded match, rewards on collect, about 8 tasks. Nothing added.
+- Result: passes=true (the research and its verification steps are met; init.ps1 run in the main folder by the main session).

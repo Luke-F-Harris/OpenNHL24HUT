@@ -1886,7 +1886,7 @@
       "docs/research/R-058-nhl24-packs.md lists each pack type with what it gave and a confidence, shows which pack types the game itself knows (names, store and pack replies already seen in docs/protocol.md and R-008, and strings or data in the installed game read without changing it), compares with the three packs in our store, and proposes which to add and in what order, with the server work each needs. Sources are public web pages read politely (few requests, no login, no bypass of any block, no bulk download); nothing is copied wholesale: the note is in our own words, with each source's URL and what it was used for, and facts are marked confirmed (two or more independent sources, or the game itself), reported (one source) or unknown.",
       "No change to code, config or ADRs is made; check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-157",
@@ -1897,6 +1897,6 @@
       "docs/research/R-059-nhl24-milestones.md states, with a confidence for each: what the post-match milestone screen is and what our server answers for it today (from the protocol logs and docs/protocol.md), the milestone types and rewards NHL 24 had, how progress is counted, which server requests carry them, and a proposed design and task list for supporting them, with sizes. Sources are public web pages read politely (few requests, no login, no bypass of any block, no bulk download); nothing is copied wholesale: the note is in our own words, with each source's URL and what it was used for, and facts are marked confirmed (two or more independent sources, or the game itself), reported (one source) or unknown.",
       "No change to code, config or ADRs is made; check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
-    "passes": false
+    "passes": true
   }
 ]
