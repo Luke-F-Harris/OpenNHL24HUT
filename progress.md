@@ -2114,3 +2114,10 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Two older tests that assumed coin-only low tiers were changed to the new table (Rivals tier text, 4101 tier reward list).
 - Pack pictures: not changed. R-058 found which picture is which kind unknown, so all three keep their current one; the reward screens therefore still show the same picture for different packs. Distinct pictures need the game check first.
 - Checks: dotnet test passes in every project, `scripts\ci.ps1` exit 0, `scripts\init.ps1` exit 0 in the main folder.
+
+## 2026-12-11 - T-160: game check, card type names show
+- Agent game run (game-test skill, emulator log of that run, server log 20261211-223259-903Z). Nobody else had a game or server running; club.db copied aside first and put back after (sha256 1f17e6a6...cadb before and after).
+- Bought the Special pack "Rising Star Pack" (2,500 coins; coins 3,050 to 550) in the store and opened it. The Special list showed all five Special packs at their prices (Gold 7,500, Captain 4,000, Weekly Star 3,500, Rising Star 2,500, Legend 9,000). The opened card (an 83 rated player) shows "Rising Star" in red as its type line in the pack opening, and the card's detail screen shows the same name plus a "RISING STAR" tab. So `NAM1` of our type 3 list is what the game shows, with no `ARTD`, `META` or `NAM2`.
+- Not tried: a type with no name in the list (what `SDB_HUT_PLAYERTYPE<n>` looks like). That needs a config change and another run; left as is (the type numbers all have a name today).
+- Seen but not part of this task: all five Special packs use the same picture (the known pack-art question of R-058).
+- Close: strict net-report OK, snapshot-game unchanged, run-game every check passed, server stopped; the firewall rules stay as allowed.

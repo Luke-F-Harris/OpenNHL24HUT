@@ -1068,12 +1068,13 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   player card is built; its list may be empty (`StockInfo.ID` matches a card's `PCTY`,
   `NAM1` names the type). An empty reply or an error makes the game read a bad address
   (`0x401f43a` to `0x401f4a5`). Other card kinds need entry 0 of type 4.
-- Own card types (T-159, inferred, game check is T-160): from T-159 the 819 reply with `INTY` 3
+- Own card types (T-159, confirmed by the T-160 run: `NAM1` shows on the card): from T-159 the 819 reply with `INTY` 3
   lists in entry 0 one `StockInfo` per card type of our own (`packs.card_types` in
   `config\hut.jsonc`), with only `ID` (a number 0 to 255) and `NAM1` (the name). Every card
   (`CardData`) now carries `PCTY`, the card's type number; 0 is the ordinary card. That the
-  game shows `NAM1` on the card screen and the pack opening, and that it needs no `ARTD`, `META`
-  or `NAM2`, is not yet seen in a run (R-060 "Not done and unknown").
+  game shows `NAM1` on the card in the pack opening and on the card's detail screen (a tab
+  "Rising Star" and the card's type line), with no `ARTD`, `META` or `NAM2`, was seen in the T-160 run (agent,
+  Rising Star pack bought and opened). What the game shows for a type missing from the list (`SDB_HUT_PLAYERTYPE<n>`) was not run.
 - Layout (401): `CreatePackResponse` `CDAT`, at least one card; `RUND`, `NRND`,
   `CRRD`, `NSEL` left out. Others may be absent.
 - Layout (`CardData`, player): `CID` not 0; `SUB` 0 C, 1 LW, 2 RW, 3 LD, 4 RD, 5

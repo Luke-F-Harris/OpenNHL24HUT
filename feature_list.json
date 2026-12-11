@@ -1939,7 +1939,7 @@
       "MANUAL (agent runs it through the game-test skill with the lock file, never touching a game or server the owner runs): a screenshot-free check by the agent that the card shows our type name; club.db copied aside before and restored after, game and server stopped at the end, strict net-report exit 0.",
       "Result and the log lines are written to progress.md and the note; scripts/init.ps1 exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-161",
