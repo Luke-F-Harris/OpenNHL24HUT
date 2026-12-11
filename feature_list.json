@@ -1954,7 +1954,7 @@
       "rivals.rewards in config\\hut.jsonc holds the R-057 table for six divisions and four tiers; a test reads the table and checks every pack id exists in the store config, the top period pays 8,000 coins plus two Gold packs and the period length is 10 matches; the reward screens (4101 and the Rivals tabs) show distinct pack pictures where known.",
       "dotnet test passes; check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-162",

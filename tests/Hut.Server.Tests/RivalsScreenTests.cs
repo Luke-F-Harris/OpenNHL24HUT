@@ -138,19 +138,19 @@ public sealed class RivalsScreenTests : IDisposable
     [Fact]
     public void The_packs_of_a_tiers_reward_are_listed_with_their_pack_data()
     {
-        // Division 6: the two upper tiers pay pack 11, the two lower ones coins only.
+        // Division 6: every tier pays a pack (R-057): the two upper ones pack 12, the two lower ones pack 11.
         var tiers = Messages(Send(Tiers, Asked(current: true)), "TRLS");
 
         var rewards = tiers.Select(t => Assert.Single(Messages(Assert.Single(Messages(t, "RWST")), "RWLS"))).ToList();
-        Assert.Equal([1, 1, 0, 0], rewards.Select(r => Messages(r, "RWDS").Count));
+        Assert.Equal([1, 1, 1, 1], rewards.Select(r => Messages(r, "RWDS").Count));
         var reward = Assert.Single(Messages(rewards[0], "RWDS"));
         // Type 2 is what the game shows as a card pack.
-        Assert.Equal((2, 11, 1), (Number(reward, "TYPE"), Number(reward, "VALU"), Number(reward, "QUAN")));
+        Assert.Equal((2, 12, 1), (Number(reward, "TYPE"), Number(reward, "VALU"), Number(reward, "QUAN")));
         var packs = Assert.IsType<TdfMap>(Value(rewards[0], "PACK"));
         var (key, pack) = Assert.Single(packs.Entries);
-        Assert.Equal(11, Assert.IsType<TdfInteger>(key).Value);
-        Assert.Equal(11, Number(Assert.IsType<TdfStruct>(pack), "ID"));
-        Assert.Empty(Assert.IsType<TdfMap>(Value(rewards[3], "PACK")).Entries);
+        Assert.Equal(12, Assert.IsType<TdfInteger>(key).Value);
+        Assert.Equal(12, Number(Assert.IsType<TdfStruct>(pack), "ID"));
+        Assert.Equal(11, Number(Assert.IsType<TdfStruct>(Assert.Single(Assert.IsType<TdfMap>(Value(rewards[3], "PACK")).Entries).Value), "ID"));
         // Option numbers count from 1.
         Assert.Equal(1, Number(Assert.Single(Messages(tiers[0], "RWST")), "OPID"));
     }

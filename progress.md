@@ -2108,3 +2108,9 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Four special packs in the store's Special list: Captain Pack 4000, Weekly Star Pack 3500, Rising Star Pack 2500, Legend Pack 9000 (small prices, ids 21 to 24).
 - Not known yet: whether the game shows `NAM1` on the card and needs no `ARTD`, `META` or `NAM2`. That is the game check of T-160 (recorded in docs/protocol.md as inferred). No game or server was run; club.db untouched (sha256 1f17e6a6...51ec before and after).
 - Checks: dotnet test passes, `scripts\ci.ps1` exit 0 (format, build, tests, script tests, check-repo).
+
+## 2026-12-11 - T-161: Rivals reward table per R-057
+- Built (tests first, all pass): `rivals.rewards` in `config\hut.jsonc` now holds the R-057 table for six divisions and four tiers. Every tier now pays a pack (Basic 11, Silver 12, Gold 13) along with the coins; a top period (Division 1, 20 or more points) pays 8000 coins plus two Gold packs. The period stays at 10 matches. The built-in default in `LadderConfig.cs` matches the file (a test checks it); a new test reads the table and checks the pack ids exist in the store, the top period and the 10 matches.
+- Two older tests that assumed coin-only low tiers were changed to the new table (Rivals tier text, 4101 tier reward list).
+- Pack pictures: not changed. R-058 found which picture is which kind unknown, so all three keep their current one; the reward screens therefore still show the same picture for different packs. Distinct pictures need the game check first.
+- Checks: dotnet test passes in every project, `scripts\ci.ps1` exit 0, `scripts\init.ps1` exit 0 in the main folder.

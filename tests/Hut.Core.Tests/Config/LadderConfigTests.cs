@@ -129,4 +129,24 @@ public class LadderConfigTests
 
         Assert.All(rules.Rewards.SelectMany(d => d), reward => Assert.Empty(reward.Packs));
     }
+
+    [Fact]
+    public void The_shipped_reward_table_follows_R057()
+    {
+        var shipped = HutConfig.Load(Shipped());
+        var rules = shipped.Ladder;
+
+        Assert.Equal(10, rules.PeriodMatches);
+        Assert.Equal(6, rules.Rewards.Count);
+        Assert.All(rules.Rewards, division => Assert.Equal(4, division.Count));
+        Assert.All(
+            rules.Rewards.SelectMany(d => d),
+            reward => Assert.All(reward.Packs, id => Assert.NotNull(shipped.Packs.Find(id))));
+        var top = rules.Reward(1, 4);
+        Assert.Equal(8000, top.Coins);
+        Assert.Equal([13, 13], top.Packs);
+        Assert.Equal(13, shipped.Packs.Find(13)!.Id);
+        Assert.Contains("Gold", shipped.Packs.Find(13)!.Name);
+        Assert.All(rules.Rewards.SelectMany(d => d), reward => Assert.NotEmpty(reward.Packs));
+    }
 }

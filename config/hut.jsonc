@@ -771,14 +771,14 @@
     // reached. The four entries of a division are the tiers, lowest first: relegation (0 to 8
     // points at 10 matches), staying below the upper tier (9 to 14), the upper tier (15 to 19)
     // and promotion (20 or more). "coins": 0 to 1000000. "packs": numbers of packs.definitions
-    // above, given unopened. All made-up placeholders, to be tuned later (ADR-0006).
+    // above, given unopened. The table follows R-057 (a design choice, not NHL 24's unknown numbers): every tier pays a pack; a top period (division 1, 20 or more points) pays 8000 coins and two Gold packs. All made-up, to be tuned later (ADR-0006).
     "rewards": {
-      "6": [ { "coins": 500 }, { "coins": 1000 }, { "coins": 1500, "packs": [11] }, { "coins": 2000, "packs": [11] } ],
-      "5": [ { "coins": 750 }, { "coins": 1500 }, { "coins": 2000, "packs": [11] }, { "coins": 3000, "packs": [12] } ],
-      "4": [ { "coins": 1000 }, { "coins": 2000 }, { "coins": 3000, "packs": [12] }, { "coins": 4000, "packs": [12] } ],
-      "3": [ { "coins": 1500 }, { "coins": 2500 }, { "coins": 4000, "packs": [12] }, { "coins": 5000, "packs": [13] } ],
-      "2": [ { "coins": 2000 }, { "coins": 3000, "packs": [11] }, { "coins": 5000, "packs": [13] }, { "coins": 6500, "packs": [13] } ],
-      "1": [ { "coins": 2500 }, { "coins": 4000, "packs": [12] }, { "coins": 6000, "packs": [13] }, { "coins": 8000, "packs": [13, 13] } ]
+      "6": [ { "coins": 500, "packs": [11] }, { "coins": 1000, "packs": [11] }, { "coins": 1500, "packs": [12] }, { "coins": 2000, "packs": [12] } ],
+      "5": [ { "coins": 750, "packs": [11] }, { "coins": 1500, "packs": [11] }, { "coins": 2000, "packs": [12] }, { "coins": 3000, "packs": [12, 11] } ],
+      "4": [ { "coins": 1000, "packs": [11] }, { "coins": 2000, "packs": [12] }, { "coins": 3000, "packs": [12] }, { "coins": 4000, "packs": [12, 12] } ],
+      "3": [ { "coins": 1500, "packs": [12] }, { "coins": 2500, "packs": [12] }, { "coins": 4000, "packs": [12, 12] }, { "coins": 5000, "packs": [13] } ],
+      "2": [ { "coins": 2000, "packs": [12] }, { "coins": 3000, "packs": [12, 12] }, { "coins": 5000, "packs": [13] }, { "coins": 6500, "packs": [13, 12] } ],
+      "1": [ { "coins": 2500, "packs": [12] }, { "coins": 4000, "packs": [13] }, { "coins": 6000, "packs": [13] }, { "coins": 8000, "packs": [13, 13] } ]
     },
     // REQ-041, ADR-0006: added to the player's strength to get the opponent's target strength:
     // the bonus of the division (0 to 99 each) plus "streak_step" (0 to 99) for each win in a
