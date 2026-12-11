@@ -11,7 +11,8 @@ public sealed record BlazeRequest(Frame Frame, TdfStruct Body);
 /// <param name="Notifications">Sent after the reply, in this order, unless it is an error.</param>
 /// <param name="Declined">
 /// The handler does not answer this request now: it is treated as if there were no handler
-/// (the configured default reply, logged UNHANDLED).
+/// (the configured default reply, logged UNHANDLED). Its notifications are still sent after
+/// that reply.
 /// </param>
 public sealed record BlazeReply(
     TdfStruct? Body = null,
@@ -49,9 +50,14 @@ public sealed record Dispatched(
 /// request, and an error is told by the error code in the metadata (R-012 section 1).
 /// Component, command and user index are copied from the request.
 /// </summary>
+/// <param name="onKeepAlive">
+/// The messages to send after the reply to a keep-alive ping, which is the server's chance to
+/// send one while the game asks nothing (T-151); none if null.
+/// </param>
 public sealed class Dispatcher(
     BlazeConfig config,
-    IReadOnlyDictionary<(ushort Component, ushort Command), BlazeHandler>? handlers = null)
+    IReadOnlyDictionary<(ushort Component, ushort Command), BlazeHandler>? handlers = null,
+    Func<BlazeNotification?>? onKeepAlive = null)
 {
     public Dispatched Dispatch(Frame frame)
     {
@@ -68,7 +74,12 @@ public sealed class Dispatcher(
         // The keep-alive of R-012: a ping is answered with a ping reply.
         if (frame.Kind == FrameKind.Ping)
         {
-            return new Dispatched(true, note, Answer(frame, FrameKind.PingReply), "ping reply");
+            return new Dispatched(
+                true,
+                note,
+                Answer(frame, FrameKind.PingReply),
+                "ping reply",
+                onKeepAlive?.Invoke() is { } due ? [Notify(frame, due)] : null);
         }
 
         // Nothing else but a request asks for an answer.
@@ -96,7 +107,12 @@ public sealed class Dispatcher(
             if (answer.Declined)
             {
                 var (declined, why) = Reply(frame, null, config.DefaultReplyError(frame.Component));
-                return new Dispatched(false, $"UNHANDLED {note}", declined, $"default reply: {why}");
+                return new Dispatched(
+                    false,
+                    $"UNHANDLED {note}",
+                    declined,
+                    $"default reply: {why}",
+                    answer.Notifications?.Select(n => Notify(frame, n)).ToList());
             }
 
             var (reply, said) = Reply(frame, answer.Body, answer.ErrorCode);

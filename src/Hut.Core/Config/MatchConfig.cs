@@ -11,8 +11,19 @@ namespace Hut.Core.Config;
 /// </param>
 /// <param name="Rewards">The coins a finished match credits, by outcome: placeholders.</param>
 /// <param name="RefusalErrorCode">The error a match report that cannot be recorded is answered with; never 0.</param>
+/// <param name="RivalsFinishedAfterSeconds">
+/// The fewest seconds the goalies' cards show after a Rivals match that was played out (T-151).
+/// </param>
+/// <param name="RivalsRemovalAfterSeconds">
+/// How long after the cards of a Rivals match the game is told it was removed from the match, if
+/// it has not opened the end screens by itself before (T-151, R-055).
+/// </param>
 public sealed record MatchConfig(
-    IReadOnlyDictionary<int, bool> RankedByMode, MatchRewards Rewards, int RefusalErrorCode)
+    IReadOnlyDictionary<int, bool> RankedByMode,
+    MatchRewards Rewards,
+    int RefusalErrorCode,
+    int RivalsFinishedAfterSeconds = 3480,
+    int RivalsRemovalAfterSeconds = 120)
 {
     /// <summary>GameMode of a Squad Battles match (R-040 section 2).</summary>
     public const int SquadBattlesMode = 72;
@@ -81,6 +92,12 @@ public sealed partial record HutConfig
                 Reward("win", fallback.Rewards.Win),
                 Reward("overtime_loss", fallback.Rewards.OvertimeLoss),
                 Reward("loss", fallback.Rewards.Loss)),
-            refusal);
+            refusal,
+            Bounded(
+                section, "rivals_finished_after_seconds", fallback.RivalsFinishedAfterSeconds,
+                "matches.rivals_finished_after_seconds", 0, 3600),
+            Bounded(
+                section, "rivals_removal_after_seconds", fallback.RivalsRemovalAfterSeconds,
+                "matches.rivals_removal_after_seconds", 0, 3600));
     }
 }

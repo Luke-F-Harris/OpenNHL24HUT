@@ -14,8 +14,8 @@ namespace Hut.Server;
 /// <param name="config">The Blaze settings: the clubs' local list, the band and the first user number.</param>
 /// <param name="newSeed">Gives the seed of each opponent; a random one if null.</param>
 /// <param name="targetBonus">
-/// What the division and win streak add to the opponent's target strength (ADR-0006); nothing if
-/// null. The ladder (T-152) is not read yet: T-151 passes its bonus here.
+/// What the division and win streak add to the opponent's target strength (ADR-0006, the ladder's
+/// bonus); nothing if null.
 /// </param>
 public sealed class RivalsOpponents(
     BlazeConfig config,

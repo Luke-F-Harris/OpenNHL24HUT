@@ -1,6 +1,10 @@
+using System.Security.Cryptography;
 using Hut.Blaze;
 using Hut.Core.Config;
+using Hut.Core.Matches;
 using Hut.Core.Opponents;
+using Hut.Core.Packs;
+using Hut.Core.Rivals;
 using Hut.Core.Starter;
 using Hut.Core.Strength;
 using Hut.Data;
@@ -10,15 +14,17 @@ namespace Hut.Server;
 /// <summary>
 /// A played match (T-119, R-040): its registration, its result and its end (design 3.6, REQ-020,
 /// REQ-031). The game registers a match (HutGameModes 2188/8) and gets our number for it; the
-/// match is then open in club.db. Only the offline game report (GameReporting 28/2) carries a
-/// score: it is recorded into the open match, once, with the outcome's reward. A match that ends
-/// without one, by quitting (2188/9), by the next registration or, for a ranked mode, by the next
+/// match is then open in club.db. The offline game report (GameReporting 28/2) carries a score: it
+/// is recorded into the open match, once, with the outcome's reward. A match that ends without a
+/// result, by quitting (2188/9), by the next registration or, for a ranked mode, by the next
 /// sign-in, records nothing if its mode is unranked and an abandoned loss if it is ranked. The
-/// start of play (CardHouse 305) and the cards' numbers at the end (406) get empty successes and
-/// are not read. The two requests of the post-game screens (4004, 1101) are always answered with
-/// success: a refused 4004 is likely to end the screens in an error popup (R-040 section 5).
+/// start of play (CardHouse 305) gets an empty success. The two requests of the post-game screens
+/// (4004, 1101) are always answered with success: a refused 4004 is likely to end the screens in
+/// an error popup (R-040 section 5).
 /// A Rivals match names no opponent: it is the one of the Rivals game it is played in (T-150,
-/// R-051). Its result is not recorded yet (T-151).
+/// R-051). It sends no game report (T-151, R-055): its score is read from the cards the game sends
+/// at the end (CardHouse 406), the result is stored and counted on the ladder, and the game is then
+/// told it was removed from the Rivals game, which it waits for. For other modes 406 is not read.
 /// </summary>
 public static class MatchHandlers
 {
@@ -33,15 +39,21 @@ public static class MatchHandlers
     public const ushort SubmitOfflineGameReport = 2;
     public const ushort ResultNotification = 114;
 
+    // The request the game sends when the end screens of a Rivals match are due, and at every
+    // pause (R-055). It keeps its default reply.
+    public const ushort EndScreensRequest = 4;
+
     /// <param name="config">The Blaze settings.</param>
     /// <param name="matches">The kind of each mode and the rewards (config section matches).</param>
     /// <param name="starterRules">The starter squad rules, which the opponents are made with; the shipped ones if null.</param>
     /// <param name="catalogPath">catalog.db; without a path no match is stored.</param>
     /// <param name="store">The club database; without one no match is stored.</param>
     /// <param name="strength">The weights of an opponent's overall rating; the shipped ones if null.</param>
-    /// <param name="rivalsOpponent">
-    /// The opponent of the Rivals game of that number (T-150); without it no Rivals match is stored.
+    /// <param name="rivalsGames">
+    /// The game groups, which know the opponent of a Rivals game (T-150) and send the removal at
+    /// its end (T-151); without them no Rivals match is stored.
     /// </param>
+    /// <param name="ladder">The Rivals ladder, which counts the matches (T-152); none if null.</param>
     public static Dictionary<(ushort Component, ushort Command), BlazeHandler> Create(
         BlazeConfig config,
         MatchConfig matches,
@@ -49,7 +61,8 @@ public static class MatchHandlers
         string? catalogPath = null,
         ClubStore? store = null,
         StrengthWeights? strength = null,
-        Func<long, Opponent?>? rivalsOpponent = null)
+        GameManagerHandlers.Groups? rivalsGames = null,
+        RivalsLadder? ladder = null)
     {
         var starter = starterRules ?? StarterSquadConfig.Default;
         var weights = strength ?? StrengthWeights.Default;
@@ -64,7 +77,7 @@ public static class MatchHandlers
                 }
 
                 // A new match starts, so one still open has no result any more (REQ-031).
-                var earlier = Describe(store.EndOpenMatch());
+                var earlier = Describe(store.EndOpenMatch()) + CountOnLadder(store, ladder);
                 var mode = Integer(request.Body, "GMOD");
                 if (mode is < 0 or > int.MaxValue || !matches.RankedByMode.TryGetValue((int)mode, out var ranked))
                 {
@@ -77,7 +90,7 @@ public static class MatchHandlers
                 {
                     // Rivals names no opponent (EVID 0): it is the one of the game's setup (R-051).
                     var game = Integer(request.Body, "GMID");
-                    if (rivalsOpponent?.Invoke(game) is not { } matched)
+                    if (rivalsGames?.RivalsOpponentOf(game) is not { } matched)
                     {
                         return Refused($"no Rivals game {game} with a CPU opponent is open{earlier}");
                     }
@@ -119,10 +132,43 @@ public static class MatchHandlers
             },
             [(CardHouseHandlers.Component, PlayGame)] = _ => new BlazeReply(
                 Note: "the game starts to play: an empty success (R-040)"),
-            // The cards with their numbers of the match. A shootout's goals are in none of them, and
-            // season numbers are not kept: nothing is read (R-040 section 4).
-            [(CardHouseHandlers.Component, ChangePlayers)] = _ => new BlazeReply(
-                Note: "the cards after the match: an empty success, nothing recorded from it (R-040)"),
+            // The cards with their numbers of the match, at its end or when it is quit. Only a
+            // Rivals match is read from them: the others send a report with the score (R-040).
+            // Season numbers are not kept.
+            [(CardHouseHandlers.Component, ChangePlayers)] = request =>
+            {
+                // First, so that the game is let go even if the result cannot be stored.
+                rivalsGames?.MatchIsOver();
+                if (store?.Load() is null || store.OpenMatch() is not { } open || open.Started.Mode != MatchConfig.RivalsMode)
+                {
+                    return new BlazeReply(
+                        Note: "the cards after the match: an empty success, nothing recorded from it (R-040)");
+                }
+
+                if (Integer(request.Body, "UID") != config.Login.BlazeId || Cards(request.Body) is not { } cards)
+                {
+                    return new BlazeReply(
+                        Note: $"cards that cannot be read: an empty success, match {open.Id} stays open (T-151)");
+                }
+
+                if (RivalsResult.Read(cards, matches.RivalsFinishedAfterSeconds) is not { } score)
+                {
+                    var ended = Describe(store.EndOpenMatch(open.Id));
+                    return new BlazeReply(
+                        Note: $"cards of a match that was not played out{ended}{CountOnLadder(store, ladder)} (T-151)");
+                }
+
+                // The match number makes the bytes of two matches differ.
+                var hash = $"rivals {open.Id} {Convert.ToHexString(SHA256.HashData(request.Frame.Body.Span))}";
+                var recording = store.RecordResult(new MatchResult(hash, open.Started.Opponent.Place, score), matches.Rewards);
+                return new BlazeReply(
+                    Note: $"the result of Rivals match {open.Id} from the cards: {score.For} to {score.Against}"
+                    + $"{(score.Shootout ? " after a shootout" : score.Overtime ? " after overtime" : "")}, "
+                    + $"{recording.Match?.Reward} coins{CountOnLadder(store, ladder)} (R-055, T-151)");
+            },
+            [(ContentReporterHandlers.Component, EndScreensRequest)] = _ => new BlazeReply(
+                Declined: true,
+                Notifications: rivalsGames?.RemovalForEndScreens() is { } removal ? [removal] : null),
             [(GameReporting, SubmitOfflineGameReport)] = request =>
             {
                 if (MatchReport.Read(request.Body, request.Frame.Body.Span, config.Login.BlazeId, out var why) is not { } result)
@@ -167,7 +213,7 @@ public static class MatchHandlers
                 return new BlazeReply(
                     Note: ended is null
                         ? "not the open match: an empty success, nothing changes (T-119)"
-                        : $"an empty success{Describe(ended)} (T-119)");
+                        : $"an empty success{Describe(ended)}{CountOnLadder(store, ladder)} (T-119)");
             },
             // BID is the opponent's place, not a match number.
             [(CardHouseHandlers.Component, GetSquadBattlesMatchInfo)] = request => new BlazeReply(
@@ -201,19 +247,85 @@ public static class MatchHandlers
     /// <summary>
     /// What a new sign-in does to the matches (REQ-031): a ranked match still open becomes an
     /// abandoned loss. An unranked one stays open until the next match starts, so that a report
-    /// that still comes can be recorded. Never fails the sign-in.
+    /// that still comes can be recorded. A Rivals match that ended and is not on the ladder yet is
+    /// counted. Never fails the sign-in.
     /// </summary>
     /// <returns>A note for the protocol log; null when nothing happened.</returns>
-    public static string? SessionBegins(ClubStore? store)
+    public static string? SessionBegins(ClubStore? store, RivalsLadder? ladder = null)
     {
         try
         {
-            return store?.EndOpenMatch(rankedOnly: true) is { } ended ? $"a new session{Describe(ended)} (T-119)" : null;
+            var ended = Describe(store?.EndOpenMatch(rankedOnly: true));
+            var counted = CountOnLadder(store, ladder);
+            return ended.Length + counted.Length > 0 ? $"a new session{ended}{counted} (T-119)" : null;
         }
         catch (ClubStoreException e)
         {
             return $"a new session, but an open match could not be ended: {e.Message}";
         }
+    }
+
+    // Counts the newest ended Rivals match on the ladder, and with it any earlier one that was
+    // missed; one counted before changes nothing. A failure is only noted: the next call tries again.
+    private static string CountOnLadder(ClubStore? store, RivalsLadder? ladder)
+    {
+        if (ladder is null)
+        {
+            return "";
+        }
+
+        try
+        {
+            var last = store?.Load()?.Matches.LastOrDefault(
+                m => m.State != MatchState.Started && m.Started.Ranked && m.Started.Mode == MatchConfig.RivalsMode);
+            if (last is null)
+            {
+                return "";
+            }
+
+            var applied = ladder.Apply(
+                last.Id,
+                last.State == MatchState.Abandoned ? LadderResult.Abandoned
+                : last.Outcome switch
+                {
+                    MatchOutcome.Win => LadderResult.Win,
+                    MatchOutcome.OvertimeLoss => LadderResult.OvertimeLoss,
+                    _ => LadderResult.RegulationLoss,
+                });
+            return applied.Kind == LadderApplicationKind.Applied
+                ? $", match {last.Id} counted on the ladder: Division {applied.Standing.Division}, "
+                    + $"{applied.Standing.Points} points"
+                    + string.Concat(applied.Closed.Select(p => $", period {p.Period} ended, {p.Reward.Coins} coins"))
+                : "";
+        }
+        catch (Exception e) when (e is ClubStoreException or CatalogReadException or PackDrawException)
+        {
+            return $", not counted on the ladder yet: {e.Message}";
+        }
+    }
+
+    // The cards of a 406 with their positions and numbers; null if the request holds none.
+    private static List<CardNumbers>? Cards(TdfStruct body)
+    {
+        if (body.Fields.FirstOrDefault(f => f.Tag == "CARD")?.Value is not TdfList { Items.Count: > 0 } list)
+        {
+            return null;
+        }
+
+        var cards = new List<CardNumbers>();
+        foreach (var item in list.Items)
+        {
+            if (item is not TdfStruct card
+                || card.Fields.FirstOrDefault(f => f.Tag == "STAT")?.Value is not TdfList stats)
+            {
+                return null;
+            }
+
+            cards.Add(new CardNumbers(
+                Integer(card, "POSI"), stats.Items.Select(s => (s as TdfInteger)?.Value ?? 0).ToList()));
+        }
+
+        return cards;
     }
 
     private static string Describe(EndedMatch? ended) => ended switch

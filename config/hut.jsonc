@@ -662,7 +662,18 @@
     // The error number a result report that cannot be recorded is answered with (another
     // opponent than the open match's, a level score, a report that lacks the score). Nothing
     // changes; the game goes on and does not send it again (R-040 section 6). Not 0.
-    "refusal_error_code": 1
+    "refusal_error_code": 1,
+    // A Rivals match sends no result report: its score is read from the cards the game sends at
+    // the end (R-055). It sends them too when a match is quit. The match counts as played out if
+    // the cards show at least this many seconds for the goalies (a whole match has 3600 of the
+    // game clock, fewer when the goalie was pulled for an extra skater), 0 to 3600; with fewer it
+    // is stored as abandoned.
+    "rivals_finished_after_seconds": 3480,
+    // After a Rivals match the game waits until our server says that the player was removed from
+    // the match (ADR-0009, amendment of 2026-12-11). It is said when the game asks for its end
+    // screens; if it never asks, this many seconds after the cards, 0 to 3600. Said at once, the
+    // game shows "Lost connection" (R-055).
+    "rivals_removal_after_seconds": 120
   },
   // The local Rivals ladder (T-152, REQ-050): divisions 6 (lowest, where everyone starts) to 1.
   // The rules are those of docs/decisions/ADR-0006-local-rivals-ladder.md. They are separate from

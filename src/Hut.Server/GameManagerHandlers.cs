@@ -15,7 +15,9 @@ namespace Hut.Server;
 /// that the setup requests change (T-129). One request to create a game is answered (T-150, R-051,
 /// ADR-0009 amendment of 2026-12-10): the one the game sends out of a Rivals setup group with a CPU
 /// side, for the one local user. That game holds nobody else, has no network, and the setup then
-/// moves into it (GameSetup migrateInfo).
+/// moves into it (GameSetup migrateInfo). After the match in it is over, the server tells the game
+/// once that the user was removed from it (T-151, R-055, ADR-0009 amendment of 2026-12-11):
+/// without that the game waits for ever.
 /// </summary>
 public static class GameManagerHandlers
 {
@@ -88,6 +90,9 @@ public static class GameManagerHandlers
         // The game the open Rivals setup group asked for, until the setup has moved into it (T-150).
         private GameGroup? own;
 
+        // When the match in the open Rivals game ended, until the game was told it is removed.
+        private DateTimeOffset? matchOver;
+
         private long User => config.Login.BlazeId;
 
         public BlazeReply Refuse(string why) => new(
@@ -110,6 +115,7 @@ public static class GameManagerHandlers
                 made.Add(group.Number);
                 current = group;
                 own = null;
+                matchOver = null;
                 setup = new SetupAttributes(group.Attributes);
                 return new BlazeReply(
                     new TdfStruct([Number("GID", group.Number), Number("JGS", 0)]),
@@ -212,6 +218,52 @@ public static class GameManagerHandlers
                             nameof(NotifyGameAttribChange),
                             GameGroupReplies.GameAttributes(current.Number, setup.Game)),
                     ]);
+            }
+        }
+
+        /// <summary>
+        /// The match in the open Rivals game is over (the game sent its cards): the removal is now
+        /// due. Does nothing without such a game.
+        /// </summary>
+        public void MatchIsOver()
+        {
+            lock (gate)
+            {
+                if (current is { IsOwnGame: true })
+                {
+                    matchOver ??= clock.GetUtcNow();
+                }
+            }
+        }
+
+        /// <summary>
+        /// The removal, if it is due: the game asks for its end screens (ContentReporter 2089/4),
+        /// which it does a few seconds after the match. Given once; the game is then gone.
+        /// </summary>
+        public BlazeNotification? RemovalForEndScreens() => Removal(TimeSpan.Zero);
+
+        /// <summary>
+        /// The same for a keep-alive ping, in case the game never asks for the end screens: only
+        /// when the match has been over for that long.
+        /// </summary>
+        public BlazeNotification? RemovalOnKeepAlive(TimeSpan after) => Removal(after);
+
+        private BlazeNotification? Removal(TimeSpan after)
+        {
+            lock (gate)
+            {
+                if (matchOver is not { } since || clock.GetUtcNow() - since < after || current is not { IsOwnGame: true })
+                {
+                    return null;
+                }
+
+                var game = current.Number;
+                End(game);
+                // Reason and context 0, as in the runs that reached the end screens (R-055).
+                return Notify(
+                    NotifyPlayerRemoved,
+                    nameof(NotifyPlayerRemoved),
+                    GameGroupReplies.PlayerRemoved(User, game, 0, 0));
             }
         }
 
@@ -434,6 +486,7 @@ public static class GameManagerHandlers
                 current = null;
                 setup = null;
                 own = null;
+                matchOver = null;
             }
         }
 

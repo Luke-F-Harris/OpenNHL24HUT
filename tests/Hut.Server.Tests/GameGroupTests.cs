@@ -426,10 +426,18 @@ public sealed partial class GameGroupTests : IDisposable
         return Path.Combine(folder, "config", "hut.jsonc");
     }
 
-    private sealed class TestServer(Dispatcher dispatcher)
+    private sealed class TestServer(Dispatcher dispatcher, Clock? clock = null, RivalsLadder? ladder = null)
     {
+        /// <summary>The ladder of a server with a club (<c>RivalsServer</c>).</summary>
+        public RivalsLadder Ladder => ladder!;
+
         public Dispatched Send(ushort component, ushort command, byte[] body) =>
             dispatcher.Dispatch(new Frame(component, command, 9, FrameKind.Request) { Body = body });
+
+        /// <summary>The game's keep-alive.</summary>
+        public Dispatched Ping() => dispatcher.Dispatch(new Frame(0, 0, 0, FrameKind.Ping));
+
+        public void Wait(TimeSpan time) => clock!.Later += time;
 
         public Dispatched Create(Template template) => Send(GameManager, CreateFromTemplate, template.Bytes());
 
@@ -438,7 +446,9 @@ public sealed partial class GameGroupTests : IDisposable
 
     private sealed class Clock : TimeProvider
     {
-        public override DateTimeOffset GetUtcNow() => DateTimeOffset.UnixEpoch.AddTicks(Now * 10);
+        public TimeSpan Later { get; set; }
+
+        public override DateTimeOffset GetUtcNow() => DateTimeOffset.UnixEpoch.AddTicks(Now * 10) + Later;
     }
 
     // A made-up createGameTemplate request. Its attributes are generic values (T-111), which our

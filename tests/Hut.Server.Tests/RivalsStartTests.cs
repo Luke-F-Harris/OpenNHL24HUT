@@ -360,22 +360,29 @@ public sealed partial class GameGroupTests
         var config = Setup("");
         var whole = HutConfig.Parse("{}", Path.GetTempPath());
         var numbers = new GroupNumbers(GroupNumbers.PathIn(root), config.MatchSetup.FirstGroupNumber);
-        var groups = new GameManagerHandlers.Groups(config, numbers.Next, new Clock());
+        var clock = new Clock();
+        var groups = new GameManagerHandlers.Groups(config, numbers.Next, clock);
+        var ladder = new RivalsLadder(world.Store, world.CatalogPath, whole.Ladder, whole.Packs, whole.StarterClub);
         var seed = 0;
         var rivals = new RivalsOpponents(
-            config, whole.StarterClub, whole.Strength, world.CatalogPath, world.Store, () => ++seed);
-        return new TestServer(new Dispatcher(
-            config,
-            LoginHandlers.Create(config, groups)
-                .Concat(CardHouseHandlers.Create(
-                    config, whole.StarterClub, world.CatalogPath, world.Store, new Clock(), whole.Strength, whole.Packs,
-                    rivals, groups))
-                .Concat(MatchHandlers.Create(
-                    config, whole.Matches, whole.StarterClub, world.CatalogPath, world.Store, whole.Strength,
-                    groups.RivalsOpponentOf))
-                .Concat(GameSetupHandlers.Create(config, groups, rivals))
-                .Concat(GameManagerHandlers.Create(groups))
-                .ToDictionary()));
+            config, whole.StarterClub, whole.Strength, world.CatalogPath, world.Store, () => ++seed,
+            () => ladder.ForOpponent().Bonus);
+        return new TestServer(
+            new Dispatcher(
+                config,
+                LoginHandlers.Create(config, groups)
+                    .Concat(CardHouseHandlers.Create(
+                        config, whole.StarterClub, world.CatalogPath, world.Store, new Clock(), whole.Strength, whole.Packs,
+                        rivals, groups))
+                    .Concat(MatchHandlers.Create(
+                        config, whole.Matches, whole.StarterClub, world.CatalogPath, world.Store, whole.Strength,
+                        groups, ladder))
+                    .Concat(GameSetupHandlers.Create(config, groups, rivals))
+                    .Concat(GameManagerHandlers.Create(groups))
+                    .ToDictionary(),
+                () => groups.RemovalOnKeepAlive(TimeSpan.FromSeconds(whole.Matches.RivalsRemovalAfterSeconds))),
+            clock,
+            ladder);
     }
 
     // A joined Rivals setup group with the player on side 0.
