@@ -587,6 +587,17 @@ Rules:
   quick-sell value per band. `PackService` and `QuickSellService` are in `Hut.Data`, the
   drawing rules in `Hut.Core\Packs`, and the wallet is the one place of `ClubStore` that
   changes coins and ledger together.
+- Built in T-152 (schema 5), the ladder of ADR-0006, storage and rules only; the server does
+  not call it yet (T-151). `ladder` has one row per ladder (`mode` is `rivals`) with the
+  division, points, streak, period number and the period's wins, losses and overtime losses
+  (their sum is the matches played). `ladder_match` (new) has one row per counted match,
+  keyed by the match number, so that none counts twice. `period_history` has one row per
+  ended period with the division before and after, the record, the tier and the reward. The
+  rules are in `Hut.Core\Rivals`, the settings in the section `rivals` of `config\hut.jsonc`,
+  and `RivalsLadder.Apply` in `Hut.Data` counts one finished match in one transaction with
+  the end of a period: coins as a `period_reward` ledger row, packs as unopened packs. The
+  streak runs on across periods, and the reward is that of the division the period was played
+  in. Voiding a match (REQ-023) is not built.
 - Built in T-093: the team creation writes the club, its cards, the lineup and the starting
   coins (a `starting_coins` ledger row) in one transaction. Only one club exists: while the
   entry login still answers "no team", a new creation replaces the saved club after a
