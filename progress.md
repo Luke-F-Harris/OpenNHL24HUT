@@ -2100,3 +2100,11 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - T-154 stays open until the owner confirms a called penalty or offside.
 - Added tasks: T-159 (own card types, type rules in the pack draw, a few special packs), T-160 (game check that the type names show), T-161 (Rivals reward table per R-057, 10 matches per period), T-162 (pick-one reward packs), T-163 (milestones, REQ-026, planned only with about 8 steps listed in docs/tasks.md, passes=false).
 - Own labels only; no real player or game data committed. No code changed.
+
+## 2026-12-11 - T-159: own card types, type rules in the draw, four special packs
+- Built (tests first, all pass): ten card types of our own in `config\hut.jsonc` (`packs.card_types`: Base, Captain, Weekly Star, Winter Series, Deadline Deal, Rising Star, Veteran, Playmaker, Iron Wall, Legend), each with a name and a rating range; made-up labels, no real event, player or EA odds.
+- Each card now has a type number (migration 6 adds `card_type` to cards; every older card is type 0, an older bought pack reads as type 0). The type is kept with a bought pack and goes onto the card when it is opened. The server sends it as `PCTY` on every card and lists the names in the game's player type list (type 3 of 819, `ID` and `NAM1` only).
+- The pack draw can name a type and a rating range for a slot (the type's range cut by the slot's own); with no odds it draws from any band. A range that holds too few players is refused whatever the seed. Rivals reward packs keep the type too. Odds by type (instead of a fixed type) were not built: a slot names one type.
+- Four special packs in the store's Special list: Captain Pack 4000, Weekly Star Pack 3500, Rising Star Pack 2500, Legend Pack 9000 (small prices, ids 21 to 24).
+- Not known yet: whether the game shows `NAM1` on the card and needs no `ARTD`, `META` or `NAM2`. That is the game check of T-160 (recorded in docs/protocol.md as inferred). No game or server was run; club.db untouched (sha256 1f17e6a6...51ec before and after).
+- Checks: dotnet test passes, `scripts\ci.ps1` exit 0 (format, build, tests, script tests, check-repo).

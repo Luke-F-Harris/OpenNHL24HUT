@@ -47,10 +47,10 @@ public sealed class StoreTests : IDisposable
         Assert.Equal(["CRED", "PREC", "PTPS", "SVTM", "TOTL"], Tags(body));
         Assert.Equal((Club.Coins, 0L, 0L), (Number(body, "CRED"), Number(body, "PREC"), Number(body, "TOTL")));
         var entries = Items(body, "PTPS");
-        Assert.Equal([11L, 12, 13], entries.Select(e => Number(e, "ID")));
-        Assert.Equal([750L, 2000, 7500], entries.Select(e => Number(e, "CCST")));
-        Assert.Equal([3L, 5, 5], entries.Select(e => Number(e, "NMTL")));
-        Assert.Equal([1L, 1, 2], entries.Select(e => Number(e, "FOLD")));
+        Assert.Equal([11L, 12, 13, 21, 22, 23, 24], entries.Select(e => Number(e, "ID")));
+        Assert.Equal([750L, 2000, 7500, 4000, 3500, 2500, 9000], entries.Select(e => Number(e, "CCST")));
+        Assert.Equal([3L, 5, 5, 5, 4, 2, 1], entries.Select(e => Number(e, "NMTL")));
+        Assert.Equal([1L, 1, 2, 2, 2, 2, 2], entries.Select(e => Number(e, "FOLD")));
         Assert.Equal("Basic Pack", Words(entries[0], "NAME"));
         Assert.Equal("3 players", Words(entries[0], "DSCR"));
         Assert.Equal("card_pack_0_0", Words(entries[0], "ARTS"));
@@ -166,6 +166,38 @@ public sealed class StoreTests : IDisposable
         });
         Assert.Equal(stored.Select(c => c.Id), Club.Inbox.Select(c => c.Id));
         Assert.Equal(coins, Club.Coins);
+    }
+
+    [Fact]
+    public void A_special_pack_gives_cards_of_its_type_that_the_game_gets_as_PCTY_and_the_club_keeps()
+    {
+        var session = world.Created();
+        var ticket = Number(Success(session.Send(Buy, Purchase(23))), "ENT");
+        Assert.All(Assert.Single(Club.UnopenedPacks).Cards, c => Assert.Equal(5, c.Type));
+
+        var body = Success(session.Send(Open, Opening(ticket, 23)));
+
+        var cards = Items(body, "CDAT");
+        Assert.Equal(2, cards.Count);
+        Assert.All(cards, c =>
+        {
+            Assert.Equal(5, Number(c, "PCTY"));
+            Assert.InRange(Number(c, "RTNG"), 60, 84);
+        });
+        Assert.All(Club.Inbox, c => Assert.Equal(5, c.CardType));
+        Assert.All(Club.Cards.Where(c => c.Pile == CardPile.Collection), c => Assert.Equal(0, c.CardType));
+    }
+
+    [Fact]
+    public void A_pack_with_one_card_of_a_type_and_others_of_none_marks_only_that_card()
+    {
+        var session = world.Created();
+        var ticket = Number(Success(session.Send(Buy, Purchase(22))), "ENT");
+
+        var cards = Items(Success(session.Send(Open, Opening(ticket, 22))), "CDAT");
+
+        Assert.Equal([0L, 0, 0, 2], cards.Select(c => Number(c, "PCTY")));
+        Assert.InRange(Number(cards[3], "RTNG"), 78, 99);
     }
 
     [Fact]

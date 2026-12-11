@@ -18,6 +18,9 @@ public sealed record NewClub(
 public sealed record SavedCard(long Id, int CatalogId, string Source)
 {
     public CardPile Pile { get; init; } = CardPile.Collection;
+
+    /// <summary>The card type (config section packs.card_types); 0 is the ordinary card.</summary>
+    public int CardType { get; init; }
 }
 
 /// <summary>

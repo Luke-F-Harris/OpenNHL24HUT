@@ -309,7 +309,8 @@ public sealed class LadderStorageTests : IDisposable
         var copy = Assert.IsType<string>(store.MigrationBackupPath);
         Assert.EndsWith($"-before-v{Migrations.All.Count}.db", copy);
         Assert.Equal(before, ClubOfVersion1.Dump(copy));
-        Assert.Equal(rows, Rows());
+        // T-159 adds the card type, 0 for every card there was.
+        Assert.Equal(rows.Select(row => row.StartsWith("card:", StringComparison.Ordinal) ? row + "|0" : row), Rows());
         Assert.Equal(LadderState.Start, store.Load()!.Rivals.State);
         store.Verify();
     }

@@ -178,7 +178,7 @@ public static partial class CardHouseHandlers
             // Leaving the mode. The binary describes no reply message for it; nothing is saved.
             [(Component, Logout)] = _ => new BlazeReply(Note: "the logout: an empty success (T-106)"),
             [(Component, GetStockInfo)] = request => Has(request.Body, "INTY", PlayerTypes)
-                ? new BlazeReply(PlayerTypeStock(), Note: "the player type list with its entry 0, empty (R-029)")
+                ? new BlazeReply(PlayerTypeStock(packConfig.CardTypes), Note: "the player type list with its entry 0: our card types (T-159, R-029)")
                 : new BlazeReply(),
             [(Component, GetCardEnhancementInfo)] = _ => new BlazeReply(),
 
@@ -610,7 +610,7 @@ public static partial class CardHouseHandlers
             .ToDictionary(p => p.GameId);
         var cards = club.Cards
             .Where(c => byGameId.ContainsKey(c.CatalogId))
-            .Select(c => new OwnedCard(c.Id, byGameId[c.CatalogId]))
+            .Select(c => new OwnedCard(c.Id, byGameId[c.CatalogId], c.CardType))
             .ToList();
         if (cards.Count == 0)
         {
@@ -636,13 +636,22 @@ public static partial class CardHouseHandlers
 
     // R-029 section 2: building a player card reads entry 0 of this list without checking
     // that it exists; the list itself may be empty.
-    private static TdfStruct PlayerTypeStock() => new(
+    // T-159: entry 0 holds one StockInfo per card type of our own, its ID (a card's PCTY) and its
+    // name NAM1 (R-029 section 2, R-060). Only those two fields are set; whether the game also needs
+    // ARTD, META or NAM2 is unknown until the game check of T-160.
+    private static TdfStruct PlayerTypeStock(IReadOnlyList<CardType> types) => new(
     [
         new TdfField("INTY", new TdfInteger(PlayerTypes)),
         new TdfField("STIF", new TdfMap(
             TdfType.Integer,
             TdfType.List,
-            [(new TdfInteger(0), new TdfList(TdfType.Message, []))])),
+            [(new TdfInteger(0), new TdfList(
+                TdfType.Message,
+                types.Select(t => (TdfValue)new TdfStruct(
+                [
+                    new TdfField("ID", new TdfInteger(t.Id)),
+                    new TdfField("NAM1", new TdfText(t.Name)),
+                ])).ToList()))])),
     ]);
 
     // Whether the request's field is that number. R-028 section 3: "Open starter pack"

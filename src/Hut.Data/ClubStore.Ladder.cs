@@ -29,7 +29,7 @@ public sealed partial class ClubStore
     /// <summary>As <see cref="RivalsLadder.Apply"/>.</summary>
     /// <param name="drawPack">The catalog numbers of the cards of a pack a period's reward names.</param>
     internal LadderApplication ApplyToLadder(
-        long matchId, LadderResult result, LadderConfig rules, Func<int, IReadOnlyList<int>> drawPack) => Guard(() =>
+        long matchId, LadderResult result, LadderConfig rules, Func<int, IReadOnlyList<(int CatalogId, int Type)>> drawPack) => Guard(() =>
     {
         using var connection = Connect();
         // Takes the write lock at once, so that two callers cannot both find the match uncounted.
@@ -114,7 +114,7 @@ public sealed partial class ClubStore
         long matchId,
         LadderResult result,
         LadderConfig rules,
-        Func<int, IReadOnlyList<int>> drawPack,
+        Func<int, IReadOnlyList<(int CatalogId, int Type)>> drawPack,
         List<PeriodClose> closed)
     {
         var step = Ladder.Apply(standing, result, rules);

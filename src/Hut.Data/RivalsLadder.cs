@@ -94,12 +94,12 @@ public sealed class RivalsLadder(
             standing.Division, standing.Streak, rules.OpponentBonus(standing.Division, standing.Streak));
     }
 
-    private IReadOnlyList<int> Draw(int pack)
+    private IReadOnlyList<(int CatalogId, int Type)> Draw(int pack)
     {
         var definition = packs.Find(pack)
             ?? throw new ClubStoreException($"A Rivals reward names pack {pack}, which packs.definitions does not have.");
-        return PackDraw.Draw(definition, packs, starter, CatalogReader.Open(catalogPath).Players(), seed())
-            .Select(p => p.GameId)
+        return PackDraw.DrawCards(definition, packs, starter, CatalogReader.Open(catalogPath).Players(), seed())
+            .Select(c => (c.Player.GameId, c.Type))
             .ToList();
     }
 }

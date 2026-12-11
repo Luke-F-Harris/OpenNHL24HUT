@@ -10,8 +10,11 @@ public enum CardPile
     Collection,
 }
 
-/// <summary>A card drawn for a pack: its number in the club and its player's catalog number.</summary>
-public sealed record PackCard(long Id, int CatalogId);
+/// <summary>
+/// A card drawn for a pack: its number in the club, its player's catalog number and its card type
+/// (0, the ordinary card, for a pack stored before T-159).
+/// </summary>
+public sealed record PackCard(long Id, int CatalogId, int Type = 0);
 
 /// <summary>A bought pack.</summary>
 /// <param name="Ticket">The number it is opened by (the game's ENT, R-038); above 0, never given twice.</param>

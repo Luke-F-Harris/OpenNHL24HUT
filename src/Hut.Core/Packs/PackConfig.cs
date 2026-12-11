@@ -7,8 +7,36 @@ public sealed record RatingBand(string Name, int OverallMin, int QuickSell);
 /// <summary>How often a band comes out, against the other weights of the same cards.</summary>
 public sealed record BandOdds(string Band, int Weight);
 
-/// <summary>Some of a pack's cards and the odds each of them is drawn with.</summary>
-public sealed record PackCards(int Count, IReadOnlyList<BandOdds> Odds);
+/// <summary>
+/// A card type of our own (T-159, R-060): a number the game keeps per card (PCTY, one byte), a
+/// name the server sends for it, and the overall ratings a card of the type may have. The names
+/// and ranges are made up; they stand for no real event, promotion or player data.
+/// </summary>
+/// <param name="Id">0 to 255; 0 is the ordinary card.</param>
+/// <param name="Name">The name sent to the game (1 to 24 characters).</param>
+public sealed record CardType(int Id, string Name, int OverallMin, int OverallMax)
+{
+    internal const int LongestName = 24;
+    internal const int Base = 0;
+}
+
+/// <summary>
+/// Some of a pack's cards and how each is drawn. With odds, a band is chosen by the weights first.
+/// A type, or an own rating range, limits the players that may come out: the range is the
+/// type's rating range cut by <paramref name="OverallMin"/> and <paramref name="OverallMax"/>, and
+/// the cards are of the type. Without odds the cards come from any band within the range.
+/// </summary>
+/// <param name="TypeId">The card type of the cards drawn, or null for the ordinary card type 0.</param>
+public sealed record PackCards(
+    int Count,
+    IReadOnlyList<BandOdds> Odds,
+    int? TypeId = null,
+    int? OverallMin = null,
+    int? OverallMax = null)
+{
+    /// <summary>Whether the group limits the players by a type or a rating range.</summary>
+    public bool IsRanged => TypeId is not null || OverallMin is not null || OverallMax is not null;
+}
 
 /// <summary>
 /// The part of the store a pack stands in, by the game's number (FOLD, R-038 section 3). The game's
@@ -55,6 +83,9 @@ public sealed record PackConfig(
     IReadOnlyList<RatingBand> Bands,
     IReadOnlyList<PackDefinition> Packs)
 {
+    /// <summary>The card types (config section packs.card_types); the shipped ones if not set.</summary>
+    public IReadOnlyList<CardType> CardTypes { get; init; } = DefaultCardTypes;
+
     internal const int LargestPrice = 1_000_000_000;
     internal const int LargestQuickSell = 1_000_000;
     internal const int LargestWeight = 1_000_000;
@@ -62,6 +93,21 @@ public sealed record PackConfig(
 
     // The picture a run showed (R-038 section 3).
     private const string Picture = "card_pack_0_0";
+
+    /// <summary>Our own card types, ten of them (R-060); a test checks that the shipped config has the same.</summary>
+    public static IReadOnlyList<CardType> DefaultCardTypes { get; } =
+    [
+        new(0, "Base", 0, 99),
+        new(1, "Captain", 75, 99),
+        new(2, "Weekly Star", 78, 99),
+        new(3, "Winter Series", 74, 99),
+        new(4, "Deadline Deal", 72, 99),
+        new(5, "Rising Star", 60, 84),
+        new(6, "Veteran", 70, 92),
+        new(7, "Playmaker", 76, 99),
+        new(8, "Iron Wall", 76, 99),
+        new(9, "Legend", 90, 99),
+    ];
 
     /// <summary>The same values as the shipped config file (a test checks that).</summary>
     public static PackConfig Default { get; } = new(
@@ -76,10 +122,21 @@ public sealed record PackConfig(
                 [new(4, Odds(400, 500, 90, 10)), new(1, Odds(0, 600, 350, 50))]),
             new(13, "Gold Pack", "5 players, one of at least gold", Picture, PackSection.Special, 7500,
                 [new(4, Odds(0, 550, 380, 70)), new(1, Odds(0, 0, 850, 150))]),
+            new(21, "Captain Pack", "4 players and a Captain card", Picture, PackSection.Special, 4000,
+                [new(4, Odds(400, 500, 90, 10)), new(1, [], 1)]),
+            new(22, "Weekly Star Pack", "3 players and a Weekly Star card", Picture, PackSection.Special, 3500,
+                [new(3, Odds(700, 260, 35, 5)), new(1, [], 2)]),
+            new(23, "Rising Star Pack", "2 Rising Star cards", Picture, PackSection.Special, 2500,
+                [new(2, [], 5)]),
+            new(24, "Legend Pack", "1 Legend card", Picture, PackSection.Special, 9000,
+                [new(1, [], 9)]),
         ]);
 
     /// <summary>The pack of this number, or null when there is none.</summary>
     public PackDefinition? Find(long id) => Packs.FirstOrDefault(p => p.Id == id);
+
+    /// <summary>The card type of this number, or null when there is none.</summary>
+    public CardType? FindType(int id) => CardTypes.FirstOrDefault(t => t.Id == id);
 
     /// <summary>The band a rating falls in.</summary>
     public RatingBand BandOf(int overall) => Bands.LastOrDefault(b => b.OverallMin <= overall) ?? Bands[0];

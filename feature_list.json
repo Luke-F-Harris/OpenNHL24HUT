@@ -1923,7 +1923,7 @@
       "Tests first, then code: about 10 own card types load from config; migration adds the card type to cards and a club.db copy migrates; the draw obeys a type rule (slot type and rating range) in property tests; every card sent carries PCTY; the special packs appear in the store list with the small price scale.",
       "dotnet test passes; no real player names or EA tables committed; check-repo.ps1 and scripts/init.ps1 exit 0; the in-game name check is T-160."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-160",

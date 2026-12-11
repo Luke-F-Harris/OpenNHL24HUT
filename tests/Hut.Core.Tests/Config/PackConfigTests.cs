@@ -55,9 +55,11 @@ public class PackConfigTests
         Assert.NotEmpty(packs.Packs);
         foreach (var pack in packs.Packs)
         {
-            var best = pack.Cards.Sum(group =>
-                group.Count * group.Odds.Sum(o => (double)o.Weight * packs.Bands.Single(b => b.Name == o.Band).QuickSell)
-                / group.Odds.Sum(o => o.Weight));
+            // A group without odds (a type or a range) is valued at its best: a card at the top of its range.
+            var best = pack.Cards.Sum(group => group.Odds.Count == 0
+                ? group.Count * (double)packs.QuickSellValue(packs.FindType(group.TypeId ?? 0)!.OverallMax)
+                : group.Count * group.Odds.Sum(o => (double)o.Weight * packs.Bands.Single(b => b.Name == o.Band).QuickSell)
+                    / group.Odds.Sum(o => o.Weight));
             Assert.True(best < pack.Price, $"pack {pack.Id}");
         }
     }
@@ -131,6 +133,76 @@ public class PackConfigTests
 
         Assert.Throws<ConfigException>(() => Parse($$"""{ "packs": { {{Bands}}, "definitions": [ {{One}}, {{One}} ] } }"""));
     }
+
+    private const string Types =
+        """ "card_types": [ { "id": 0, "name": "Base", "overall_min": 0, "overall_max": 99 }, { "id": 3, "name": "Gold Star", "overall_min": 80, "overall_max": 90 } ] """;
+
+    [Fact]
+    public void The_shipped_file_holds_about_ten_card_types_of_our_own_with_the_ordinary_card_as_type_0()
+    {
+        var types = HutConfig.Load(Shipped()).Packs.CardTypes;
+
+        Assert.InRange(types.Count, 8, 12);
+        Assert.Equal(0, types[0].Id);
+        Assert.Equal(types.Count, types.Select(t => t.Id).Distinct().Count());
+        Assert.All(types, t => Assert.InRange(t.Name.Length, 1, 24));
+        Assert.Equal(PackConfig.DefaultCardTypes, types);
+        Assert.Contains("PCTY", File.ReadAllText(Shipped()));
+    }
+
+    [Fact]
+    public void The_shipped_special_packs_are_small_priced_and_name_defined_types()
+    {
+        var config = HutConfig.Load(Shipped()).Packs;
+
+        var special = config.Packs.Where(p => p.Section == PackSection.Special && p.Cards.Any(g => g.TypeId is not null)).ToList();
+        Assert.InRange(special.Count, 3, 5);
+        Assert.All(special, p =>
+        {
+            Assert.InRange(p.Price, 1, 10000);
+            Assert.All(p.Cards.Where(g => g.TypeId is not null), g => Assert.NotNull(config.FindType(g.TypeId!.Value)));
+        });
+    }
+
+    [Fact]
+    public void Card_types_and_typed_slots_are_read_from_the_settings()
+    {
+        var config = Parse($$"""
+            { "packs": { {{Bands}}, {{Types}}, "definitions": [ { "id": 7, "name": "A pack", "description": "Made up",
+              "art": "a", "section": "special", "price": 90, "cards": [ { "count": 1, "odds": { "low": 1 } },
+              { "count": 2, "type": 3, "overall_min": 82 }, { "count": 1, "overall_max": 70 } ] } ] } }
+            """);
+
+        Assert.Equal([new CardType(0, "Base", 0, 99), new CardType(3, "Gold Star", 80, 90)], config.CardTypes);
+        var groups = config.Packs[0].Cards;
+        Assert.Equal((null, null, null), (groups[0].TypeId, groups[0].OverallMin, groups[0].OverallMax));
+        Assert.Equal((2, 0, 3, 82, (int?)null), (groups[1].Count, groups[1].Odds.Count, groups[1].TypeId, groups[1].OverallMin, groups[1].OverallMax));
+        Assert.Equal((1, 0, (int?)null, (int?)null, 70), (groups[2].Count, groups[2].Odds.Count, groups[2].TypeId, groups[2].OverallMin, groups[2].OverallMax));
+        Assert.Equal(0, config.FindType(0)!.Id);
+        Assert.Null(config.FindType(4));
+    }
+
+    [Theory]
+    [InlineData(""" "card_types": [ { "id": 3, "name": "No base", "overall_min": 0, "overall_max": 99 } ] """)]
+    [InlineData(""" "card_types": [ { "id": 0, "name": "A", "overall_min": 0, "overall_max": 99 }, { "id": 0, "name": "B", "overall_min": 0, "overall_max": 99 } ] """)]
+    [InlineData(""" "card_types": [ { "id": 0, "name": "A", "overall_min": 50, "overall_max": 40 } ] """)]
+    [InlineData(""" "card_types": [ { "id": 0, "name": "A", "overall_min": 0, "overall_max": 100 } ] """)]
+    [InlineData(""" "card_types": [ { "id": 256, "name": "A", "overall_min": 0, "overall_max": 99 } ] """)]
+    [InlineData(""" "card_types": [ { "id": 0, "name": "", "overall_min": 0, "overall_max": 99 } ] """)]
+    [InlineData(""" "card_types": [ { "id": 0, "name": "A name that is far too long to send", "overall_min": 0, "overall_max": 99 } ] """)]
+    [InlineData(""" "card_types": [ { "id": 0, "name": "A" } ] """)]
+    [InlineData(""" "card_types": [] """)]
+    public void Wrong_card_types_are_refused(string types) =>
+        Assert.Throws<ConfigException>(() => Parse($$"""{ "packs": { {{types}} } }"""));
+
+    [Theory]
+    [InlineData(""", "cards": [ { "count": 1, "type": 99 } ] """)]
+    [InlineData(""", "cards": [ { "count": 1, "type": 256 } ] """)]
+    [InlineData(""", "cards": [ { "count": 1 } ] """)]
+    [InlineData(""", "cards": [ { "count": 1, "odds": { "low": 1 }, "overall_min": 90, "overall_max": 80 } ] """)]
+    [InlineData(""", "cards": [ { "count": 1, "overall_max": 100 } ] """)]
+    public void A_wrong_typed_slot_is_refused(string fields) =>
+        Assert.Throws<ConfigException>(() => Parse(Pack(fields)));
 
     private static string Text(PackConfig config) => System.Text.Json.JsonSerializer.Serialize(config);
 }

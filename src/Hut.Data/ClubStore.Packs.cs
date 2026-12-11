@@ -26,7 +26,14 @@ public sealed partial class ClubStore
     /// What it throws goes to the caller, and nothing has changed.
     /// </param>
     /// <exception cref="ClubStoreException">Not written; nothing changed.</exception>
-    public PackPurchase BuyPack(int definition, int price, Func<IReadOnlyList<int>> draw) => Guard(() =>
+    public PackPurchase BuyPack(int definition, int price, Func<IReadOnlyList<int>> draw) =>
+        BuyTypedPack(definition, price, () => draw().Select(id => (id, 0)).ToList());
+
+    /// <summary>As <see cref="BuyPack"/>, with a card type (0 to 255) for each card drawn (T-159).</summary>
+    /// <param name="price">The price in coins, 0 or more.</param>
+    /// <param name="draw">The catalog number and card type of each card, at least one.</param>
+    /// <exception cref="ClubStoreException">Not written; nothing changed.</exception>
+    public PackPurchase BuyTypedPack(int definition, int price, Func<IReadOnlyList<(int CatalogId, int Type)>> draw) => Guard(() =>
     {
         ArgumentOutOfRangeException.ThrowIfNegative(price);
         using var connection = Connect();
@@ -73,8 +80,9 @@ public sealed partial class ClubStore
             Run(
                 connection,
                 transaction,
-                "INSERT INTO card (id, catalog_id, acquired_at, source, pile) VALUES ($id, $catalog, $at, $source, 'inbox')",
+                "INSERT INTO card (id, catalog_id, acquired_at, source, pile, card_type) VALUES ($id, $catalog, $at, $source, 'inbox', $type)",
                 ("$id", card.Id),
+                ("$type", card.Type),
                 ("$catalog", card.CatalogId),
                 ("$at", found[0].BoughtAt.ToString("o", CultureInfo.InvariantCulture)),
                 ("$source", BoughtPackSource));
@@ -171,7 +179,7 @@ public sealed partial class ClubStore
 
     // Stores a pack's drawn cards under a new ticket, which is returned.
     private long AddUnopenedPack(
-        SqliteConnection connection, SqliteTransaction transaction, int definition, IReadOnlyList<int> drawn)
+        SqliteConnection connection, SqliteTransaction transaction, int definition, IReadOnlyList<(int CatalogId, int Type)> drawn)
     {
         if (drawn.Count == 0)
         {
@@ -179,7 +187,7 @@ public sealed partial class ClubStore
         }
 
         var last = Number(connection, transaction, "SELECT last_card FROM club")!.Value;
-        var cards = drawn.Select((catalogId, at) => new PackCard(last + at + 1, catalogId)).ToList();
+        var cards = drawn.Select((card, at) => new PackCard(last + at + 1, card.CatalogId, card.Type)).ToList();
         Run(connection, transaction, "UPDATE club SET last_card = $last", ("$last", cards[^1].Id));
         Run(
             connection,

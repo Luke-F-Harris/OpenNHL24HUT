@@ -46,7 +46,7 @@ public sealed class LineupMigrationTests : IDisposable
         Assert.Equal(Cards(), club.Cards.Select(c => (c.Id, c.CatalogId)));
         Assert.Equal(ledger, Rows(DbPath, "ledger"));
         // A later migration (T-125) puts every card into the collection and adds nothing else to it.
-        Assert.Equal(cards.Select(row => row + "|collection"), Rows(DbPath, "card"));
+        Assert.Equal(cards.Select(row => row + "|collection|0"), Rows(DbPath, "card"));
         var lineup = Assert.Single(club.Lineups);
         Assert.Equal((1L, "Main", true), (lineup.Id, lineup.Name, lineup.IsActive));
         Assert.Equal(LineupValues.None, lineup.Values);

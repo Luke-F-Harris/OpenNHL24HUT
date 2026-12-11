@@ -254,9 +254,9 @@ public sealed class MatchStorageTests : IDisposable
         var copy = Assert.IsType<string>(store.MigrationBackupPath);
         Assert.EndsWith($"-before-v{Migrations.All.Count}.db", copy);
         Assert.Equal(before, ClubOfVersion1.Dump(copy));
-        // A later migration (T-125) adds the card's pile and the club's last card number.
+        // A later migration (T-125) adds the card's pile and the club's last card number, and T-159 the card's type 0.
         Assert.Equal(
-            rows.Select(row => row.StartsWith("card:", StringComparison.Ordinal) ? row + "|collection"
+            rows.Select(row => row.StartsWith("card:", StringComparison.Ordinal) ? row + "|collection|0"
                 : row.StartsWith("club:", StringComparison.Ordinal) ? row + "|1"
                 : row),
             Rows(DbPath));

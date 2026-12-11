@@ -16,7 +16,7 @@ public sealed class StarterPackTests : IDisposable
     public void Dispose() => world.Dispose();
 
     [Fact]
-    public void The_player_type_stock_list_holds_an_empty_entry_numbered_0()
+    public void The_player_type_stock_list_holds_one_entry_numbered_0_with_our_card_types()
     {
         var body = Success(world.Start().Send(CardHouseHandlers.GetStockInfo, StockType(3)));
 
@@ -28,7 +28,12 @@ public sealed class StarterPackTests : IDisposable
         Assert.Equal(0, Assert.IsType<TdfInteger>(key).Value);
         var list = Assert.IsType<TdfList>(value);
         Assert.Equal(TdfType.Message, list.ElementType);
-        Assert.Empty(list.Items);
+        var types = Hut.Core.Packs.PackConfig.Default.CardTypes;
+        Assert.True(types.Count >= 10);
+        var entries = list.Items.Cast<TdfStruct>().ToList();
+        Assert.Equal(types.Select(t => (long)t.Id), entries.Select(e => Number(e, "ID")));
+        Assert.Equal(types.Select(t => t.Name), entries.Select(e => Assert.IsType<TdfText>(Value(e, "NAM1")).Value));
+        Assert.All(entries, e => Assert.Equal(["ID", "NAM1"], Tags(e)));
     }
 
     [Theory]
@@ -106,7 +111,7 @@ public sealed class StarterPackTests : IDisposable
         Assert.Equal(expectedCard.Ratings.Select(r => (long)r), Numbers(card, "ATTR"));
         Assert.Equal(new long[] { 0, 0, 0, 0, 0 }, Numbers(card, "TRNG"));
         Assert.Equal(
-            ["ARTI", "ATRT", "ATTR", "CAID", "CID", "DBID", "GMID", "GRAD", "JERO", "JERS", "POSI", "PRIC", "RTNG", "STAT", "STRD", "STYL", "SUB", "TMID", "TRNG"],
+            ["ARTI", "ATRT", "ATTR", "CAID", "CID", "DBID", "GMID", "GRAD", "JERO", "JERS", "PCTY", "POSI", "PRIC", "RTNG", "STAT", "STRD", "STYL", "SUB", "TMID", "TRNG"],
             Tags(card).Order(StringComparer.Ordinal));
     }
 

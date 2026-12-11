@@ -33,9 +33,9 @@ public static class PlayerCards
     public static TdfList All(
         IEnumerable<OwnedCard> cards, int grade, int playerType, Func<OwnedCard, long>? quickSell = null) => new(
         TdfType.Message,
-        cards.Select(card => (TdfValue)Card(card.Player, card.Id, grade, playerType, quickSell?.Invoke(card))).ToList());
+        cards.Select(card => (TdfValue)Card(card.Player, card.Id, card.CardType, grade, playerType, quickSell?.Invoke(card))).ToList());
 
-    private static TdfStruct Card(CardPlayer player, long id, int grade, int playerType, long? price) => new(
+    private static TdfStruct Card(CardPlayer player, long id, int cardType, int grade, int playerType, long? price) => new(
     [
         Field("CID", id),
         // The card's definition number is ours to choose and must be above 0.
@@ -59,6 +59,8 @@ public static class PlayerCards
         Numbers("STAT", Enumerable.Repeat(0, SeasonNumbers)),
         // R-041: the Strategies screen crashes without the player type and the detailed ratings.
         Field("STYL", playerType),
+        // T-159: our own card type number; the game looks its name up in the type 3 stock list.
+        Field("PCTY", cardType),
         Numbers("ATRT", player.Detailed),
         // R-043 section 2: the number on the jersey, unset it shows 0. Which of the two the game
         // prefers is unknown, so both carry the same.

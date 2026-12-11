@@ -25,6 +25,9 @@ public sealed partial class ClubStore
     // The first schema with the Rivals ladder.
     private const int LadderVersion = 5;
 
+    // The first schema with the card type of a card.
+    private const int CardTypeVersion = 6;
+
     private readonly string path;
     private readonly TimeProvider clock;
 
@@ -192,7 +195,9 @@ public sealed partial class ClubStore
         params (string Name, object Value)[] values)
     {
         var pile = version >= PacksVersion ? "pile" : "'collection'";
-        using var command = Command(connection, $"SELECT id, catalog_id, source, {pile} FROM card {where} ORDER BY id");
+        var type = version >= CardTypeVersion ? "card_type" : "0";
+        using var command = Command(
+            connection, $"SELECT id, catalog_id, source, {pile}, {type} FROM card {where} ORDER BY id");
         command.Transaction = transaction;
         foreach (var (name, value) in values)
         {
@@ -206,6 +211,7 @@ public sealed partial class ClubStore
             cards.Add(new SavedCard(reader.GetInt64(0), reader.GetInt32(1), reader.GetString(2))
             {
                 Pile = Enum.Parse<CardPile>(reader.GetString(3), ignoreCase: true),
+                CardType = reader.GetInt32(4),
             });
         }
 

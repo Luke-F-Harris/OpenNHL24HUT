@@ -34,11 +34,11 @@ public sealed class PackService(
             return new PackPurchase(PurchaseKind.UnknownPack, null, club?.Coins ?? 0, club?.UnopenedPacks.Count ?? 0);
         }
 
-        return store.BuyPack(
+        return store.BuyTypedPack(
             definition.Id,
             definition.Price,
-            () => PackDraw.Draw(definition, config, rules, CatalogReader.Open(catalogPath).Players(), seed())
-                .Select(p => p.GameId)
+            () => PackDraw.DrawCards(definition, config, rules, CatalogReader.Open(catalogPath).Players(), seed())
+                .Select(c => (c.Player.GameId, c.Type))
                 .ToList());
     }
 

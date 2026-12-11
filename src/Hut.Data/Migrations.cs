@@ -170,5 +170,11 @@ public static class Migrations
                 PRIMARY KEY (mode, period_no)
             );
             """),
+        // T-159, design 3.10, R-060: the card type of a card, our own number (config section
+        // packs.card_types), sent to the game as PCTY. 0 is the ordinary card, which every card of
+        // an earlier schema is. A bought pack keeps the type of each card in cards_json.
+        new(6, """
+            ALTER TABLE card ADD COLUMN card_type INTEGER NOT NULL DEFAULT 0 CHECK (card_type BETWEEN 0 AND 255);
+            """),
     ];
 }

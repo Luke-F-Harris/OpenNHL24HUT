@@ -64,4 +64,5 @@ public sealed record CardPlayer(
 }
 
 /// <summary>A card of the saved club with its player: the card's number is the club's.</summary>
-public sealed record OwnedCard(long Id, CardPlayer Player);
+/// <param name="CardType">The card's type number, sent as PCTY (T-159); 0 is the ordinary card.</param>
+public sealed record OwnedCard(long Id, CardPlayer Player, int CardType = 0);

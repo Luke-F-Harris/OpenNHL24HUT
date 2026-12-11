@@ -87,7 +87,7 @@ public static partial class CardHouseHandlers
 
             // The cards are made before the pack is opened, so that a pack the catalog cannot show
             // stays unopened.
-            var cards = Cards(pack.Cards.Select(c => (c.Id, c.CatalogId)).ToList());
+            var cards = Cards(pack.Cards.Select(c => (c.Id, c.CatalogId, c.Type)).ToList());
             if (cards.Count != pack.Cards.Count)
             {
                 return No($"the catalog gives {cards.Count} of the {pack.Cards.Count} cards of ticket {ticket}");
@@ -126,7 +126,7 @@ public static partial class CardHouseHandlers
 
             var page = Integer(body, "PAGE");
             // All on page 0, as with the unopened packs: how the game pages was not tried.
-            var cards = page == 0 ? Cards(club.Inbox.Select(c => (c.Id, c.CatalogId)).ToList()) : [];
+            var cards = page == 0 ? Cards(club.Inbox.Select(c => (c.Id, c.CatalogId, c.CardType)).ToList()) : [];
             return new BlazeReply(
                 StoreReplies.Inbox(
                     page,
@@ -204,7 +204,7 @@ public static partial class CardHouseHandlers
 
         // The stored cards (number, catalog player) with their players; a card the catalog gives no
         // player for is left out.
-        private List<OwnedCard> Cards(IReadOnlyList<(long Id, int CatalogId)> stored)
+        private List<OwnedCard> Cards(IReadOnlyList<(long Id, int CatalogId, int Type)> stored)
         {
             var catalog = CatalogReader.Open(catalogPath!);
             var teams = catalog.TeamIds();
@@ -214,7 +214,7 @@ public static partial class CardHouseHandlers
                 .ToDictionary(p => p.GameId);
             return stored
                 .Where(c => players.ContainsKey(c.CatalogId))
-                .Select(c => new OwnedCard(c.Id, players[c.CatalogId]))
+                .Select(c => new OwnedCard(c.Id, players[c.CatalogId], c.Type))
                 .ToList();
         }
 

@@ -359,6 +359,51 @@ public sealed class PackStorageTests : IDisposable
     }
 
     [Fact]
+    public void The_card_type_of_each_drawn_card_is_stored_with_the_pack_and_goes_to_the_card_when_it_opens()
+    {
+        var (store, packs, _) = Club();
+
+        var bought = store.BuyTypedPack(Cheap, 100, () => [(pool[0].GameId, 0), (pool[1].GameId, 5), (pool[2].GameId, 255)]);
+
+        Assert.Equal(PurchaseKind.Bought, bought.Kind);
+        Assert.Equal([0, 5, 255], bought.Pack!.Cards.Select(c => c.Type));
+        Assert.Equal([0, 5, 255], ClubStore.Open(DbPath).Load()!.Packs[0].Cards.Select(c => c.Type));
+        Assert.All(ClubStore.Open(DbPath).Load()!.Cards, c => Assert.Equal(0, c.CardType));
+
+        packs.Open(bought.Pack.Ticket);
+
+        var inbox = ClubStore.Open(DbPath).Load()!.Inbox;
+        Assert.Equal([0, 5, 255], inbox.Select(c => c.CardType));
+        packs.SendToCollection(inbox.Select(c => c.Id).ToList());
+        Assert.Equal([5, 255], ClubStore.Open(DbPath).Load()!.Collection.Where(c => c.CardType > 0).Select(c => c.CardType));
+    }
+
+    [Fact]
+    public void A_pack_stored_before_card_types_reads_as_cards_of_type_0()
+    {
+        var (_, packs, _) = Club();
+        var bought = packs.Buy(Cheap).Pack!;
+        Execute("UPDATE pack_open SET cards_json = '[{\"Id\":4,\"CatalogId\":1001},{\"Id\":5,\"CatalogId\":1002}]'");
+
+        var stored = ClubStore.Open(DbPath).Load()!.Packs[0];
+        packs.Open(bought.Ticket);
+
+        Assert.Equal([0, 0], stored.Cards.Select(c => c.Type));
+        Assert.All(ClubStore.Open(DbPath).Load()!.Inbox, c => Assert.Equal(0, c.CardType));
+    }
+
+    [Fact]
+    public void A_card_type_outside_0_to_255_cannot_be_opened_into_the_club()
+    {
+        var (store, _, _) = Club();
+
+        var bought = store.BuyTypedPack(Cheap, 100, () => [(pool[0].GameId, 256)]);
+        Assert.Throws<ClubStoreException>(() => store.OpenPack(bought.Pack!.Ticket));
+
+        Assert.Empty(ClubStore.Open(DbPath).Load()!.Inbox);
+    }
+
+    [Fact]
     public void A_new_club_has_none_of_the_old_ones_packs_and_tickets_are_not_given_again()
     {
         var (store, packs, _) = Club();

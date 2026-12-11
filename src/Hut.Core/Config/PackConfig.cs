@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Hut.Core.Packs;
+using Hut.Core.Starter;
 
 namespace Hut.Core.Config;
 
@@ -20,7 +21,46 @@ public sealed partial record HutConfig
             ? Flag(pool, "require_portrait", "packs.card_pool.require_portrait")
             : fallback.RequirePortrait;
         var bands = ParseBands(section, fallback.Bands);
-        return new PackConfig(first, last, portrait, bands, ParseDefinitions(section, bands, fallback.Packs));
+        var types = ParseCardTypes(section, fallback.CardTypes);
+        return new PackConfig(first, last, portrait, bands, ParseDefinitions(section, bands, types, fallback.Packs))
+        {
+            CardTypes = types,
+        };
+    }
+
+    private static IReadOnlyList<CardType> ParseCardTypes(JsonElement? section, IReadOnlyList<CardType> fallback)
+    {
+        const string Label = "packs.card_types";
+        if (section is not { } s || !s.TryGetProperty("card_types", out var list))
+        {
+            return fallback;
+        }
+
+        var types = new List<CardType>();
+        foreach (var item in Require(list, JsonValueKind.Array, Label).EnumerateArray())
+        {
+            var type = Require(item, JsonValueKind.Object, $"each entry of {Label}");
+            var id = Needed(type, "id", $"{Label}: id", 0, byte.MaxValue);
+            var where = $"{Label} {id}";
+            var name = Filled(type, "name", $"{where}: name", CardType.LongestName);
+            var least = Needed(type, "overall_min", $"{where}: overall_min", 0, StarterSquad.HighestRating);
+            var most = Needed(type, "overall_max", $"{where}: overall_max", 0, StarterSquad.HighestRating);
+            if (types.Any(t => t.Id == id))
+            {
+                throw new ConfigException($"{where} is defined twice.");
+            }
+
+            if (least > most)
+            {
+                throw new ConfigException($"{where}: overall_min must not be above overall_max.");
+            }
+
+            types.Add(new CardType(id, name, least, most));
+        }
+
+        return types.Any(t => t.Id == CardType.Base)
+            ? types
+            : throw new ConfigException($"{Label} needs the type 0, the ordinary card.");
     }
 
     private static IReadOnlyList<RatingBand> ParseBands(JsonElement? section, IReadOnlyList<RatingBand> fallback)
@@ -56,7 +96,10 @@ public sealed partial record HutConfig
     }
 
     private static IReadOnlyList<PackDefinition> ParseDefinitions(
-        JsonElement? section, IReadOnlyList<RatingBand> bands, IReadOnlyList<PackDefinition> fallback)
+        JsonElement? section,
+        IReadOnlyList<RatingBand> bands,
+        IReadOnlyList<CardType> types,
+        IReadOnlyList<PackDefinition> fallback)
     {
         const string Label = "packs.definitions";
         var packs = new List<PackDefinition>();
@@ -108,6 +151,16 @@ public sealed partial record HutConfig
             }
         }
 
+        foreach (var pack in packs)
+        {
+            var unknown = pack.Cards.FirstOrDefault(g => g.TypeId is { } id && types.All(t => t.Id != id));
+            if (unknown is not null)
+            {
+                throw new ConfigException(
+                    $"{Label} {pack.Id}: card type {unknown.TypeId} is no type of packs.card_types.");
+            }
+        }
+
         return packs;
     }
 
@@ -123,26 +176,46 @@ public sealed partial record HutConfig
         {
             var group = Require(item, JsonValueKind.Object, $"{where}: each entry of cards");
             var count = Needed(group, "count", $"{where}: cards.count", 1, PackConfig.MostCards);
-            if (Section(group, "odds", $"{where}: cards.odds") is not { } entries)
+            int? Optional(string key, int most) =>
+                group.TryGetProperty(key, out _) ? Needed(group, key, $"{where}: cards.{key}", 0, most) : null;
+            var typeId = Optional("type", byte.MaxValue);
+            var from = Optional("overall_min", StarterSquad.HighestRating);
+            var to = Optional("overall_max", StarterSquad.HighestRating);
+            if (from > to)
+            {
+                throw new ConfigException($"{where}: cards.overall_min must not be above cards.overall_max.");
+            }
+
+            var ranged = typeId is not null || from is not null || to is not null;
+            var odds = new List<BandOdds>();
+            if (Section(group, "odds", $"{where}: cards.odds") is { } entries)
+            {
+                foreach (var entry in entries.EnumerateObject())
+                {
+                    var weight = Needed(entries, entry.Name, $"{where}: odds.{entry.Name}", 0, PackConfig.LargestWeight);
+                    if (odds.Any(o => o.Band == entry.Name))
+                    {
+                        throw new ConfigException($"{where}: odds names '{entry.Name}' twice.");
+                    }
+
+                    odds.Add(new BandOdds(entry.Name, weight));
+                }
+            }
+            else if (!ranged)
             {
                 throw new ConfigException($"{where}: cards.odds is missing.");
             }
 
-            var odds = new List<BandOdds>();
-            foreach (var entry in entries.EnumerateObject())
+            // Odds may be left out only by a group that names a type or a rating range.
+            if (odds.Count > 0 || !ranged)
             {
-                var weight = Needed(entries, entry.Name, $"{where}: odds.{entry.Name}", 0, PackConfig.LargestWeight);
-                if (odds.Any(o => o.Band == entry.Name))
+                if (!odds.Any(o => o.Weight > 0))
                 {
-                    throw new ConfigException($"{where}: odds names '{entry.Name}' twice.");
+                    throw new ConfigException($"{where}: odds needs at least one weight above 0.");
                 }
-
-                odds.Add(new BandOdds(entry.Name, weight));
             }
 
-            groups.Add(odds.Any(o => o.Weight > 0)
-                ? new PackCards(count, odds)
-                : throw new ConfigException($"{where}: odds needs at least one weight above 0."));
+            groups.Add(new PackCards(count, odds, typeId, from, to));
         }
 
         var total = groups.Sum(g => g.Count);
