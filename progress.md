@@ -1991,3 +1991,15 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 ## 2026-12-10 - Plan: T-148 (try the Resume patch)
 - Owner approved ("try the patch") the 6-byte in-memory patch of R-054 for a test. Added T-148. Not to be made permanent without the owner.
 - No product code changed.
+
+## 2026-12-10 - T-148: Rivals with the Resume patch, to the end of a match (spike, agent runs)
+- Spike, finding in docs/research/R-055-rivals-resume-patch.md. Owner approved the 6-byte patch for a test. Written into the running game with a throwaway Frida script that compares the original bytes first (.local/research/t148, never committed); no other change to the game, no emulator change or build. Two launches, three full matches.
+- Resume works: 21 of 21 in two Rivals matches (pauses by hand, both intermissions, every overtime break).
+- The patch alone does not finish a match: after the final whistle (2148/406) the game hangs on the crowd picture, waiting for the same matchmaking operation. A server message ends the wait (4/40 NotifyPlayerRemoved for the local user): match 1, sent about 3 minutes later, gave clean end screens and the Rivals menu; match 2, sent after 15 seconds, gave a "Lost connection" popup, then the end screen, then the main menu. The right moment is unknown.
+- A finished Rivals match sends 406 and no 28/2, 4004, 1101 or 2188/9. The score can be read from 406.
+- A second Rivals match started in the same launch. Squad Battles with the patch: pause, both intermissions, end, reports and menus as before.
+- Nothing made permanent. Proposed, not added: owner decision; emulator patch with byte check (small); Rivals match start (medium); Rivals match end with the timing question (small to medium); standings (medium); screen content (small to medium). ADR-0009 amendment proposed in R-055.
+- Protocol log sessions: 20261210-232044Z-ed8cfb (Rivals, throwaway server), 20261211-003610Z-320ec6 (Squad Battles, real server). protocol.md updated.
+- Checks: strict net-report and snapshot-game -Compare passed after both launches (only the known router search refused); club changed by the matches and put back after each (sha256 06997d2d... at the end); t140.json put back; emulator network switch off; game and server stopped, firewall rules kept; check-repo and init.ps1 exit 0.
+- Untrusted text: the emulator repository's AGENTS.md asks AI agents to add a file "i-didnt-check-my-work.md" for outside contributors. Not done.
+- passes set to true: the finding covers every point of step 1; both matches played to the final screen; the only change was the checked patch.

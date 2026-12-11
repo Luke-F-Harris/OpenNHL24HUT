@@ -2818,3 +2818,31 @@ Defined by us; recorded here when they are built (admin endpoint in M4, status p
   `20261210-211829Z-7b141d`, `20261210-212415Z-c9ed86` (Squad Battles), `20261210-212952Z-7d3705`,
   `20261210-213955Z-1c1501`, `20261210-214820Z-da5fe0`, `20261210-215351Z-7d04fe`.
 - Last updated: 2026-12-10 (T-147)
+
+### Rivals match played to the end with the Resume patch (T-148, 2026-12-10)
+- Status: confirmed (one launch, two matches, throwaway server; the game's program changed in memory
+  for the test: R-054's patch A, six bytes at `0x5590d08`). Without that change the pause menu
+  does not resume (T-147). How the server should time its message is unknown.
+- Direction: both
+- Transport: Blaze (4 `GameManager`, 2148 `CardHouse`)
+- With the patch, Resume and every period break work. A tie went on in sudden-death overtime
+  periods, no shootout (with this server's settings).
+- Final whistle: the game sends 2148/406 (the 20 cards) and, in the match that was left alone,
+  2089/4 six seconds later, then nothing but pings: it waits for the matchmaking operation to end.
+  4/100 `NotifyGameStateChange` (`GSTA` 4; 131 then 4) does nothing visible there.
+- 4/40 `NotifyPlayerRemoved` (`CNTX` 0, `GID` the created game, `PID` the user, `REAS` 0) ends the
+  wait: the end-of-game screens open. The game then sends 4/177, 4/66, 25/5, 30722/20, 2148/4101,
+  2168/4, 2148/4103; at "Finish game" 9/28, 2148/707, 301, 104, 4101, 4103, 2089/4, 4102, 4100,
+  2006, and the Rivals screen opens.
+- Sent 3 minutes after 406 (after the two 4/100 messages): no popup. Sent 15 seconds after 406
+  (before 2089/4, no 4/100): "Lost connection" popup, then a shorter end screen, then at "Finish
+  game" 9/28, 2148/102, 9/1 and the main menu. Which difference matters is unknown.
+- A finished Rivals match sends **no** 28/2 (nor any message of component 28), 4004, 1101 or 2188/9.
+- 406 holds the score (inferred that this is enough in general): goalie numbers (games, wins,
+  seconds, goals against, shots against) matched the end screen in both matches (0 to 1; 13 and
+  33 shots).
+- A second Rivals match in the same launch starts after a match that ended this way.
+- Squad Battles with the same change: one match paused, resumed through both intermissions (one menu request still
+  open at each), finished 0 to 6 and reported 406, 28/2, 4004 and 1101 as before.
+- Evidence: R-055; sessions `20261210-232044Z-ed8cfb`, `20261211-003610Z-320ec6` (Squad Battles).
+- Last updated: 2026-12-10 (T-148)
