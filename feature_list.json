@@ -1836,7 +1836,7 @@
       "An existing club database is moved to the new schema with a copy kept, and keeps its content.",
       "docs are updated (docs/protocol.md for protocol knowledge, the AGENTS.md command table for new commands); check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-153",

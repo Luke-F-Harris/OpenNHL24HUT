@@ -2007,3 +2007,12 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 ## 2026-12-11 - Plan: T-149 to T-153 (Rivals, permanent); ADR-0009 amended
 - Owner: "yes make it permanant add your taks and start working on them. if subsets of the tasks can be worked on in parrallel, do that. use subagents." Added T-149 (emulator patch), T-150 (match start), T-151 (match end), T-152 (ladder), T-153 (screen content). ADR-0009 amended: the six-byte patch in memory, and the removal message after a Rivals match.
 - No product code changed.
+
+## 2026-12-11 - T-152: the local Rivals ladder and its storage
+- Built ADR-0006: rules in src/Hut.Core/Rivals, settings in the new section "rivals" of config/hut.jsonc (period_matches with the ADR's comment; rewards are placeholders), storage in club.db schema 5 (tables ladder, ladder_match, period_history), standings in `Hut.Admin -- club`. The server does not call the ladder yet. No game run.
+- For T-151: `new RivalsLadder(store, catalogPath, config.Ladder, config.Packs, config.StarterClub).Apply(matchId, LadderResult.Win | RegulationLoss | OvertimeLoss | Abandoned)` counts a match once. To keep score and match coins, call ClubStore.RecordResult first, then Apply. For an abandoned match (EndOpenMatch returned Abandoned) call Apply with Abandoned. Only ranked matches of mode 73 count, so matches.mode_kinds needs "73": "ranked". Opponent generator: `ForOpponent()` gives division, streak and strength bonus.
+- Choices where ADR-0006 is silent: the streak runs on across periods; the period reward is that of the division played in; the reward tiers' middle boundary is a setting (upper_reward_tier_from, 0.5); earlier ended Rivals matches never counted are counted before the one asked for.
+- Not built (proposals, no tasks added): void-match (REQ-023), the local status page (REQ-050), the CPU difficulty table (REQ-043, T-153).
+- Migration checked on a copy of the owner's club of 2026-12-08: schema 4 to 5, every existing row unchanged, the copy taken before it equals the original; the original file's sha256 unchanged (06997d2d...).
+- Checks: scripts/init.ps1 exit 0 (tests, script tests, check-repo) in a fresh clone of the branch. It fails in a git worktree only at the hook step (install-hooks.ps1 expects .git to be a folder); not changed here.
+- passes set to true.
