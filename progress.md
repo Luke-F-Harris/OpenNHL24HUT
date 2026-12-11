@@ -2015,6 +2015,14 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Not built (proposals, no tasks added): void-match (REQ-023), the local status page (REQ-050), the CPU difficulty table (REQ-043, T-153).
 - Migration checked on a copy of the owner's club of 2026-12-08: schema 4 to 5, every existing row unchanged, the copy taken before it equals the original; the original file's sha256 unchanged (06997d2d...).
 - Checks: scripts/init.ps1 exit 0 (tests, script tests, check-repo) in a fresh clone of the branch. It fails in a git worktree only at the hook step (install-hooks.ps1 expects .git to be a folder); not changed here.
+
+## 2026-12-11 - T-150: server starts a Rivals match (build, agent runs)
+- Built: the real server answers the Rivals create-game chain of R-051 (2072/50 first "set up a CPU game", 340, 4/1 for the one user, 2072/10 mode 0, 4/3, 4/65, 4/15 without the pre-game state, 2072/490, 2072/50 "play a local game"), writes a generated CPU opponent into the other side (team, starting lines, the player's strategies), serves its squad (707) and rivals info (4114), answers 4101, and stores 2188/8 mode 73 as a ranked match. New: Hut.Core\Opponents\MatchedOpponent (team near the active lineup's strength, REQ-041; no chemistry pass), Hut.Server\RivalsOpponents; settings blaze.card_house.rivals.opponent_band and first_opponent_user_id, matches.mode_kinds "73": "ranked".
+- For T-151: the ladder's opponent bonus goes into the `targetBonus` argument of RivalsOpponents (Program.cs); the open match is ranked mode 73 with opponent place 0; 406 is still an empty success; GameManagerHandlers.Groups holds the Rivals game (`HasOwnGame`, `RivalsOpponentOf`) for the removal message (4/40, GameGroupReplies.PlayerRemoved). Until then a finished Rivals match hangs after the whistle and is stored as an abandoned loss at the next match or sign-in.
+- Game run 1 (agent, protocol session 20261211-012758Z-4cefc9, emulator log 20261211-012801-087Z, T-149's patched build): Play now, saved lineup, setup showed "Local Bears" as CPU, match started and ran into the 1st period (clock 11:53 at the pause), pause menu opened, 4101 answered; match 5 stored as mode 73 ranked, opponent overall 80 against our 80. Resume and the end of the match not tried (T-149, T-151).
+- Game run 2 (agent, session 20261211-013604Z-6a66ac, emulator log 20261211-013606-714Z): a Squad Battles match started; match 5 had become an abandoned loss at the sign-in.
+- Checks: dotnet test all pass; strict net-report exit 0 for both emulator logs; snapshot-game -Compare exit 0; club put back byte for byte from .local\owner-test\2026-12-08\club-before-t140.db (sha256 06997d2d...); emulator network switch off; game and server stopped, firewall rules kept; game.lock released.
+- Seen, not changed: `Hut.Admin club` prints "opponent 0" for a Rivals match; the Rivals screen still shows "Games remaining 0" (T-153).
 - passes set to true.
 
 

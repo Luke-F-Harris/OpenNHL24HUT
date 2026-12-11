@@ -2848,3 +2848,36 @@ Defined by us; recorded here when they are built (admin endpoint in M4, status p
   (`emulator\README.md`, "Rivals resume patch").
 - Evidence: R-055; sessions `20261210-232044Z-ed8cfb`, `20261211-003610Z-320ec6` (Squad Battles).
 - Last updated: 2026-12-11 (T-149)
+
+### Rivals match start as our server answers it (T-150)
+- Status: confirmed (agent game runs, our server): a Rivals match started from Play now against the generated opponent with the saved lineup, ran about three minutes of real time into the first period, and the pause menu opened. The end of a match was not reached. What EA sends is unknown.
+- Direction: both
+- Transport: Blaze (2072 `GameSetup`, 4 `GameManager`, 2148 `CardHouse`, 2188 match registration)
+- The order of requests and replies is that of the T-144 entry (R-051). What our server sends:
+- Rivals setup (`gamestateinfo` mode 67): 2072/100 for a side with custom team 0 gets the setup's
+  generated opponent: `teaminfo_<side>` `-1,0,<opponent>,-1,0,-1,0,-1`, `startinglinesinfo_<side>`
+  `4,0`, `challengeinfo` `1`. A 2072/400 is also written to the other side's `strategiesinfo`.
+- Opponent: one per setup group, user number `blaze.card_house.rivals.first_opponent_user_id` plus the
+  group number (modulo 100000), strength within `opponent_band` of the active lineup's (no division or
+  streak bonus yet). 707 for that user gives its squad; 4114 gives `DVID` = the Rivals screen's
+  division, zero wins and losses (also for the local user while a Rivals setup is open).
+- 2072/50 in the setup group: `MMRL` [16]; in the game's own game: `MMRL` [17]. Both with `ATRL`
+  [`NAME` `NHL_PeriodLength`, `VALU` the settings' Rivals `period_length`].
+- 2072/340 (`GMTY` 1 only): the version reply.
+- 4/1: only from an open Rivals setup group with an opponent, `PLJD.PLDL` exactly the local user.
+  Reply `GID`, `JGS` 0; 4/20 with `GGTY` 0, `NTOP` 255, the group's attributes plus `GMCD.ATTR` plus
+  `NHL_RosterCRC` and `NHL_TunerCRC` copied from `SA_DESIRED_ROSTERCRC` and `SA_DESIRED_TUNERSETCRC`.
+- 2072/10 `GSGT` 0: the setup configuration, only while such a game exists.
+- 4/3 for that game: empty success, no notification. 4/15 for it: 4/71 and 4/30, no 4/100.
+- 2072/490 (`DGID` that game, `SGID` the setup group, `UID` the user): version reply naming the new
+  game, 4/90 and 4/80 for it; the new game is the open group from then on.
+- 2188/8 with `GMOD` 73: the opponent is that of the open game `GMID` (`EVID` is 0). Stored as a
+  ranked match. Any other `GMID` is refused.
+- 2148/4101 (the local user only): the fields of the T-144 entry with the settings' division, skill
+  rating, games remaining and two tiers; nothing played. 2089/4 is not answered.
+- Refused (REQ-054): 4/1 for anyone but the one user or outside such a setup, 4/3 or 490 for another
+  game or user, 340 with another game type, 4101 and 4114 for anyone else.
+- Not yet answered (T-151): the end of the match. 2148/406 gets an empty success, no result is
+  recorded, and without a 4/40 the game waits after the final whistle (T-148 entry).
+- Evidence: sessions `20261211-012758Z-4cefc9` (Rivals), `20261211-013604Z-6a66ac` (a Squad Battles match still starts); `RivalsStartTests`, `MatchedOpponentTests`.
+- Last updated: 2026-12-11 (T-150)
