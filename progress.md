@@ -2084,3 +2084,7 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Found: the post-match "progress towards milestones" is the game's Objectives screen in end-of-game mode, the first of three end tabs. The game asks 2168/4 (GetObjectivesInfo) after 4101 at match end and twice when the Rivals screen opens; our server answers an empty success. Rewards are paid through 2168/6 (CollectObjectivesRewards). Confirmed from the game's field tables and menu scripts; no reply or collect tried in a run. NHL 24's real milestone names, targets and rewards were not found (EA pages refused automated reads; nothing bypassed).
 - Proposed: its own requirement REQ-026 (SHOULD), our own milestone list in config, two new tables, counting per recorded match, rewards on collect, about 8 tasks. Nothing added.
 - Result: passes=true (the research and its verification steps are met; init.ps1 run in the main folder by the main session).
+
+## 2026-12-11 - Plan: T-158 (card types and event packs, research)
+- Owner, after checking nhlhutbuilder.com/NHL24 (pack guide empty, player pages show a Card Type per card, the Card Type list looks like the release events): research how card types map to events and packs, with NHL 27 as an analogy, and go from there. Added T-158 (read-only research).
+- No product code changed.

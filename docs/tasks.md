@@ -733,6 +733,7 @@ T-103 and T-104 added 2026-12-02, owner approved (after T-101). T-102 waits for 
 | T-155 | research | Rivals rewards by division in NHL 24 | 020, 021, 050 | T-153 |
 | T-156 | research | All HUT pack types of NHL 24 and what they gave | 021, 024 | T-153 |
 | T-157 | research | HUT milestones and the post-match milestone screen | 020, 024 | T-153 |
+| T-158 | research | Card types and event packs | 014, 021, 024 | T-156 |
 
 T-105 to T-109 added 2026-12-03, owner approved ("go ahead" after the M4 gate). Order:
 T-087, T-105, T-106, T-107, T-088, T-108, T-109, T-089, each by its own agent. The build
@@ -1164,6 +1165,13 @@ Order from here: T-136, T-137, T-135 (owner, 2026-12-07).
 - T-154 fixes (1). T-155 researches (2), T-156 the packs, T-157 the milestones; the support
   itself is planned from their findings (see M7+).
 - Research notes use public pages only, in our own words (ADR-0008); no bulk copying.
+
+### T-158 Research: Card types and event packs
+- Added 2026-12-11. Owner, after looking at nhlhutbuilder.com/NHL24 (the pack guide page is
+  empty; the player pages show a Card Type per card): the card types look like the events
+  cards were released in, perhaps each with its own pack; research how NHL 27 does it and go
+  from there. Builds on T-156 (R-058).
+- Output: `docs/research/R-060-card-types-and-event-packs.md`. Read-only; no code change.
 
 ### M6: Local Rivals
 - Strength formula and opponent generator with property tests (design 3.7).
