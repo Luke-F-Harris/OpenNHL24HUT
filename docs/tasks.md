@@ -734,6 +734,11 @@ T-103 and T-104 added 2026-12-02, owner approved (after T-101). T-102 waits for 
 | T-156 | research | All HUT pack types of NHL 24 and what they gave | 021, 024 | T-153 |
 | T-157 | research | HUT milestones and the post-match milestone screen | 020, 024 | T-153 |
 | T-158 | research | Card types and event packs | 014, 021, 024 | T-156 |
+| T-159 | build | Card types, type rules in the draw, special packs | 014, 021, 024 | T-158 |
+| T-160 | build (manual) | Game check: card type names show | 014, 021, 100, 111 | T-159 |
+| T-161 | build | Rivals reward table per R-057 | 020, 021, 050 | T-155 |
+| T-162 | build (manual) | Pick-one reward packs | 021, 024 | T-159, T-161 |
+| T-163 | planned | Milestones (REQ-026), not built now | 024, 026 | T-157 |
 
 T-105 to T-109 added 2026-12-03, owner approved ("go ahead" after the M4 gate). Order:
 T-087, T-105, T-106, T-107, T-088, T-108, T-109, T-089, each by its own agent. The build
@@ -1172,6 +1177,25 @@ Order from here: T-136, T-137, T-135 (owner, 2026-12-07).
   cards were released in, perhaps each with its own pack; research how NHL 27 does it and go
   from there. Builds on T-156 (R-058).
 - Output: `docs/research/R-060-card-types-and-event-packs.md`. Read-only; no code change.
+
+### T-159 to T-163: card types, packs, Rivals rewards, milestones
+- Added 2026-12-11. Owner approved the recommendations of R-057, R-058, R-059 and R-060:
+  (1) T-155 closed as "researched, numbers unknown"; T-154 stays open until the owner confirms
+  penalties; (2) card types are our OWN labels, about 10 types, stored as the card type number
+  PCTY; (3) start with reward packs and pick-one packs, not one store pack per type;
+  (4) keep the small price scale; (5) include a short game check that the game shows the type
+  names we send; (6) milestones are approved as SHOULD (REQ-026), planned only.
+- Order: T-159, T-160 (game check), T-161 (Rivals table), T-162 (pick-one packs), T-163 later.
+- T-163 planned steps (own milestone list; each becomes its own task id when scheduled):
+  M1 requirement REQ-026 text in requirements.md and the milestone list in config (about 8);
+  M2 two tables (progress per milestone, collected state) and a migration;
+  M3 counting rules per recorded match (pure code, property tests);
+  M4 reply of 2168/4 with the milestone groups and progress;
+  M5 collect 2168/6 pays coins or packs once;
+  M6 post-match milestone screen check run (game-test);
+  M7 admin status page and a reset command;
+  M8 docs: protocol.md entries and the owner guide.
+- No real player or game data is committed; config values are ours.
 
 ### M6: Local Rivals
 - Strength formula and opponent generator with property tests (design 3.7).

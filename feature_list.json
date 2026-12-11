@@ -1875,7 +1875,7 @@
       "docs/research/R-057-rivals-rewards.md lists, per division and tier, what NHL 24 gave (coins, pack names, player picks, items) with a confidence for each, states what is unknown, compares with the reward table in config/hut.jsonc and in ADR-0006, and proposes new values for our six divisions and four tiers and the config or code change needed. Sources are public web pages read politely (few requests, no login, no bypass of any block, no bulk download); nothing is copied wholesale: the note is in our own words, with each source's URL and what it was used for, and facts are marked confirmed (two or more independent sources, or the game itself), reported (one source) or unknown.",
       "No change to code, config or ADRs is made; check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-156",
@@ -1909,5 +1909,79 @@
       "No change to code, config or ADRs is made, and no real player names, screenshots or data tables are committed; check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
     "passes": true
+  },
+  {
+    "id": "T-159",
+    "milestone": "M7",
+    "description": "Card types and type rules in the pack draw, plus a few special packs in the store (owner decisions 2026-12-11 on R-060: our own labels, about 10 card types, stored as the card type number PCTY; reward packs and pick-one packs first, not one store pack per type; small price scale). Our own card_type table in config (id, name, rating range), a card_type column on cards (migration), PCTY sent for every card, the type names sent in the stock list (type 3), type rules in the pack draw in Hut.Core\\Packs (a slot can name a type and a rating range, or odds by type), and 3 to 5 special packs in the Special list of the store with small prices. No real player data or EA odds committed.",
+    "req_ids": [
+      "REQ-014",
+      "REQ-021",
+      "REQ-024"
+    ],
+    "verification_steps": [
+      "Tests first, then code: about 10 own card types load from config; migration adds the card type to cards and a club.db copy migrates; the draw obeys a type rule (slot type and rating range) in property tests; every card sent carries PCTY; the special packs appear in the store list with the small price scale.",
+      "dotnet test passes; no real player names or EA tables committed; check-repo.ps1 and scripts/init.ps1 exit 0; the in-game name check is T-160."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-160",
+    "milestone": "M7",
+    "description": "Game check that the card type names show: run (agent, game-test skill, lock file, club.db copied aside and restored) with a card of a custom type and look at the card screen and the pack opening for the type name we send in the type 3 list, and what happens when a type has no name (SDB_HUT_PLAYERTYPE<n>). Result written into a research or protocol note. Depends on T-159.",
+    "req_ids": [
+      "REQ-014",
+      "REQ-021",
+      "REQ-100",
+      "REQ-111"
+    ],
+    "verification_steps": [
+      "MANUAL (agent runs it through the game-test skill with the lock file, never touching a game or server the owner runs): a screenshot-free check by the agent that the card shows our type name; club.db copied aside before and restored after, game and server stopped at the end, strict net-report exit 0.",
+      "Result and the log lines are written to progress.md and the note; scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-161",
+    "milestone": "M7",
+    "description": "Rivals reward table per R-057 in config\\hut.jsonc: Basic, Silver and Gold packs by division and tier, top period (Division 1, 20 or more points) 8,000 coins plus two Gold packs, 10 matches per period kept (rivals.period_matches 10); each pack gets its own picture name where the game's pack art is known (R-058), otherwise the current one. Keeps the comment required by requirements 2.1 and a test that checks it.",
+    "req_ids": [
+      "REQ-020",
+      "REQ-021",
+      "REQ-050"
+    ],
+    "verification_steps": [
+      "rivals.rewards in config\\hut.jsonc holds the R-057 table for six divisions and four tiers; a test reads the table and checks every pack id exists in the store config, the top period pays 8,000 coins plus two Gold packs and the period length is 10 matches; the reward screens (4101 and the Rivals tabs) show distinct pack pictures where known.",
+      "dotnet test passes; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-162",
+    "milestone": "M7",
+    "description": "Pick-one reward packs (the game's choice packs: rounds and picks, commands 402 and 404 never seen in our logs per R-058). Start with a short spike run to see the game's request, then build the draw (pick 1 of 3 or 5 cards, optionally of a type from T-159) and use it as a reward for the top Rivals tiers. Depends on T-159.",
+    "req_ids": [
+      "REQ-021",
+      "REQ-024"
+    ],
+    "verification_steps": [
+      "Spike first: the agent run records what the game sends for a choice pack and what it needs back, written to docs/research; then tests first for the draw and the pick being stored once; the picked card lands in the club and the others are dropped.",
+      "dotnet test passes; club.db restored after any run; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-163",
+    "milestone": "M7",
+    "description": "Milestones (REQ-026, SHOULD, approved by the owner 2026-12-11), planned only, not built now. Our own milestone list in config (about 8 milestones, for example goals scored, wins, matches played, packs opened, coins earned), counted per recorded match, shown on the game's Objectives screen (2168/4) and paid through collect (2168/6), per R-059. The planned steps are listed in docs/tasks.md (T-163 steps M1 to M8); each becomes its own task id when scheduled.",
+    "req_ids": [
+      "REQ-024",
+      "REQ-026"
+    ],
+    "verification_steps": [
+      "Planned, not started: when scheduled, the steps M1 to M8 in docs/tasks.md are split into tasks with their own verification steps; until then passes stays false.",
+      "Nothing built or run for this entry; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
   }
 ]

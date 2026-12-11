@@ -2094,3 +2094,9 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Found: nhlhutbuilder.com lists 45 card types for NHL 24 (reported). Our catalog.db holds no card type (it is the roster of real players); the roster database has no HUT card or promotion table; so no per-type counts exist. The game stores a card type number (PCTY) per card and takes the names from a stock list the server sends (type 3), otherwise shows SDB_HUT_PLAYERTYPE<n> (confirmed, code). No public source shows a store pack per event: events paid choice packs, best-of packs and collectibles through objectives (reported). NHL 27 analogy: choice packs, loyalty pack, few store packs.
 - Proposed: our own card_type table, PCTY on cards, type rules in the draw, event packs in the Special list, then choice packs after a spike. Owner decisions listed in the note.
 - Result: passes=true after check-repo.ps1 and init.ps1 passed.
+
+## 2026-12-11 - Plan: T-159 to T-163 and T-155 closed
+- Owner approved all recommendations of R-057 to R-060. T-155 (Rivals rewards research) closed as "researched, numbers unknown": the real NHL 24 values per division are not readable on the open web; our table is a design choice.
+- T-154 stays open until the owner confirms a called penalty or offside.
+- Added tasks: T-159 (own card types, type rules in the pack draw, a few special packs), T-160 (game check that the type names show), T-161 (Rivals reward table per R-057, 10 matches per period), T-162 (pick-one reward packs), T-163 (milestones, REQ-026, planned only with about 8 steps listed in docs/tasks.md, passes=false).
+- Own labels only; no real player or game data committed. No code changed.
