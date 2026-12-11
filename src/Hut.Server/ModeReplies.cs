@@ -92,7 +92,10 @@ public static class ModeReplies
         [
             Number("GMTP", rivals.Match.GameType),
             Number("GPST", rivals.Match.GameplayStyle),
+            Number("ICNG", rivals.Match.Icing),
             Number("LNSZ", rivals.Match.LineupSize),
+            Number("OFFS", rivals.Match.Offsides),
+            Number("PENS", rivals.Match.Penalties),
             Number("PRCT", rivals.Match.PeriodCount),
             Number("PRLN", rivals.Match.PeriodLength),
             Number("SKLV", rivals.Match.SkillLevel),

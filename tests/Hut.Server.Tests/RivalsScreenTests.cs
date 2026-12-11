@@ -89,6 +89,17 @@ public sealed class RivalsScreenTests : IDisposable
         Assert.Equal(2, Number(Message(Send(State), "GMST"), "SKLV"));
     }
 
+    // R-056: the game reads a rule the reply leaves out as off.
+    [Fact]
+    public void The_match_settings_carry_the_rules_so_that_offsides_icing_and_penalties_are_called()
+    {
+        var match = Message(Send(State), "GMST");
+
+        Assert.NotEqual(0, Number(match, "ICNG"));
+        Assert.NotEqual(0, Number(match, "OFFS"));
+        Assert.NotEqual(0, Number(match, "PENS"));
+    }
+
     // The game picks the badge by the first tier, from the top, whose lowest points are reached.
     [Fact]
     public void The_tiers_list_the_four_of_the_division_highest_first_and_mark_the_current_one()

@@ -356,7 +356,18 @@
           "period_count": 3,
           "lineup_size": 5,
           "game_type": 0,
-          "gameplay_style": 0,
+          // The rules of the match (R-056). The game's own Rivals banner says "Game style:
+          // Competitive"; of the styles 0 Arcade, 1 Traditional, 2 Competitive, 3 Full sim the Rules
+          // page names the first two (checked), the third is the banner's. The rules below are sent
+          // with it: a rule left out is 0, off, which is why no offside, icing or penalty was called
+          // (Arcade with none of them in the first Rivals matches). Icing 0 off, 1 on, 2 no-touch,
+          // 3 hybrid; offsides 0 off, 1 on, 2 delayed; penalties 0 (none) to 4. The numbers are the
+          // order of the game's own names for them; the choice of hybrid icing, offsides on and
+          // penalties 2 is the usual NHL ruleset and is the owner's to change.
+          "gameplay_style": 2,
+          "icing": 3,
+          "offsides": 1,
+          "penalties": 2,
         },
         // The theme and its picture number (0 to 255), and the texts about the rules.
         "theme": 0,

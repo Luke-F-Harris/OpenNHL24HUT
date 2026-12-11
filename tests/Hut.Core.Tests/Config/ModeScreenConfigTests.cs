@@ -133,7 +133,7 @@ public sealed class ModeScreenConfigTests
         Assert.Equal((500, 10, 0, 0, 1), (rivals.SkillRating, rivals.GamesRemaining, rivals.Theme, rivals.ThemeAsset, rivals.RewardsErrorCode));
         Assert.Equal(new RivalsTierConfig(1, 1, "Local tier", 0, 100), rivals.CurrentTier);
         Assert.Equal(new RivalsTierConfig(2, 2, "Next tier", 100, 200), rivals.NextTier);
-        Assert.Equal(new RivalsMatchConfig(2, 5, 3, 5, 0, 0), rivals.Match);
+        Assert.Equal(new RivalsMatchConfig(2, 5, 3, 5, 0, 2, 3, 1, 2), rivals.Match);
         Assert.Equal(("Local rules", "Rules"), (rivals.RulesText, rivals.RulesButtonText));
     }
 

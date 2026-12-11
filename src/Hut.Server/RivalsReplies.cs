@@ -41,7 +41,10 @@ public sealed class RivalsReplies(RivalsConfig screens, LadderConfig rules, Pack
             [
                 Number("GMTP", screens.Match.GameType),
                 Number("GPST", screens.Match.GameplayStyle),
+                Number("ICNG", screens.Match.Icing),
                 Number("LNSZ", screens.Match.LineupSize),
+                Number("OFFS", screens.Match.Offsides),
+                Number("PENS", screens.Match.Penalties),
                 Number("PRCT", screens.Match.PeriodCount),
                 Number("PRLN", screens.Match.PeriodLength),
                 Number("SKLV", rules.Difficulty(standing.Division)),

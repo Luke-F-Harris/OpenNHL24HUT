@@ -234,10 +234,10 @@ public sealed class ModeScreenTests : IDisposable
         Assert.Empty(placement.Items);
 
         var match = Assert.IsType<TdfStruct>(Value(body, "GMST"));
-        AssertTags(match, "GMTP", "GPST", "LNSZ", "PRCT", "PRLN", "SKLV");
-        // The screen of the run showed "5v5, Arcade, 5 minutes" for these.
+        AssertTags(match, "GMTP", "GPST", "ICNG", "LNSZ", "OFFS", "PENS", "PRCT", "PRLN", "SKLV");
+        // 5v5 and 5 minutes as the screen of the run showed; the style and the rules are R-056.
         Assert.Equal(
-            (0, 0, 5, 3, 5, 2),
+            (0, 2, 5, 3, 5, 2),
             (Number(match, "GMTP"), Number(match, "GPST"), Number(match, "LNSZ"), Number(match, "PRCT"),
                 Number(match, "PRLN"), Number(match, "SKLV")));
 
@@ -256,7 +256,8 @@ public sealed class ModeScreenTests : IDisposable
                 "current_tier": { "tier": 3, "asset": 4, "name": "Made-up now", "min_points": 10, "max_points": 20 },
                 "next_tier": { "tier": 5, "asset": 6, "name": "Made-up next", "min_points": 20, "max_points": 40 },
                 "match": { "skill_level": 3, "period_length": 4, "period_count": 1, "lineup_size": 3,
-                           "game_type": 1, "gameplay_style": 2 },
+                           "game_type": 1, "gameplay_style": 2,
+                           "icing": 2, "offsides": 2, "penalties": 4 },
                 "theme": 11, "theme_asset": 12, "rules_text": "Made-up rules", "rules_button_text": "Made-up button"
             } } } }
             """).Send(RivalsState).Body();
@@ -275,6 +276,21 @@ public sealed class ModeScreenTests : IDisposable
             (1, 2, 3, 1, 4, 3),
             (Number(match, "GMTP"), Number(match, "GPST"), Number(match, "LNSZ"), Number(match, "PRCT"),
                 Number(match, "PRLN"), Number(match, "SKLV")));
+        // The rules of the match (R-056).
+        Assert.Equal((2, 2, 4), (Number(match, "ICNG"), Number(match, "OFFS"), Number(match, "PENS")));
+    }
+
+    [Fact]
+    public void The_shipped_rivals_rules_call_icing_offsides_and_penalties()
+    {
+        // R-056: the first Rivals matches sent none of the three rules, which the game reads as off.
+        var body = Start().Send(RivalsState).Body();
+
+        var match = Assert.IsType<TdfStruct>(Value(body, "GMST"));
+        Assert.Equal(2, Number(match, "GPST"));
+        Assert.NotEqual(0, Number(match, "ICNG"));
+        Assert.NotEqual(0, Number(match, "OFFS"));
+        Assert.NotEqual(0, Number(match, "PENS"));
     }
 
     [Theory]

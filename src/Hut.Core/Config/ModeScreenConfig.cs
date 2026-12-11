@@ -89,9 +89,16 @@ public sealed record SquadBattlesConfig(
 /// <summary>One of the two tiers of the Rivals user state.</summary>
 public sealed record RivalsTierConfig(int Tier, int Asset, string Name, int MinPoints, int MaxPoints);
 
-/// <summary>The match settings of the Rivals user state, which the Rivals screen shows (R-010, R-036).</summary>
+/// <summary>
+/// The match settings of the Rivals user state, which the Rivals screen shows (R-010, R-036). The
+/// last three are the rules of the match (R-056): a rule the reply leaves out is "off" (0), so
+/// without them no penalty, offside or icing is called. Values as the game names them in its
+/// type tables: icing 0 off, 1 on, 2 no-touch, 3 hybrid; offsides 0 off, 1 on, 2 delayed;
+/// penalties 0 to 4 (0 none).
+/// </summary>
 public sealed record RivalsMatchConfig(
-    int SkillLevel, int PeriodLength, int PeriodCount, int LineupSize, int GameType, int GameplayStyle);
+    int SkillLevel, int PeriodLength, int PeriodCount, int LineupSize, int GameType, int GameplayStyle,
+    int Icing, int Offsides, int Penalties);
 
 /// <summary>
 /// What the Rivals replies hold (T-112, R-036 sections 1 and 3): the user state (4103) and the
@@ -135,7 +142,7 @@ public sealed record RivalsConfig(
         10,
         new(1, 1, "Local tier", 0, 100),
         new(2, 2, "Next tier", 100, 200),
-        new(2, 5, 3, 5, 0, 0),
+        new(2, 5, 3, 5, 0, 2, 3, 1, 2),
         0,
         0,
         "Local rules",
@@ -293,7 +300,10 @@ public sealed partial record HutConfig
                 Setting("period_count", fallback.Match.PeriodCount),
                 Setting("lineup_size", fallback.Match.LineupSize),
                 Setting("game_type", fallback.Match.GameType),
-                Setting("gameplay_style", fallback.Match.GameplayStyle)),
+                Setting("gameplay_style", fallback.Match.GameplayStyle),
+                Setting("icing", fallback.Match.Icing),
+                Setting("offsides", fallback.Match.Offsides),
+                Setting("penalties", fallback.Match.Penalties)),
             Value("theme", fallback.Theme, byte.MaxValue),
             Value("theme_asset", fallback.ThemeAsset, byte.MaxValue),
             Text(section, "rules_text", fallback.RulesText, $"{Label}.rules_text"),
