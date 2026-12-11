@@ -56,6 +56,8 @@ public static partial class CardHouseHandlers
     public const ushort GetStockInfo = 819;
     public const ushort GetCardEnhancementInfo = 5002;
     public const ushort CreatePack = 401;
+    public const ushort ChoosePack = 402;
+    public const ushort ConfirmPicks = 404;
     public const ushort PurchasePack = 412;
     public const ushort GetUnopenedPacks = 413;
     public const ushort StoreGetPackTypes = 808;
@@ -200,6 +202,9 @@ public static partial class CardHouseHandlers
             // The store (R-038, T-126).
             [(Component, StoreGetPackTypes)] = request => shop.PackTypes(request.Body),
             [(Component, PurchasePack)] = request => shop.Buy(request.Body),
+            // The picks of a pick-one pack (T-162).
+            [(Component, ChoosePack)] = request => shop.Choose(request.Body),
+            [(Component, ConfirmPicks)] = request => shop.Confirm(request.Body),
             [(Component, GetUnopenedPacks)] = request => shop.Unopened(request.Body),
             [(Component, MoveCards)] = request => shop.Move(request.Body),
             // The item inbox and quick sell (R-038, T-127).

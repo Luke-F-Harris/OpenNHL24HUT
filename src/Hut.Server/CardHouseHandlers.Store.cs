@@ -42,7 +42,7 @@ public static partial class CardHouseHandlers
         public BlazeReply PackTypes(TdfStruct body) => With(body, (_, club) => new BlazeReply(
             StoreReplies.PackTypes(
                 club.Coins,
-                packs.Packs.Select(p => new ListedPack(
+                packs.Packs.Where(p => !p.RewardOnly).Select(p => new ListedPack(
                     p.Id, p.Name, p.Description, p.Art, (int)p.Section, p.Price, p.CardCount, 0)),
                 club.UnopenedPacks.Count,
                 Now()),
@@ -93,6 +93,20 @@ public static partial class CardHouseHandlers
                 return No($"the catalog gives {cards.Count} of the {pack.Cards.Count} cards of ticket {ticket}");
             }
 
+            // A pick-one pack is only shown here: it opens when the picks are confirmed (T-162).
+            if (packs.Find(pack.Definition)?.Choice is { } choice)
+            {
+                return new BlazeReply(
+                    StoreReplies.Offered(
+                        PlayerCards.All(cards, config.CardHouseCardGrade, config.CardHousePlayerType, c => packs.QuickSellValue(c.Player.Overall)),
+                        club.Coins,
+                        ticket,
+                        club.UnopenedPacks.Count,
+                        Now(),
+                        choice.Picks),
+                    Note: $"ticket {ticket} is a pick-one pack: {cards.Count} cards offered, {choice.Picks} to keep, nothing opened yet (T-162)");
+            }
+
             var opened = shop.Open(ticket);
             return opened.Kind == OpeningKind.Opened
                 ? new BlazeReply(
@@ -105,6 +119,79 @@ public static partial class CardHouseHandlers
                     Note: $"ticket {ticket} opened: the cards stored at its purchase, now in the inbox (R-038, T-126)")
                 : No($"the pack of ticket {ticket} cannot be opened: {opened.Kind}");
         });
+
+        // 402: the game sends it after 404 with the same picks (T-162 run, R-061). Before the picks
+        // are confirmed they are only checked; after, the kept cards are sent again and nothing
+        // changes, so the picks are stored once, at 404.
+        public BlazeReply Choose(TdfStruct body) => With(body, (_, club) =>
+        {
+            if (Picked(body, club) is { } picked)
+            {
+                return new BlazeReply(Note: $"ticket {Integer(body, "ENT")}: {picked.Picks.Count} picks accepted, not yet stored (T-162)");
+            }
+
+            var ticket = Integer(body, "ENT");
+            if (Field(body, "CRDS")?.Value is TdfList list
+                && club.Packs.FirstOrDefault(p => p.Ticket == ticket && p.OpenedAt is not null) is { } done
+                && packs.Find(done.Definition)?.Choice is not null
+                && list.Items.OfType<TdfInteger>().Select(i => i.Value).Order().SequenceEqual(done.Cards.Select(c => c.Id).Order()))
+            {
+                var cards = Cards(done.Cards.Select(c => (c.Id, c.CatalogId, c.Type)).ToList());
+                return new BlazeReply(
+                    StoreReplies.Opened(
+                        PlayerCards.All(cards, config.CardHouseCardGrade, config.CardHousePlayerType, c => packs.QuickSellValue(c.Player.Overall)),
+                        club.Coins,
+                        ticket,
+                        club.UnopenedPacks.Count,
+                        Now()),
+                    Note: $"ticket {ticket}: the picks were stored at 404, the kept cards sent again (T-162)");
+            }
+
+            return No("the picks are not the cards of a pick-one pack");
+        });
+
+        // 404: confirms the picks. The picked cards go to the inbox, the others are dropped, once.
+        public BlazeReply Confirm(TdfStruct body) => With(body, (shop, club) =>
+        {
+            if (Picked(body, club) is not { } picked)
+            {
+                return No("the picks are not the cards of an unopened pick-one pack");
+            }
+
+            var opened = shop.ConfirmPicks(picked.Pack.Ticket, picked.Picks, picked.Allowed);
+            if (opened.Kind != OpeningKind.Opened)
+            {
+                return No($"the picks of ticket {picked.Pack.Ticket} cannot be stored: {opened.Kind}");
+            }
+
+            var cards = Cards(opened.Pack!.Cards.Select(c => (c.Id, c.CatalogId, c.Type)).ToList());
+            return new BlazeReply(
+                StoreReplies.Opened(
+                    PlayerCards.All(cards, config.CardHouseCardGrade, config.CardHousePlayerType, c => packs.QuickSellValue(c.Player.Overall)),
+                    opened.Coins,
+                    picked.Pack.Ticket,
+                    opened.Unopened,
+                    Now()),
+                Note: $"ticket {picked.Pack.Ticket}: {cards.Count} picked cards stored in the inbox, the others dropped (T-162)");
+        });
+
+        // The pack and the card numbers of a pick request, when they fit an unopened pick-one pack.
+        private (SavedPack Pack, IReadOnlyList<long> Picks, int Allowed)? Picked(TdfStruct body, SavedClub club)
+        {
+            if (Field(body, "CRDS")?.Value is not TdfList { Items.Count: > 0 } list
+                || !list.Items.All(item => item is TdfInteger)
+                || club.UnopenedPacks.FirstOrDefault(p => p.Ticket == Integer(body, "ENT")) is not { } pack
+                || packs.Find(pack.Definition)?.Choice is not { } choice)
+            {
+                return null;
+            }
+
+            var picks = list.Items.Select(item => ((TdfInteger)item).Value).ToList();
+            return picks.Count == choice.Picks && picks.Distinct().Count() == picks.Count
+                && picks.All(id => pack.Cards.Any(c => c.Id == id))
+                ? (pack, picks, choice.Picks)
+                : null;
+        }
 
         public BlazeReply Unopened(TdfStruct body) => With(body, (shop, _) =>
         {
@@ -199,7 +286,8 @@ public static partial class CardHouseHandlers
                 StoreReplies.UnopenedSection,
                 definition?.Price ?? 0,
                 pack.Cards.Count,
-                pack.Ticket);
+                pack.Ticket,
+                definition?.Choice?.Picks ?? 0);
         }
 
         // The stored cards (number, catalog player) with their players; a card the catalog gives no

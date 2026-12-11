@@ -404,6 +404,66 @@ public sealed class PackStorageTests : IDisposable
     }
 
     [Fact]
+    public void Confirming_the_picks_of_a_pick_one_pack_keeps_only_the_picked_card_once()
+    {
+        var (store, packs, _) = Club();
+        var bought = packs.Buy(Cheap).Pack!;
+        var ledger = store.Ledger().Count;
+        var pick = bought.Cards[1];
+
+        var opening = packs.ConfirmPicks(bought.Ticket, [pick.Id], 1);
+
+        Assert.Equal((OpeningKind.Opened, 0), (opening.Kind, opening.Unopened));
+        Assert.Equal([pick], opening.Pack!.Cards);
+        Assert.Equal([pick.Id], packs.Inbox().Select(c => c.Id));
+        Assert.Equal([1L, 2, 3], packs.Collection().Select(c => c.Id));
+        // The cards not picked are in no list of the club, and the pack keeps only the picked one.
+        Assert.Single(ClubStore.Open(DbPath).Load()!.Packs.Single(p => p.Ticket == bought.Ticket).Cards);
+        Assert.Equal(ledger, store.Ledger().Count);
+
+        var before = Dump();
+        var again = packs.ConfirmPicks(bought.Ticket, [pick.Id], 1);
+        var other = packs.ConfirmPicks(bought.Ticket, [bought.Cards[0].Id], 1);
+        Assert.Equal((OpeningKind.AlreadyOpened, OpeningKind.AlreadyOpened), (again.Kind, other.Kind));
+        Assert.Equal(before, Dump());
+        store.Verify();
+    }
+
+    [Fact]
+    public void Picks_that_are_not_the_packs_cards_or_not_the_allowed_number_change_nothing()
+    {
+        var (_, packs, _) = Club();
+        var bought = packs.Buy(Cheap).Pack!;
+        var before = Dump();
+
+        Assert.Equal(OpeningKind.BadPicks, packs.ConfirmPicks(bought.Ticket, [bought.Cards[0].Id + 100], 1).Kind);
+        Assert.Equal(OpeningKind.BadPicks, packs.ConfirmPicks(bought.Ticket, [], 1).Kind);
+        Assert.Equal(OpeningKind.BadPicks, packs.ConfirmPicks(bought.Ticket, [bought.Cards[0].Id, bought.Cards[1].Id], 1).Kind);
+        Assert.Equal(OpeningKind.BadPicks, packs.ConfirmPicks(bought.Ticket, [bought.Cards[0].Id, bought.Cards[0].Id], 2).Kind);
+        Assert.Equal(OpeningKind.UnknownTicket, packs.ConfirmPicks(bought.Ticket + 9, [bought.Cards[0].Id], 1).Kind);
+        Assert.Equal(before, Dump());
+        Assert.Single(packs.Unopened());
+    }
+
+    [Fact]
+    public void A_reward_only_pack_cannot_be_bought()
+    {
+        var (store, _, _) = Club();
+        var packs = new PackService(
+            store,
+            CatalogPath,
+            Config with
+            {
+                Packs = [.. Config.Packs, new(9, "Reward", "Made up", "art", PackSection.Special, 0, [new(3, [new("low", 1)])], new ChoiceRules(1), true)],
+            },
+            StarterSquadConfig.Default,
+            () => ++seed);
+
+        Assert.Equal(PurchaseKind.UnknownPack, packs.Buy(9).Kind);
+        Assert.Empty(packs.Unopened());
+    }
+
+    [Fact]
     public void A_new_club_has_none_of_the_old_ones_packs_and_tickets_are_not_given_again()
     {
         var (store, packs, _) = Club();

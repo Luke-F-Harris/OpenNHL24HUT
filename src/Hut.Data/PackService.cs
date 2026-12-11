@@ -28,7 +28,7 @@ public sealed class PackService(
     /// <exception cref="ClubStoreException">The club database failed; nothing changed.</exception>
     public PackPurchase Buy(long pack)
     {
-        if (config.Find(pack) is not { } definition)
+        if (config.Find(pack) is not { RewardOnly: false } definition)
         {
             var club = store.Load();
             return new PackPurchase(PurchaseKind.UnknownPack, null, club?.Coins ?? 0, club?.UnopenedPacks.Count ?? 0);
@@ -45,6 +45,11 @@ public sealed class PackService(
     /// <summary>Opens a bought pack, once: its stored cards go to the inbox. Nothing is drawn.</summary>
     /// <exception cref="ClubStoreException">The club database failed; nothing changed.</exception>
     public PackOpening Open(long ticket) => store.OpenPack(ticket);
+
+    /// <summary>Opens a pick-one pack of this ticket with the cards kept (T-162); see <see cref="ClubStore.ConfirmPicks"/>.</summary>
+    /// <exception cref="ClubStoreException">The club database failed; nothing changed.</exception>
+    public PackOpening ConfirmPicks(long ticket, IReadOnlyList<long> picks, int allowed) =>
+        store.ConfirmPicks(ticket, picks, allowed);
 
     /// <summary>The bought packs that are not opened, oldest first.</summary>
     public IReadOnlyList<SavedPack> Unopened() => store.Load()?.UnopenedPacks ?? [];

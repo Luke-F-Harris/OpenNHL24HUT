@@ -1968,7 +1968,7 @@
       "Spike first: the agent run records what the game sends for a choice pack and what it needs back, written to docs/research; then tests first for the draw and the pick being stored once; the picked card lands in the club and the others are dropped.",
       "dotnet test passes; club.db restored after any run; check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-163",

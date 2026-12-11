@@ -46,6 +46,9 @@ public enum OpeningKind
     Opened,
     UnknownTicket,
     AlreadyOpened,
+
+    /// <summary>A pick is not one of the pack's cards, or there are not exactly as many as the pack allows.</summary>
+    BadPicks,
 }
 
 /// <summary>What an opening did.</summary>

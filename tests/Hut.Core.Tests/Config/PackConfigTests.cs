@@ -53,7 +53,7 @@ public class PackConfigTests
         var packs = PackConfig.Default;
 
         Assert.NotEmpty(packs.Packs);
-        foreach (var pack in packs.Packs)
+        foreach (var pack in packs.Packs.Where(p => !p.RewardOnly))
         {
             // A group without odds (a type or a range) is valued at its best: a card at the top of its range.
             var best = pack.Cards.Sum(group => group.Odds.Count == 0
@@ -202,6 +202,34 @@ public class PackConfigTests
     [InlineData(""", "cards": [ { "count": 1, "odds": { "low": 1 }, "overall_min": 90, "overall_max": 80 } ] """)]
     [InlineData(""", "cards": [ { "count": 1, "overall_max": 100 } ] """)]
     public void A_wrong_typed_slot_is_refused(string fields) =>
+        Assert.Throws<ConfigException>(() => Parse(Pack(fields)));
+
+    [Fact]
+    public void A_pick_one_reward_pack_is_read_with_no_price()
+    {
+        var pack = Assert.Single(Parse("""
+            { "packs": { "definitions": [ { "id": 7, "name": "A pick", "description": "Made up",
+              "art": "card_pack_0_0", "section": "special", "reward_only": true, "choice": { "picks": 1 },
+              "cards": [ { "count": 3, "odds": { "bronze": 1 } } ] } ] } }
+            """).Packs);
+
+        Assert.Equal((0, true, 1), (pack.Price, pack.RewardOnly, pack.Choice!.Picks));
+    }
+
+    [Fact]
+    public void The_shipped_pick_pack_offers_three_cards_keeps_one_and_is_not_for_sale()
+    {
+        var pack = HutConfig.Load(Shipped()).Packs.Find(31)!;
+
+        Assert.Equal((3, 1, true, 0), (pack.CardCount, pack.Choice!.Picks, pack.RewardOnly, pack.Price));
+    }
+
+    [Theory]
+    [InlineData(""", "choice": { "picks": 0 } """)]
+    [InlineData(""", "choice": { "picks": 2 } """)]
+    [InlineData(""", "choice": {} """)]
+    [InlineData(""", "reward_only": 1 """)]
+    public void A_wrong_choice_or_reward_flag_is_refused(string fields) =>
         Assert.Throws<ConfigException>(() => Parse(Pack(fields)));
 
     private static string Text(PackConfig config) => System.Text.Json.JsonSerializer.Serialize(config);

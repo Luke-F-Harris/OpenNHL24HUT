@@ -126,14 +126,26 @@ public sealed partial record HutConfig
                     "special" => PackSection.Special,
                     _ => throw new ConfigException($"{where}: section must be \"essentials\" or \"special\"."),
                 };
+                // A reward pack (T-162) is never sold, so its price is 0.
+                var rewardOnly = pack.TryGetProperty("reward_only", out _) && Flag(pack, "reward_only", $"{where}: reward_only");
+                var groups = ParseGroups(pack, where);
+                ChoiceRules? choice = null;
+                if (Section(pack, "choice", $"{where}: choice") is { } rules)
+                {
+                    var cards = groups.Sum(g => g.Count);
+                    choice = new ChoiceRules(Needed(rules, "picks", $"{where}: choice.picks", 1, cards - 1));
+                }
+
                 packs.Add(new PackDefinition(
                     id,
                     Filled(pack, "name", $"{where}: name", 64),
                     Filled(pack, "description", $"{where}: description", 256),
                     Filled(pack, "art", $"{where}: art", 64),
                     part,
-                    Needed(pack, "price", $"{where}: price", 1, PackConfig.LargestPrice),
-                    ParseGroups(pack, where)));
+                    rewardOnly ? 0 : Needed(pack, "price", $"{where}: price", 1, PackConfig.LargestPrice),
+                    groups,
+                    choice,
+                    rewardOnly));
             }
         }
 

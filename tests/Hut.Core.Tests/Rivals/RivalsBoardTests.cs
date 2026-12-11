@@ -27,7 +27,7 @@ public class RivalsBoardTests
     [InlineData(4, 2, "Stay in Division 4. 3000 coins + 1 pack")]
     [InlineData(4, 3, "Up to Division 3. 4000 coins + 2 packs")]
     [InlineData(6, 0, "Stay in Division 6. 500 coins + 1 pack")]
-    [InlineData(1, 3, "Stay in Division 1. 8000 coins + 2 packs")]
+    [InlineData(1, 3, "Stay in Division 1. 8000 coins + 3 packs")]
     public void A_tier_says_what_it_does_to_the_division_and_what_it_pays(int division, int tier, string text) =>
         Assert.Equal(text, RivalsBoard.Tiers(Rules, division)[tier].Description);
 

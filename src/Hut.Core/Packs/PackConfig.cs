@@ -49,11 +49,24 @@ public enum PackSection
 }
 
 /// <summary>
+/// A pack where the player keeps only some of the cards shown (T-162, R-058: the game's choice
+/// packs): all the pack's cards are offered in one round and <paramref name="Picks"/> of them are
+/// kept; the others are dropped. The game's rounds of a choice pack (NRND above 1) are not built.
+/// </summary>
+/// <param name="Picks">How many of the offered cards are kept, 1 or more and fewer than the cards.</param>
+public sealed record ChoiceRules(int Picks);
+
+/// <summary>
 /// A pack of the store. It has one price, in coins: there is no money or points price (REQ-114).
 /// </summary>
 /// <param name="Id">The pack's number, which the game names it by.</param>
 /// <param name="Art">The name of the game's picture of the pack.</param>
 /// <param name="Cards">What it holds, in the order the cards are drawn.</param>
+/// <param name="Choice">Set for a pick-one pack (T-162): the cards are offered and only some kept.</param>
+/// <param name="RewardOnly">
+/// A reward pack (T-162): it is given, never sold. The store does not list it, a purchase of it is
+/// refused, and its price is 0.
+/// </param>
 public sealed record PackDefinition(
     int Id,
     string Name,
@@ -61,7 +74,9 @@ public sealed record PackDefinition(
     string Art,
     PackSection Section,
     int Price,
-    IReadOnlyList<PackCards> Cards)
+    IReadOnlyList<PackCards> Cards,
+    ChoiceRules? Choice = null,
+    bool RewardOnly = false)
 {
     /// <summary>How many cards the pack holds.</summary>
     public int CardCount => Cards.Sum(c => c.Count);
@@ -130,6 +145,8 @@ public sealed record PackConfig(
                 [new(2, [], 5)]),
             new(24, "Legend Pack", "1 Legend card", Picture, PackSection.Special, 9000,
                 [new(1, [], 9)]),
+            new(31, "Player Pick Pack", "Pick 1 of 3 players", Picture, PackSection.Special, 0,
+                [new(3, Odds(0, 400, 500, 100))], new ChoiceRules(1), true),
         ]);
 
     /// <summary>The pack of this number, or null when there is none.</summary>

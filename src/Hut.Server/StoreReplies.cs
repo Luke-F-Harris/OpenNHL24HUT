@@ -8,8 +8,9 @@ namespace Hut.Server;
 /// </summary>
 /// <param name="Section">The list the game puts it in (FOLD, R-038 section 3): 1, 2, or 3 for an unopened pack.</param>
 /// <param name="Ticket">The number an unopened pack is opened by (ENT); 0 in the store.</param>
+/// <param name="Picks">For a pick-one pack (T-162) how many cards are kept; 0 for any other pack.</param>
 public sealed record ListedPack(
-    long Id, string Name, string Description, string Art, int Section, long Price, int Cards, long Ticket);
+    long Id, string Name, string Description, string Art, int Section, long Price, int Cards, long Ticket, int Picks = 0);
 
 /// <summary>
 /// The replies of the store (T-126, R-038 section 3). Every pack has one price, in coins: its points
@@ -27,6 +28,9 @@ public static class StoreReplies
 
     // R-038: 3 and 4 were sent, with no visible effect.
     private const int Level = 3;
+
+    // The game's pack kind CHOICE (T-162, read in the game's code: a pack of kind 8 is a choice pack).
+    private const int ChoiceLevel = 8;
 
     /// <summary>The 808 reply: the coins, no points, the packs, the time and the unopened packs.</summary>
     public static TdfStruct PackTypes(long coins, IEnumerable<ListedPack> packs, int unopened, long now) => new(
@@ -60,6 +64,28 @@ public static class StoreReplies
         Field("NUM", cards.Items.Count),
         Field("NUPK", unopened),
         Field("PKQT", -1),
+        Field("SRVT", now),
+    ]);
+
+    /// <summary>
+    /// The 401 reply of a pick-one pack (T-162): the cards offered, in one round, with the number to
+    /// keep. The fields RUND (the choice flag), NRND, CRRD, NSEL and NCRD are those of
+    /// CreatePackResponse (R-029 section 4: with RUND, NRND must differ from CRRD). Which of them the
+    /// game needs is what the T-162 run shows.
+    /// </summary>
+    public static TdfStruct Offered(TdfList cards, long coins, long ticket, int unopened, long now, int picks) => new(
+    [
+        new TdfField("CDAT", cards),
+        Field("CRED", coins),
+        Field("CRRD", 0),
+        Field("ENT", ticket),
+        Field("NCRD", cards.Items.Count),
+        Field("NRND", 1),
+        Field("NSEL", picks),
+        Field("NUM", cards.Items.Count),
+        Field("NUPK", unopened),
+        Field("PKQT", -1),
+        new TdfField("RUND", new TdfInteger(1)),
         Field("SRVT", now),
     ]);
 
@@ -111,15 +137,17 @@ public static class StoreReplies
         // -1: no limit on the quantity; with 0 the buy button would be off.
         Field("GQTY", -1),
         Field("ID", pack.Id),
-        Field("LEVL", Level),
+        // LEVL is the pack kind (T-162, R-058 "PackType"): the game's own code makes a pack a choice
+        // pack when it is 8 (CHOICE), and reads NRND and NSEL as its rounds and picks.
+        Field("LEVL", pack.Picks > 0 ? ChoiceLevel : Level),
         Text("NAME", pack.Name),
-        Field("NCRD", 0),
+        Field("NCRD", pack.Picks > 0 ? pack.Cards : 0),
         Field("NHLP", 0),
         // The number of rare cards: our packs promise none.
         Field("NMRR", 0),
         Field("NMTL", pack.Cards),
-        Field("NRND", 0),
-        Field("NSEL", 0),
+        Field("NRND", pack.Picks > 0 ? 1 : 0),
+        Field("NSEL", pack.Picks),
         new TdfField("ODDS", new TdfList(TdfType.Message, [])),
         Field("ODTM", 0),
         Field("PREC", 0),

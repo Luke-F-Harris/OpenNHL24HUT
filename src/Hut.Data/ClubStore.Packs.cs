@@ -101,6 +101,61 @@ public sealed partial class ClubStore
     });
 
     /// <summary>
+    /// Opens a pick-one pack (T-162), once: only the picked cards become cards of the club, in the
+    /// inbox, and the pack keeps only them. The cards not picked are dropped for good. A second
+    /// call for the same ticket changes nothing.
+    /// </summary>
+    /// <param name="picks">The numbers of the cards kept; each is one of the pack's cards, none twice.</param>
+    /// <param name="allowed">How many cards the pack lets be kept; <paramref name="picks"/> holds exactly that many.</param>
+    /// <exception cref="ClubStoreException">Not read or not written; nothing changed.</exception>
+    public PackOpening ConfirmPicks(long ticket, IReadOnlyList<long> picks, int allowed) => Guard(() =>
+    {
+        using var connection = Connect();
+        using var transaction = connection.BeginTransaction();
+        var coins = Balance(connection, transaction) ?? 0;
+        var found = ReadPacks(connection, transaction, "WHERE ticket = $ticket", ("$ticket", ticket));
+        if (found.Count == 0 || found[0].OpenedAt is not null)
+        {
+            return new PackOpening(
+                found.Count == 0 ? OpeningKind.UnknownTicket : OpeningKind.AlreadyOpened,
+                null,
+                coins,
+                UnopenedCount(connection, transaction));
+        }
+
+        var kept = found[0].Cards.Where(c => picks.Contains(c.Id)).ToList();
+        if (picks.Count != allowed || picks.Distinct().Count() != picks.Count || kept.Count != picks.Count)
+        {
+            return new PackOpening(OpeningKind.BadPicks, null, coins, UnopenedCount(connection, transaction));
+        }
+
+        foreach (var card in kept)
+        {
+            Run(
+                connection,
+                transaction,
+                "INSERT INTO card (id, catalog_id, acquired_at, source, pile, card_type) VALUES ($id, $catalog, $at, $source, 'inbox', $type)",
+                ("$id", card.Id),
+                ("$type", card.Type),
+                ("$catalog", card.CatalogId),
+                ("$at", found[0].BoughtAt.ToString("o", CultureInfo.InvariantCulture)),
+                ("$source", BoughtPackSource));
+        }
+
+        Run(
+            connection,
+            transaction,
+            "UPDATE pack_open SET opened_at = $at, cards_json = $cards WHERE ticket = $ticket",
+            ("$at", Now()),
+            ("$cards", JsonSerializer.Serialize(kept)),
+            ("$ticket", ticket));
+        var opened = ReadPacks(connection, transaction, "WHERE ticket = $ticket", ("$ticket", ticket))[0];
+        var unopened = UnopenedCount(connection, transaction);
+        transaction.Commit();
+        return new PackOpening(OpeningKind.Opened, opened, coins, unopened);
+    });
+
+    /// <summary>
     /// Puts cards into the collection; one that is there already stays. A card that is unknown or in
     /// an unopened pack refuses the whole move.
     /// </summary>

@@ -144,7 +144,7 @@ public class LadderConfigTests
             reward => Assert.All(reward.Packs, id => Assert.NotNull(shipped.Packs.Find(id))));
         var top = rules.Reward(1, 4);
         Assert.Equal(8000, top.Coins);
-        Assert.Equal([13, 13], top.Packs);
+        Assert.Equal([13, 13, 31], top.Packs);
         Assert.Equal(13, shipped.Packs.Find(13)!.Id);
         Assert.Contains("Gold", shipped.Packs.Find(13)!.Name);
         Assert.All(rules.Rewards.SelectMany(d => d), reward => Assert.NotEmpty(reward.Packs));

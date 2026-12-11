@@ -2121,3 +2121,12 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Not tried: a type with no name in the list (what `SDB_HUT_PLAYERTYPE<n>` looks like). That needs a config change and another run; left as is (the type numbers all have a name today).
 - Seen but not part of this task: all five Special packs use the same picture (the known pack-art question of R-058).
 - Close: strict net-report OK, snapshot-game unchanged, run-game every check passed, server stopped; the firewall rules stay as allowed.
+
+## 2026-12-11 - T-162: pick-one reward packs
+- Built (tests first, all pass): a pack in `config\hut.jsonc` can now be a pick-one pack (`choice` with `picks`) and a reward pack (`reward_only`: never sold, not in the store list, buying it is refused). New pack 31 "Player Pick Pack": three cards offered, one kept. The upper Rivals tiers of divisions 1 to 3 now also give it (division 1: tiers 3 and 4, divisions 2 and 3: tier 4).
+- The server answers the game's confirm (404): the picked card goes to the item inbox, the others are dropped for good, once; a second confirm or a wrong pick changes nothing. The game then asks 402 with the same picks; it is answered by sending the kept card again.
+- Spike run first (agent, game-test skill, R-061): the game only treats a pack as a choice pack when its list entry has kind 8 in `LEVL` (read in the game's code); with the kind 3 it opened as a normal pack. With 8 it showed "Choose 1 Items", the three cards with a pick button, "Confirm picks" and "Verify selection"; after Yes the kept card showed alone. Club file read afterwards: only that card was added, the pack was marked opened.
+- Not tried: more than one round or pick, a pick other than the first card. Pack picture: the one used happens to look like a reward pack.
+- Club file: a copy was kept aside before each run, a made-up pack was added for the test, and the original was put back after (sha256 1f17e6a6...cadb equal to before). Nobody else had a game or server running.
+- Close: strict net-report OK, snapshot-game unchanged, run-game every check passed, server stopped; firewall rules stay.
+- Checks: dotnet test passes in every project, `scripts\ci.ps1` and `scripts\init.ps1` exit 0 (see below).

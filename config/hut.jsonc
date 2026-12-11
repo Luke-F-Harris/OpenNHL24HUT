@@ -703,6 +703,17 @@
         "section": "special", "price": 9000,
         "cards": [ { "count": 1, "type": 9 } ],
       },
+      // A pick-one reward pack (T-162, R-058, R-060): "choice" makes the game offer all of its
+      // cards (here 3) and keep only "picks" of them (1 to the number of cards less 1); the others
+      // are dropped for good. "reward_only": true means it is given, never sold: the store does not
+      // list it, buying it is refused, and "price" is left out. The Rivals rewards below give it in
+      // the upper tiers of the top divisions. One round only.
+      {
+        "id": 31, "name": "Player Pick Pack", "description": "Pick 1 of 3 players", "art": "card_pack_0_0",
+        "section": "special", "reward_only": true,
+        "choice": { "picks": 1 },
+        "cards": [ { "count": 3, "odds": { "silver": 400, "gold": 500, "elite": 100 } } ],
+      },
     ],
   },
   // What is kept of a played match (T-119, R-040). A match is stored when the game registers its
@@ -776,9 +787,9 @@
       "6": [ { "coins": 500, "packs": [11] }, { "coins": 1000, "packs": [11] }, { "coins": 1500, "packs": [12] }, { "coins": 2000, "packs": [12] } ],
       "5": [ { "coins": 750, "packs": [11] }, { "coins": 1500, "packs": [11] }, { "coins": 2000, "packs": [12] }, { "coins": 3000, "packs": [12, 11] } ],
       "4": [ { "coins": 1000, "packs": [11] }, { "coins": 2000, "packs": [12] }, { "coins": 3000, "packs": [12] }, { "coins": 4000, "packs": [12, 12] } ],
-      "3": [ { "coins": 1500, "packs": [12] }, { "coins": 2500, "packs": [12] }, { "coins": 4000, "packs": [12, 12] }, { "coins": 5000, "packs": [13] } ],
-      "2": [ { "coins": 2000, "packs": [12] }, { "coins": 3000, "packs": [12, 12] }, { "coins": 5000, "packs": [13] }, { "coins": 6500, "packs": [13, 12] } ],
-      "1": [ { "coins": 2500, "packs": [12] }, { "coins": 4000, "packs": [13] }, { "coins": 6000, "packs": [13] }, { "coins": 8000, "packs": [13, 13] } ]
+      "3": [ { "coins": 1500, "packs": [12] }, { "coins": 2500, "packs": [12] }, { "coins": 4000, "packs": [12, 12] }, { "coins": 5000, "packs": [13, 31] } ],
+      "2": [ { "coins": 2000, "packs": [12] }, { "coins": 3000, "packs": [12, 12] }, { "coins": 5000, "packs": [13] }, { "coins": 6500, "packs": [13, 12, 31] } ],
+      "1": [ { "coins": 2500, "packs": [12] }, { "coins": 4000, "packs": [13] }, { "coins": 6000, "packs": [13, 31] }, { "coins": 8000, "packs": [13, 13, 31] } ]
     },
     // REQ-041, ADR-0006: added to the player's strength to get the opponent's target strength:
     // the bonus of the division (0 to 99 each) plus "streak_step" (0 to 99) for each win in a

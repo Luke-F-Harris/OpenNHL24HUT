@@ -1058,6 +1058,16 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   `0x4065e10`, `0x406b6c0`, `0x406b940`.
 - Last updated: 2026-11-30 (T-083)
 
+### CardHouse: pick-one (choice) packs, 401, 402, 404
+- Status: confirmed by an agent run (T-162, R-061), one round with one pick.
+- Direction: both. Component 2148.
+- Pack list entry (413, 808): `LEVL` is the pack kind, 8 = choice; with it the game reads `NRND` (rounds) and `NSEL` (picks) and shows "Choose n Items". `LEVL` 3 with the same `NRND` and `NSEL` opens as an ordinary pack.
+- 401 reply of a choice pack: `CDAT` all the offered cards, `RUND` true, `NRND` 1, `CRRD` 0, `NSEL`, `NCRD` (cards per round), `NUM`, `ENT`, `CRED`, `NUPK`, `PKQT`, `SRVT`. Nothing is stored yet.
+- 404 (confirm picks) request: `CRDS` list of picked card numbers, `ENT`, `UID`. Our reply: the 401 reply shape with only the kept cards (no choice fields). The picks are stored here, once: picked cards to the inbox, the others dropped.
+- 402 (choicePack) request: the same three fields, sent after 404. Our reply: the same as for 404, sent again with nothing changed. An error here gives "Failed to retrieve data".
+- Evidence: R-061; sessions `20261211-233105Z-92c083` and the run after it.
+- Last updated: 2026-12-11 (T-162)
+
 ### CardHouse: starter pack and team preview replies
 - Status: the 819 reply with entry 0 and the 401 reply with ten cards were accepted by
   the game in a run (T-090); 707, 301 and 104 are answered from T-091 on (next entry). Meaning of the card numbers: inferred from sample data.
