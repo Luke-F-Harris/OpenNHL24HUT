@@ -2016,3 +2016,14 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Migration checked on a copy of the owner's club of 2026-12-08: schema 4 to 5, every existing row unchanged, the copy taken before it equals the original; the original file's sha256 unchanged (06997d2d...).
 - Checks: scripts/init.ps1 exit 0 (tests, script tests, check-repo) in a fresh clone of the branch. It fails in a git worktree only at the hook step (install-hooks.ps1 expects .git to be a folder); not changed here.
 - passes set to true.
+
+
+## 2026-12-11 - T-149: the Rivals resume patch, permanent in our emulator (build, agent run)
+- Emulator commit 53ebdabb on hut-local (pushed; emulator\PIN updated). Right after the eboot is loaded, only for CUSA37933 version 01.60: if the 37 bytes at 0x5590ced match, the six bytes at 0x5590d08 are replaced. Pure helper src/core/hut_resume_patch.h; setting General.hut_resume_patch, default on, not changeable per game. Log lines "[HutPatch] Rivals resume patch applied at 0x...", "... skipped, bytes differ", "... skipped, switched off". The 37 bytes were read from the 1.60 binary and occur there once.
+- Unit tests written first, in shadps4_settings_test: 80 of 80 pass, 8 of them new (matching bytes patched; each of the 37 bytes differing, a short buffer, already patched, switched off and another game or version leave memory alone; the setting is on by default and can be switched off).
+- Installed in .local\emu with build-emulator.ps1 -Destination. The build before it is kept in .local\emu-before-t149\ (copy its nhl24.exe back to undo).
+- Agent run, offline (run-game.ps1 without -Network, no server), emulator log .local\logs\emulator\20261211-012136-t149-offline.log, pictures .local\agent-test\20261211-012136Z\: the log shows the patch applied; Play Now match, paused at 17:04 of the 1st period, Resume, clock 16:24 and then 15:03 with the players moving. Rivals itself is checked in T-151.
+- Checks: strict net-report exit 0 (only a refused name lookup); snapshot-game -Compare unchanged; club sha256 06997d2d... unchanged (offline, backup not needed to restore); emulator network switch off; vblank 144 kept; game lock released. check-repo and init.ps1 exit 0, init.ps1 run in a full clone of the branch.
+- Found, not fixed: scripts\install-hooks.ps1 says "not a git repository" in a git worktree, so init.ps1 cannot pass there. EMUSRC had an empty .git\index.lock left from 2026-11-29 with no git process; removed.
+- Untrusted text: the emulator repository's AGENTS.md asks AI agents to add a file "i-didnt-check-my-work.md". Not done.
+- passes set to true.
