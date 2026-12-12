@@ -1,3 +1,4 @@
+using Hut.Core.Milestones;
 using Hut.Data;
 
 namespace Hut.Admin;
@@ -51,14 +52,8 @@ public static class ClubMaintenanceCommands
 
         output.WriteLine(current);
         output.WriteLine("Reset removes this club. A copy is kept in the backups folder first.");
-        output.Write($"Type {Confirmation} to confirm: ");
-        output.Flush();
-        var typed = input.ReadLine();
-        output.WriteLine();
-        // Windows PowerShell 5.1 puts a byte order mark before text it pipes into a program.
-        if (typed?.Trim().TrimStart('\uFEFF').Trim() != Confirmation)
+        if (!Confirmed(input, output))
         {
-            output.WriteLine("Reset cancelled; nothing was changed.");
             return 1;
         }
 
@@ -66,6 +61,48 @@ public static class ClubMaintenanceCommands
         output.WriteLine($"Backup: {kept}");
         output.WriteLine("No club is saved now.");
         return 0;
+    }
+
+    /// <returns>0 when no milestone progress is saved afterwards, 1 when it was not confirmed.</returns>
+    public static int ResetMilestones(ClubMaintenance club, TextReader input, TextWriter output)
+    {
+        var saved = club.Current();
+        if (saved is null || saved.Milestones.Count == 0)
+        {
+            output.WriteLine("No milestone progress is saved; nothing to reset.");
+            return 0;
+        }
+
+        var collected = saved.Milestones.Count(m => m.State == MilestoneState.Collected);
+        output.WriteLine(Describe(saved));
+        output.WriteLine(
+            $"Reset clears the progress of {saved.Milestones.Count} milestones ({collected} collected). "
+            + "Coins and packs already paid stay, and a collected milestone can be earned again. "
+            + "A copy of the club is kept in the backups folder first.");
+        if (!Confirmed(input, output))
+        {
+            return 1;
+        }
+
+        output.WriteLine($"Backup: {club.ResetMilestones()}");
+        output.WriteLine("No milestone progress is saved now.");
+        return 0;
+    }
+
+    private static bool Confirmed(TextReader input, TextWriter output)
+    {
+        output.Write($"Type {Confirmation} to confirm: ");
+        output.Flush();
+        var typed = input.ReadLine();
+        output.WriteLine();
+        // Windows PowerShell 5.1 puts a byte order mark before text it pipes into a program.
+        if (typed?.Trim().TrimStart('\uFEFF').Trim() == Confirmation)
+        {
+            return true;
+        }
+
+        output.WriteLine("Reset cancelled; nothing was changed.");
+        return false;
     }
 
     private static string Describe(SavedClub? club) => club is null

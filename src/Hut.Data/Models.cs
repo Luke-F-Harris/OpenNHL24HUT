@@ -1,4 +1,5 @@
 using Hut.Core.Matches;
+using Hut.Core.Milestones;
 
 namespace Hut.Data;
 
@@ -57,6 +58,9 @@ public sealed record SavedClub(
 
     /// <summary>The cards in the collection.</summary>
     public IReadOnlyList<SavedCard> Collection => Cards.Where(c => c.Pile == CardPile.Collection).ToList();
+
+    /// <summary>The saved progress of the milestones a match has added to (T-170).</summary>
+    public IReadOnlyList<SavedMilestone> Milestones { get; init; } = [];
 
     /// <summary>Every bought pack, opened or not, oldest first (T-125).</summary>
     public IReadOnlyList<SavedPack> Packs { get; init; } = [];

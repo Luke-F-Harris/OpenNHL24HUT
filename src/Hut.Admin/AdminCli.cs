@@ -14,6 +14,7 @@ public static class AdminCli
                hut-admin backup [--config <path to hut.jsonc>]
                hut-admin restore <backup file> [--config <path to hut.jsonc>]
                hut-admin reset [--config <path to hut.jsonc>]
+               hut-admin reset-milestones [--config <path to hut.jsonc>]
 
         Lists the Blaze requests nothing in the server handled. With --show, prints one of
         them decoded: the first of that kind, or the n-th. Without --log, every session in
@@ -23,15 +24,16 @@ public static class AdminCli
         roster-crc prints the roster checksum of the game running in our own emulator. It
         only reads that process's memory and changes nothing.
 
-        club prints the saved club: name, abbreviation, coins, cards, unopened packs, lineups
-        and stored matches (the players' names come from catalog.db and appear on the console
+        club prints the saved club: name, abbreviation, coins, cards, unopened packs, lineups,
+        milestone progress and stored matches (the players' names come from catalog.db and appear on the console
         only). It reads club.db and catalog.db in the data folder of the local data folder and
         changes nothing; a club.db of an earlier schema is shown as the server will move it at its next start.
 
         backup writes a checked, dated copy of club.db to data\backups. restore puts such a
         file back as club.db, after copying the current one there; a damaged file is refused
         and nothing changes. reset asks you to type "reset", copies club.db there and removes
-        it, so that there is no club. All three refuse while the server runs.
+        it, so that there is no club. reset-milestones asks the same, copies club.db there and
+        clears the milestone progress only. All four refuse while the server runs.
         """;
 
     /// <returns>0, or 1 when the command could not be carried out.</returns>
@@ -45,7 +47,7 @@ public static class AdminCli
             args = ["restore", .. after];
         }
 
-        if (args is not [("unhandled" or "roster-crc" or "club" or "backup" or "restore" or "reset") and var command, .. var rest]
+        if (args is not [("unhandled" or "roster-crc" or "club" or "backup" or "restore" or "reset" or "reset-milestones") and var command, .. var rest]
             || (command == "restore" && backupFile is null)
             || Options(rest) is not { } options
             || (command != "unhandled" && options.Keys.Any(k => k != "--config")))
@@ -81,17 +83,20 @@ public static class AdminCli
                     ClubStore.Preview(ClubStore.PathIn(local), catalogFile),
                     File.Exists(catalogFile) ? CatalogReader.Open(catalogFile) : null,
                     config.Ladder,
+                    config.Milestones,
+                    config.Packs,
                     output,
                     error);
             }
 
-            if (command is "backup" or "restore" or "reset")
+            if (command is "backup" or "restore" or "reset" or "reset-milestones")
             {
                 using var club = ClubMaintenance.Begin(ClubStore.PathIn(Config().LocalRoot));
                 return command switch
                 {
                     "backup" => ClubMaintenanceCommands.Backup(club, output),
                     "restore" => ClubMaintenanceCommands.Restore(club, backupFile!, output),
+                    "reset-milestones" => ClubMaintenanceCommands.ResetMilestones(club, input ?? TextReader.Null, output),
                     _ => ClubMaintenanceCommands.Reset(club, input ?? TextReader.Null, output),
                 };
             }

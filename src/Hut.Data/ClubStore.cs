@@ -27,6 +27,7 @@ public sealed partial class ClubStore
 
     // The first schema with the card type of a card.
     private const int CardTypeVersion = 6;
+    private const int MilestonesVersion = 7;
 
     private readonly string path;
     private readonly TimeProvider clock;
@@ -184,6 +185,7 @@ public sealed partial class ClubStore
             Matches = version >= MatchesVersion ? ReadMatches(connection, null) : [],
             Packs = version >= PacksVersion ? ReadPacks(connection, null) : [],
             Rivals = version >= LadderVersion ? ReadLadder(connection) : SavedLadder.Empty,
+            Milestones = version >= MilestonesVersion ? ReadMilestones(connection, null) : [],
         };
     }
 

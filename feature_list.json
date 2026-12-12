@@ -2073,7 +2073,7 @@
       "Tests first: the club command lists milestone progress; a reset command (with the server stopped) clears progress after a backup.",
       "dotnet test passes; scripts/ci.ps1 and scripts/init.ps1 exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-171",

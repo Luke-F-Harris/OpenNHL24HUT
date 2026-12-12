@@ -1,6 +1,8 @@
 using System.Globalization;
 using Hut.Core.Lineups;
 using Hut.Core.Matches;
+using Hut.Core.Milestones;
+using Hut.Core.Packs;
 using Hut.Core.Rivals;
 using Hut.Data;
 
@@ -17,7 +19,13 @@ public static class ClubCommand
     private static readonly string[] Positions = ["C", "LW", "RW", "LD", "RD", "G"];
 
     public static int Run(
-        ClubPreview? preview, CatalogReader? catalog, LadderConfig rules, TextWriter output, TextWriter error)
+        ClubPreview? preview,
+        CatalogReader? catalog,
+        LadderConfig rules,
+        MilestoneConfig milestones,
+        PackConfig packs,
+        TextWriter output,
+        TextWriter error)
     {
         var club = preview?.Club;
         if (club is null)
@@ -102,6 +110,7 @@ public static class ClubCommand
         }
 
         Standings(club.Rivals, rules, output);
+        Milestones(milestones, packs, club.Milestones, output);
 
         if (club.Coins == club.LedgerSum)
         {
@@ -110,6 +119,39 @@ public static class ClubCommand
 
         error.WriteLine($"The club's balance ({club.Coins}) differs from the ledger's sum ({club.LedgerSum}).");
         return 1;
+    }
+
+    // Every milestone of the settings with its saved count (T-170, REQ-026).
+    private static void Milestones(
+        MilestoneConfig config, PackConfig packs, IReadOnlyList<SavedMilestone> saved, TextWriter output)
+    {
+        var views = MilestoneView.All(config, saved);
+        if (views.Count == 0)
+        {
+            output.WriteLine("Milestones: none in the settings");
+            return;
+        }
+
+        var byId = views.ToDictionary(v => v.Milestone.Id);
+        output.WriteLine(
+            $"Milestones: {views.Count(v => v.State == MilestoneState.Collected)} collected, "
+            + $"{views.Count(v => v.State == MilestoneState.Complete)} waiting to be collected, of {views.Count}");
+        foreach (var group in config.Groups)
+        {
+            output.WriteLine($"  {group.Name}");
+            foreach (var view in group.Milestones.Select(m => byId[m.Id]))
+            {
+                var state = view.State switch
+                {
+                    MilestoneState.Collected => "collected",
+                    MilestoneState.Complete => "complete, waiting to be collected",
+                    _ => "in progress",
+                };
+                output.WriteLine(
+                    $"    {view.Milestone.Id}  {view.Milestone.Description}: {view.Shown} of {view.Milestone.Goal}, "
+                    + $"{state}  (reward {MilestoneView.RewardText(view.Milestone, packs)})");
+            }
+        }
     }
 
     // The Rivals ladder (T-152, ADR-0006).

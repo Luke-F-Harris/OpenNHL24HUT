@@ -141,6 +141,36 @@ public sealed class ClubMaintenance : IDisposable
         return kept;
     }
 
+    /// <summary>
+    /// Clears the progress and collected state of every milestone, and the list of counted matches,
+    /// after a checked copy of the database (T-170). The club, its coins, packs and matches stay.
+    /// </summary>
+    /// <returns>The copy's path.</returns>
+    /// <exception cref="ClubStoreException">The database is missing or damaged, or cannot be written.</exception>
+    public string ResetMilestones()
+    {
+        var kept = Backup();
+        Reading(() =>
+        {
+            using var connection = new SqliteConnection(
+                new SqliteConnectionStringBuilder
+                {
+                    DataSource = path,
+                    Mode = SqliteOpenMode.ReadWrite,
+                    Pooling = false,
+                }.ToString());
+            connection.Open();
+            using var transaction = connection.BeginTransaction();
+            using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = "DELETE FROM milestone_progress; DELETE FROM milestone_counted;";
+            command.ExecuteNonQuery();
+            transaction.Commit();
+            return true;
+        });
+        return kept;
+    }
+
     public void Dispose() => held.Dispose();
 
     private static void Delete(string database)
