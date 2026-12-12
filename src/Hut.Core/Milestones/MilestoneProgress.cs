@@ -26,3 +26,8 @@ public sealed record MilestoneIncrement(int MilestoneId, int Amount, int Goal);
 /// <param name="UpdatedAt">When a match last added to it.</param>
 /// <param name="CollectedAt">When its reward was collected; null before.</param>
 public sealed record SavedMilestone(int MilestoneId, long Progress, MilestoneState State, DateTimeOffset UpdatedAt, DateTimeOffset? CollectedAt);
+
+/// <summary>What collecting milestone rewards did.</summary>
+/// <param name="Collected">The milestones whose rewards were granted now; none when there was nothing to collect.</param>
+/// <param name="Coins">The club's coins afterwards.</param>
+public sealed record MilestoneCollection(IReadOnlyList<Milestone> Collected, long Coins);

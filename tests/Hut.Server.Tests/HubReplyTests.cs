@@ -150,7 +150,7 @@ public sealed class HubReplyTests : IDisposable
 
     [Fact]
     public void Other_objectives_requests_are_not_handled() =>
-        Assert.Equal([((ushort)2168, (ushort)4)], ObjectivesHandlers.Create().Keys);
+        Assert.Equal([((ushort)2168, (ushort)4), ((ushort)2168, (ushort)6)], ObjectivesHandlers.Create().Keys);
 
     [Fact]
     public void The_hub_requests_are_answered_before_a_team_exists_and_the_entry_still_finds_none()

@@ -2047,7 +2047,7 @@
       "Tests first: collecting a finished milestone grants its coins and packs once in one transaction and logs it; a second collect, an unfinished or an unknown id grants nothing; the reply holds SUCC and COLL.",
       "dotnet test passes; scripts/ci.ps1 and scripts/init.ps1 exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-169",

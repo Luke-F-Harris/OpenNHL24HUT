@@ -72,4 +72,36 @@ public static class MilestoneReplies
     ]);
 
     private static TdfField Number(string tag, long value) => new(tag, new TdfInteger(value));
+
+    /// <summary>
+    /// The 2168/6 reply: the objectives collected now, by the number of their group, and whether it
+    /// worked: SUCC is 1, and 0 (a failure the game reports) when <paramref name="config"/> is null.
+    /// What the map's key is, is not known: the group is the likeliest; the screen asks the list
+    /// again afterwards (R-059 section 2).
+    /// </summary>
+    public static TdfStruct Collected(MilestoneConfig? config, IReadOnlyList<Milestone> collected)
+    {
+        var entries = new List<(TdfValue Key, TdfValue Value)>();
+        if (config is not null)
+        {
+            foreach (var group in config.Groups)
+            {
+                var own = collected.Where(c => group.Milestones.Any(m => m.Id == c.Id)).ToList();
+                if (own.Count > 0)
+                {
+                    entries.Add((
+                        new TdfInteger(group.Id),
+                        new TdfList(
+                            TdfType.Message,
+                            [.. own.Select(c => new TdfStruct([Number("ID", c.Id), Number("PAR", 0)]))])));
+                }
+            }
+        }
+
+        return new(
+        [
+            new TdfField("COLL", new TdfMap(TdfType.Integer, TdfType.List, entries)),
+            Number("SUCC", config is null ? 0 : 1),
+        ]);
+    }
 }

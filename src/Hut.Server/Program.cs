@@ -63,6 +63,8 @@ try
         TimeProvider.System);
     // The local Rivals ladder (T-152): it counts the finished matches (T-151).
     var ladder = new RivalsLadder(clubStore, catalogPath, config.Ladder, config.Packs, config.StarterClub);
+    // The milestones' rewards (T-168, REQ-026), granted when the player collects them.
+    var milestones = new MilestoneService(clubStore, catalogPath, config.Milestones, config.Packs, config.StarterClub);
     // The CPU opponents of the Rivals setups (T-150), stronger by what the division and streak add.
     var rivals = new RivalsOpponents(
         config.Blaze, config.StarterClub, config.Strength, catalogPath, clubStore,
@@ -83,7 +85,7 @@ try
         .Concat(GameSetupHandlers.Create(
             config.Blaze, gameGroups, rivals, () => config.Ladder.Difficulty(ladder.Standing().Division)))
         .Concat(GameManagerHandlers.Create(gameGroups))
-        .Concat(ObjectivesHandlers.Create(config.Milestones, config.Packs, clubStore))
+        .Concat(ObjectivesHandlers.Create(config.Milestones, config.Packs, clubStore, milestones))
         .Concat(ContentReporterHandlers.Create())
         .Concat(CompetitiveSeasonsHandlers.Create(config.Blaze))
         .ToDictionary();

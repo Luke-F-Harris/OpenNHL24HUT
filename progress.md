@@ -2153,3 +2153,9 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - NOT verified in the game: the reply was never shown to the game. Open questions for the game check (T-169): whether `PROG` in the objective is what the bars use or the separate progress list is needed at the end of a match, and whether state 1 gives a Collect button. Until then the server answers the real game with this unchecked reply.
 - No game or server run; club.db untouched.
 - Checks: dotnet test passes, `scripts\ci.ps1` and `scripts\init.ps1` exit 0.
+## 2026-12-11 - T-168 (T-163 step M5): collect (2168/6) pays once
+- Built (tests first, all pass): the server now answers the game's collect request (2168/6, a list of objective numbers). Each milestone in the list that is complete and not yet collected is paid in ONE database transaction: it becomes collected, its coins go into the ledger (kind `milestone_reward`, the milestone as reference) and its packs are stored unopened (a pick-one pack works too). A second collect, a milestone not finished, a number that is no milestone, or a number repeated in the list pays nothing for it. A pack that cannot be drawn rolls everything back and the reply says SUCC 0 (the game then shows its own error text).
+- The reply holds `SUCC` and `COLL`: a map from the group number to the milestones collected now (`ID`, `PAR` 0). What the map's key really is, is not known (the group number is the likeliest); the game asks the list again afterwards, so the Collect state shows right even if the key is off. To check in the game run (T-169), together with whether state 1 gives a Collect button and whether the coin display refreshes.
+- Not built yet: the Objectives screens were never shown with this reply (T-169).
+- No game or server run; club.db untouched.
+- Checks: dotnet test passes, `scripts\ci.ps1` and `scripts\init.ps1` exit 0.

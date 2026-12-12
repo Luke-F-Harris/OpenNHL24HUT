@@ -95,4 +95,67 @@ public sealed partial class ClubStore
 
         return rows;
     }
+
+    private const string MilestoneRewardKind = "milestone_reward";
+    private const string MilestoneReference = "milestone";
+
+    /// <summary>
+    /// Collects the rewards of the named milestones, each once, in one transaction: the milestone
+    /// becomes collected, its coins go into the ledger and its packs are stored unopened. An id that
+    /// is no milestone of the list, one whose goal is not reached and one collected before are
+    /// skipped and change nothing.
+    /// </summary>
+    /// <param name="drawPack">The catalog numbers and types of the cards of a pack a reward names.</param>
+    /// <returns>The milestones collected now, in the order of the list.</returns>
+    /// <exception cref="ClubStoreException">The database cannot be written, or a pack cannot be drawn; nothing changed.</exception>
+    internal MilestoneCollection CollectMilestones(
+        IEnumerable<int> ids,
+        MilestoneConfig config,
+        Func<int, IReadOnlyList<(int CatalogId, int Type)>> drawPack) => Guard(() =>
+    {
+        using var connection = Connect();
+        using var transaction = connection.BeginTransaction();
+        var wanted = ids.ToHashSet();
+        var saved = ReadMilestones(connection, transaction).ToDictionary(m => m.MilestoneId);
+        var collected = new List<Milestone>();
+        foreach (var milestone in config.All.Where(m => wanted.Contains(m.Id)))
+        {
+            // The same rule as the screen: complete when the count reaches the goal of the config now.
+            if (!saved.TryGetValue(milestone.Id, out var row)
+                || row.State == MilestoneState.Collected
+                || row.Progress < milestone.Goal)
+            {
+                continue;
+            }
+
+            Run(
+                connection,
+                transaction,
+                "UPDATE milestone_progress SET state = 2, collected_at = $at WHERE milestone_id = $id AND state <> 2",
+                ("$at", Now()),
+                ("$id", milestone.Id));
+            if (milestone.Coins > 0)
+            {
+                Book(
+                    connection,
+                    transaction,
+                    MilestoneRewardKind,
+                    milestone.Coins,
+                    MilestoneReference,
+                    milestone.Id,
+                    $"milestone {milestone.Id} reward: {milestone.Description}");
+            }
+
+            foreach (var pack in milestone.Packs)
+            {
+                AddUnopenedPack(connection, transaction, pack, drawPack(pack));
+            }
+
+            collected.Add(milestone);
+        }
+
+        var coins = Balance(connection, transaction) ?? 0;
+        transaction.Commit();
+        return new MilestoneCollection(collected, coins);
+    });
 }

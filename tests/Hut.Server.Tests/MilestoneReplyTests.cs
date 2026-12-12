@@ -34,6 +34,23 @@ public sealed class MilestoneReplyTests : IDisposable
         return new Dispatcher(config.Blaze, handlers).Dispatch(new Frame(2168, 4, 9, FrameKind.Request));
     }
 
+    private Dispatched Collect(IEnumerable<long> ids, string settings = Settings, bool collector = true)
+    {
+        var config = HutConfig.Parse(settings, Path.GetTempPath());
+        var service = collector
+            ? new MilestoneService(world.Store, world.CatalogPath, config.Milestones, config.Packs, config.StarterClub, () => 3)
+            : null;
+        var handlers = ObjectivesHandlers.Create(config.Milestones, config.Packs, world.Store, service);
+        var body = TdfEncoder.Encode(new TdfStruct([new TdfField("OIDL", new TdfList(TdfType.Integer, [.. ids.Select(i => (TdfValue)new TdfInteger(i))]))]));
+        return new Dispatcher(config.Blaze, handlers).Dispatch(new Frame(2168, 6, 9, FrameKind.Request) { Body = body });
+    }
+
+    private static List<(long Key, List<long> Ids)> Collected(TdfStruct body) =>
+        Assert.IsType<TdfMap>(Value(body, "COLL")).Entries
+            .Select(e => (Assert.IsType<TdfInteger>(e.Key).Value,
+                Assert.IsType<TdfList>(e.Value).Items.Select(i => Number(Assert.IsType<TdfStruct>(i), "ID")).ToList()))
+            .ToList();
+
     private static TdfValue Value(TdfStruct message, string tag) => message.Fields.Single(f => f.Tag == tag).Value;
 
     private static long Number(TdfStruct message, string tag) => Assert.IsType<TdfInteger>(Value(message, tag)).Value;
@@ -94,5 +111,48 @@ public sealed class MilestoneReplyTests : IDisposable
         var objective = Items(Items(Ask(club: false).Body(), "MILE").Single(), "OBJ")[1];
 
         Assert.Equal((2L, 2L, 1L), (Number(objective, "PROG"), Number(objective, "GOAL"), Number(objective, "CMPL")));
+    }
+
+    [Fact]
+    public void Collecting_a_finished_milestone_grants_it_once_and_names_it_by_its_group()
+    {
+        world.Created();
+        var start = world.Store.Load()!.Coins;
+        world.Store.CountMatchForMilestones(1, [new MilestoneIncrement(11, 3, 3), new MilestoneIncrement(12, 1, 2)]);
+
+        var body = Collect([11, 12, 21]).Body();
+
+        Assert.Equal(1, Number(body, "SUCC"));
+        Assert.Equal(["1:11"], Collected(body).Select(c => $"{c.Key}:{string.Join(',', c.Ids)}"));
+        var club = world.Store.Load()!;
+        Assert.Equal(start + 500, club.Coins);
+        Assert.Equal(MilestoneState.Collected, world.Store.MilestoneProgress().Single(m => m.MilestoneId == 11).State);
+        var again = Collect([11]).Body();
+        Assert.Equal((1L, 0), (Number(again, "SUCC"), Collected(again).Count));
+        Assert.Equal(start + 500, world.Store.Load()!.Coins);
+        var career = Items(Ask(club: false).Body(), "MILE").Single();
+        Assert.Equal(2L, Number(Items(career, "OBJ")[0], "CMPL"));
+    }
+
+    [Fact]
+    public void Collecting_without_the_service_or_a_list_is_a_failure_reply_and_grants_nothing()
+    {
+        world.Created();
+        var start = world.Store.Load()!.Coins;
+
+        var none = Collect([11], collector: false).Body();
+
+        Assert.Equal((0L, 0), (Number(none, "SUCC"), Collected(none).Count));
+        Assert.Equal(start, world.Store.Load()!.Coins);
+    }
+
+    [Fact]
+    public void A_request_with_no_list_collects_nothing()
+    {
+        world.Created();
+
+        var body = Collect([]).Body();
+
+        Assert.Equal((1L, 0), (Number(body, "SUCC"), Collected(body).Count));
     }
 }
