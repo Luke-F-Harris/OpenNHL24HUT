@@ -2992,3 +2992,20 @@ Defined by us; recorded here when they are built (admin endpoint in M4, status p
 - Not run: the other rule fields; what each `PENS` value does in play.
 - Evidence: R-056; session `20261211-182238Z`; `RivalsScreenTests`, `ModeScreenTests`.
 - Last updated: 2026-12-11 (T-154)
+
+### Objectives: what 2168/4 must hold to list milestones, 2168/6 in the game (T-169, 2026-12-11)
+
+- Component 2168 (`Objectives`). Evidence: R-062, agent run session `20261212-035100Z-dd0655`.
+- 2168/4 reply, group list `MILE` (confirmed): each group's `OBJ` holds one objective with `PRNT` 0 (the
+  group's header) and the lines, each with `PRNT` = a number other than 0 (we send the header's `ID`).
+  Objectives with `PRNT` 0 are never lines; a group without a header shows none. We send `ISPR` 1 on the
+  header (whether the game reads it: unknown).
+- `PROG`, `GOAL` in the objective drive the bars and the "n/goal" label; `CMPL` 1 shows "Collect", 2
+  "Completed"; `RWD` is shown as "Rewards: ..." (confirmed). The separate progress list `PROG` of the
+  reply is not needed for this (confirmed: sent empty).
+- 2168/6 (confirmed): Collect on one line sends `OIDL` with that one objective number; after our reply
+  (`SUCC` 1, `COLL`) the game asks 2168/4 again and the coin display and the Store badge update. What
+  the `COLL` map's key means is still unknown (we send the group number; the game showed no error).
+- Post-match "Objectives" tab (inferred from the code; the empty tab is confirmed): it reads a flat
+  `Objectives` list, but its view runs the pause menu's job, which only returns groups; command 5
+  `GetObjectivesPostgame` is never sent. The tab shows only its banner.

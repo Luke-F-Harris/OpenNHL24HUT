@@ -28,7 +28,7 @@ public sealed partial record HutConfig
         foreach (var item in Require(groupList, JsonValueKind.Array, $"{Label}.groups").EnumerateArray())
         {
             var group = Require(item, JsonValueKind.Object, $"each entry of {Label}.groups");
-            var groupId = Bounded(group, "id", 0, $"{Label}: a group's id", 1, int.MaxValue);
+            var groupId = Bounded(group, "id", 0, $"{Label}: a group's id", 1, MilestoneConfig.HeaderIdBase - 1);
             var where = $"{Label} group {groupId}";
             if (!groupIds.Add(groupId))
             {
@@ -58,7 +58,7 @@ public sealed partial record HutConfig
 
     private static Milestone ParseMilestone(JsonElement item, string groupLabel, HashSet<int> ids, PackConfig packs)
     {
-        var id = Bounded(item, "id", 0, $"{groupLabel}: a milestone's id", 1, int.MaxValue);
+        var id = Bounded(item, "id", 0, $"{groupLabel}: a milestone's id", 1, MilestoneConfig.HeaderIdBase - 1);
         var where = $"{groupLabel}, milestone {id}";
         if (!ids.Add(id))
         {

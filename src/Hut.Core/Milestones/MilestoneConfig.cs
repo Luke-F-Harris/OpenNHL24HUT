@@ -52,6 +52,12 @@ public sealed record MilestoneGroup(int Id, string Name, int Category, IReadOnly
 /// <param name="Groups">In the order shown; none when the section is absent.</param>
 public sealed record MilestoneConfig(IReadOnlyList<MilestoneGroup> Groups)
 {
+    /// <summary>
+    /// The number of a group's own objective (its header on the screen) is this plus the group's
+    /// number; group and milestone numbers stay below it.
+    /// </summary>
+    public const int HeaderIdBase = 1_000_000_000;
+
     /// <summary>No milestones.</summary>
     public static MilestoneConfig None { get; } = new([]);
 

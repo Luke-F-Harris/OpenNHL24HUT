@@ -60,6 +60,62 @@ public sealed class MilestoneReplyTests : IDisposable
     private static List<TdfStruct> Items(TdfStruct message, string tag) =>
         Assert.IsType<TdfList>(Value(message, tag)).Items.Select(i => Assert.IsType<TdfStruct>(i)).ToList();
 
+    /// <summary>The objectives the game lists as lines: those with a parent.</summary>
+    private static List<TdfStruct> Lines(TdfStruct group) => Items(group, "OBJ").Where(o => Number(o, "PRNT") != 0).ToList();
+
+    /// <summary>The group's own objective: the only one without a parent.</summary>
+    private static TdfStruct Header(TdfStruct group) => Items(group, "OBJ").Single(o => Number(o, "PRNT") == 0);
+
+    [Fact]
+    public void Each_group_has_one_header_objective_and_every_milestone_names_it_as_parent()
+    {
+        var body = Ask().Body();
+
+        foreach (var group in Items(body, "MILE").Concat(Items(body, "MIL1")))
+        {
+            var header = Header(group);
+            var lines = Lines(group);
+            Assert.NotEmpty(lines);
+            Assert.All(lines, line => Assert.Equal(Number(header, "ID"), Number(line, "PRNT")));
+            Assert.Equal((Number(group, "ID"), Number(group, "TYPE")), (Number(header, "GRID"), Number(header, "CATE")));
+            Assert.Equal(1L, Number(header, "ISPR"));
+        }
+
+        var ids = Items(body, "MILE").Concat(Items(body, "MIL1")).SelectMany(g => Items(g, "OBJ")).Select(o => Number(o, "ID")).ToList();
+        Assert.Equal(ids.Count, ids.Distinct().Count());
+    }
+
+    [Fact]
+    public void The_header_counts_the_finished_milestones_and_pays_nothing()
+    {
+        world.Created();
+        world.Store.CountMatchForMilestones(1, [new MilestoneIncrement(11, 3, 3), new MilestoneIncrement(12, 1, 2)]);
+
+        var header = Header(Items(Ask(club: false).Body(), "MILE").Single());
+
+        Assert.Equal((1L, 2L, 0L, ""), (Number(header, "PROG"), Number(header, "GOAL"), Number(header, "CMPL"), Text(header, "RWD")));
+        Assert.NotEmpty(Text(header, "DESC"));
+        var body = Collect([Number(header, "ID")]).Body();
+        Assert.Equal((1L, 0), (Number(body, "SUCC"), Collected(body).Count));
+    }
+
+    [Fact]
+    public void The_header_is_granted_once_every_milestone_of_the_group_is_collected()
+    {
+        world.Created();
+        world.Store.CountMatchForMilestones(1, [new MilestoneIncrement(11, 3, 3), new MilestoneIncrement(12, 2, 2)]);
+        var complete = Header(Items(Ask(club: false).Body(), "MILE").Single());
+        Assert.Equal((2L, 0L), (Number(complete, "PROG"), Number(complete, "CMPL")));
+
+        // Coins only: the small test catalog cannot fill a pack.
+        var coinsOnly = Settings.Replace(", \"packs\": [11]", "", StringComparison.Ordinal);
+        Assert.Equal(1, Number(Collect([11, 12], coinsOnly).Body(), "SUCC"));
+
+        var group = Items(Ask(club: false).Body(), "MILE").Single();
+        Assert.Equal(2L, Number(group, "STTE"));
+        Assert.Equal(2L, Number(Header(group), "CMPL"));
+    }
+
     [Fact]
     public void Without_milestones_or_a_club_the_reply_is_an_empty_success()
     {
@@ -81,7 +137,7 @@ public sealed class MilestoneReplyTests : IDisposable
         Assert.Equal((1L, "Career", 1L, 0L), (Number(career, "ID"), Text(career, "NAME"), Number(career, "TYPE"), Number(career, "STTE")));
         var extra = Assert.Single(Items(body, "MIL1"));
         Assert.Equal((2L, 4L), (Number(extra, "ID"), Number(extra, "TYPE")));
-        var wins = Items(career, "OBJ")[0];
+        var wins = Lines(career)[0];
         Assert.Equal(
             (11L, 1L, "Win 3", 3L, 0L, 0L, "+500 COINS", 1L, 1L),
             (Number(wins, "ID"), Number(wins, "GRID"), Text(wins, "DESC"), Number(wins, "GOAL"), Number(wins, "PROG"),
@@ -96,7 +152,7 @@ public sealed class MilestoneReplyTests : IDisposable
 
         var career = Items(Ask(club: false).Body(), "MILE").Single();
 
-        var objectives = Items(career, "OBJ");
+        var objectives = Lines(career);
         Assert.Equal((1L, 0L), (Number(objectives[0], "PROG"), Number(objectives[0], "CMPL")));
         Assert.Equal((2L, 1L), (Number(objectives[1], "PROG"), Number(objectives[1], "CMPL")));
         Assert.StartsWith("+100 COINS, ", Text(objectives[1], "RWD"), StringComparison.Ordinal);
@@ -108,7 +164,7 @@ public sealed class MilestoneReplyTests : IDisposable
         world.Created();
         world.Store.CountMatchForMilestones(1, [new MilestoneIncrement(12, 7, 2)]);
 
-        var objective = Items(Items(Ask(club: false).Body(), "MILE").Single(), "OBJ")[1];
+        var objective = Lines(Items(Ask(club: false).Body(), "MILE").Single())[1];
 
         Assert.Equal((2L, 2L, 1L), (Number(objective, "PROG"), Number(objective, "GOAL"), Number(objective, "CMPL")));
     }
@@ -131,7 +187,7 @@ public sealed class MilestoneReplyTests : IDisposable
         Assert.Equal((1L, 0), (Number(again, "SUCC"), Collected(again).Count));
         Assert.Equal(start + 500, world.Store.Load()!.Coins);
         var career = Items(Ask(club: false).Body(), "MILE").Single();
-        Assert.Equal(2L, Number(Items(career, "OBJ")[0], "CMPL"));
+        Assert.Equal(2L, Number(Lines(career)[0], "CMPL"));
     }
 
     [Fact]

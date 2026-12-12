@@ -8,7 +8,10 @@ namespace Hut.Server;
 /// The 2168/4 reply with milestones (T-167, REQ-026, R-059 section 2). The fields and their tags
 /// are those of the binary's reply description. Each milestone is one objective of a group of the
 /// game's milestone category; the count is sent as the objective's own PROG, not in the separate
-/// progress list (that list's meaning for the end-of-match screen is the game check of T-169).
+/// progress list (not needed for the lines; R-062). The game reads an objective without a parent
+/// (PRNT 0) as the group's own objective, the header above the lines, and lists only objectives
+/// with a parent; a group without a header shows no lines at all (R-062, T-169). So each group
+/// gets one header of ours that pays nothing and every milestone names it as its parent.
 /// </summary>
 public static class MilestoneReplies
 {
@@ -45,29 +48,56 @@ public static class MilestoneReplies
             Number("ID", group.Id),
             new TdfField("NAME", new TdfText(group.Name)),
             Number("NEXT", 0),
-            new TdfField("OBJ", new TdfList(TdfType.Message, [.. shown.Select(v => Objective(group, v, packs))])),
+            new TdfField("OBJ", new TdfList(TdfType.Message, shown.Count == 0 ? [] : [Header(group, shown), .. shown.Select(v => Objective(group, v, packs))])),
             Number("PRGS", 0),
             Number("STTE", left),
             Number("TYPE", group.Category),
         ]);
     }
 
-    private static TdfStruct Objective(MilestoneGroup group, MilestoneView view, PackConfig packs) => new(
+    private static TdfStruct Objective(MilestoneGroup group, MilestoneView view, PackConfig packs) => Objective(
+        group,
+        view.Milestone.Id,
+        parent: HeaderId(group),
+        view.Milestone.Description,
+        MilestoneView.RewardText(view.Milestone, packs),
+        view.Milestone.Goal,
+        view.Shown,
+        view.State);
+
+    /// <summary>
+    /// The group's header: how many of its milestones are finished. Never "complete", so the game
+    /// offers no Collect for it; "collected" once all are, which the game shows as nothing left.
+    /// </summary>
+    private static TdfStruct Header(MilestoneGroup group, List<MilestoneView> shown) => Objective(
+        group,
+        HeaderId(group),
+        parent: 0,
+        $"Finish every {group.Name} milestone",
+        "",
+        shown.Count,
+        shown.Count(v => v.State != MilestoneState.InProgress),
+        shown.All(v => v.State == MilestoneState.Collected) ? MilestoneState.Collected : MilestoneState.InProgress);
+
+    private static int HeaderId(MilestoneGroup group) => MilestoneConfig.HeaderIdBase + group.Id;
+
+    private static TdfStruct Objective(
+        MilestoneGroup group, int id, int parent, string description, string reward, int goal, int progress, MilestoneState state) => new(
     [
         Number("ACTI", 1),
         Number("CATE", group.Category),
-        Number("CMPL", (int)view.State),
-        new TdfField("DESC", new TdfText(view.Milestone.Description)),
+        Number("CMPL", (int)state),
+        new TdfField("DESC", new TdfText(description)),
         Number("ENAB", 1),
         Number("ENTM", 0),
-        Number("GOAL", view.Milestone.Goal),
+        Number("GOAL", goal),
         Number("GRID", group.Id),
-        Number("ID", view.Milestone.Id),
-        Number("ISPR", 0),
+        Number("ID", id),
+        Number("ISPR", parent == 0 ? 1 : 0),
         Number("MODE", 0),
-        Number("PRNT", 0),
-        Number("PROG", view.Shown),
-        new TdfField("RWD", new TdfText(MilestoneView.RewardText(view.Milestone, packs))),
+        Number("PRNT", parent),
+        Number("PROG", progress),
+        new TdfField("RWD", new TdfText(reward)),
         Number("STTM", 0),
     ]);
 

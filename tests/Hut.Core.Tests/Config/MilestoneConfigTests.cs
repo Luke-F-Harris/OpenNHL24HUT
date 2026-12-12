@@ -79,6 +79,15 @@ public class MilestoneConfigTests
     }
 
     [Fact]
+    public void Numbers_of_the_group_headers_cannot_be_used()
+    {
+        Assert.Throws<ConfigException>(() => Parse(Milestone(
+            "\"id\": 1000000000, \"description\": \"A\", \"event\": \"wins\", \"goal\": 1, \"coins\": 1")));
+        Assert.Throws<ConfigException>(() => Parse(
+            """{ "milestones": { "groups": [ { "id": 1000000000, "name": "G", "category": 1 } ] } }"""));
+    }
+
+    [Fact]
     public void The_shipped_list_is_about_eight_with_unique_ids_and_known_packs()
     {
         var shipped = HutConfig.Load(Shipped());
