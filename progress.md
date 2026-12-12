@@ -2130,3 +2130,9 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Club file: a copy was kept aside before each run, a made-up pack was added for the test, and the original was put back after (sha256 1f17e6a6...cadb equal to before). Nobody else had a game or server running.
 - Close: strict net-report OK, snapshot-game unchanged, run-game every check passed, server stopped; firewall rules stay.
 - Checks: dotnet test passes in every project, `scripts\ci.ps1` and `scripts\init.ps1` exit 0 (see below).
+## 2026-12-11 - T-164 (T-163 step M1): REQ-026 and the milestone list
+- Owner approved building milestones. T-163 is split into T-164 to T-171 (steps M1 to M8), built in order, one at a time; T-163 closes with T-171. This is step M1.
+- Built (tests first, all pass): requirement REQ-026 (Milestones, SHOULD) in `docs\requirements.md`; section `milestones` in `config\hut.jsonc` with 8 milestones of our own in one group (play 10 and 50 matches, win 10 and 50, win 5 in overtime, score 50 goals, 5 shutouts, win 10 Rivals matches), each with coins and sometimes a pack; made-up numbers, no real NHL 24 list (unknown, R-059). A loader in `Hut.Core` checks ids (unique, never reused), events, packs, goals and that every milestone pays something.
+- Counted events are those the server can read from a recorded match: games, wins, overtime wins, goals, assists (Rivals matches only), shutouts.
+- No game or server run; club.db untouched.
+- Checks: dotnet test passes, `scripts\ci.ps1` exit 0, `scripts\init.ps1` exit 0.

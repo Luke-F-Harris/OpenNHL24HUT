@@ -1983,5 +1983,109 @@
       "Nothing built or run for this entry; check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
     "passes": false
+  },
+  {
+    "id": "T-164",
+    "milestone": "M7",
+    "description": "M1: REQ-026 text in requirements.md and the milestone list in config (8 milestones of our own), with a loader that checks ids, events, packs and rewards. Step of T-163.",
+    "req_ids": [
+      "REQ-026"
+    ],
+    "verification_steps": [
+      "Tests first: the loader reads every value, refuses a repeated id, an unknown event or pack and a milestone with no reward; the shipped list has 8 to 10 milestones with unique ids and known packs and says it is our own.",
+      "dotnet test passes; scripts/ci.ps1, check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": true
+  },
+  {
+    "id": "T-165",
+    "milestone": "M7",
+    "description": "M2: tables for progress per milestone, collected state and counted matches, with a migration and store methods. Step of T-163.",
+    "req_ids": [
+      "REQ-026"
+    ],
+    "verification_steps": [
+      "Tests first: the migration moves an older club file and keeps its data; progress and collected state are stored and read back; a match counts once.",
+      "dotnet test passes; club.db is not changed by tests; scripts/ci.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-166",
+    "milestone": "M7",
+    "description": "M3: counting rules per recorded match (pure code, property tests), called in the same transaction as the recorded match. Step of T-163.",
+    "req_ids": [
+      "REQ-026"
+    ],
+    "verification_steps": [
+      "Tests first, including property tests: a match adds to each matching milestone once, in any order; a repeated match adds nothing; a mode filter only counts its mode.",
+      "dotnet test passes; scripts/ci.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-167",
+    "milestone": "M7",
+    "description": "M4: the reply of 2168/4 with the milestone groups and progress. Step of T-163.",
+    "req_ids": [
+      "REQ-026"
+    ],
+    "verification_steps": [
+      "Tests first: the reply holds the groups, the objectives with goal, progress, state (0, 1, 2) and reward text from the store; an empty list stays an empty success.",
+      "dotnet test passes; scripts/ci.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-168",
+    "milestone": "M7",
+    "description": "M5: collect 2168/6 pays coins and packs once. Step of T-163.",
+    "req_ids": [
+      "REQ-026"
+    ],
+    "verification_steps": [
+      "Tests first: collecting a finished milestone grants its coins and packs once in one transaction and logs it; a second collect, an unfinished or an unknown id grants nothing; the reply holds SUCC and COLL.",
+      "dotnet test passes; scripts/ci.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-169",
+    "milestone": "M7",
+    "description": "M6: post-match milestone screen check run (game-test). Step of T-163.",
+    "req_ids": [
+      "REQ-026"
+    ],
+    "verification_steps": [
+      "MANUAL, done by the agent with the game-test skill: a copy of club.db is kept aside and put back after; the post-match Objectives tab, the Objectives screen and a collect are shown and photographed; result in progress.md and protocol.md.",
+      "dotnet test passes; check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-170",
+    "milestone": "M7",
+    "description": "M7: admin status of milestones and a reset command. Step of T-163.",
+    "req_ids": [
+      "REQ-026"
+    ],
+    "verification_steps": [
+      "Tests first: the club command lists milestone progress; a reset command (with the server stopped) clears progress after a backup.",
+      "dotnet test passes; scripts/ci.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-171",
+    "milestone": "M7",
+    "description": "M8: docs, protocol.md entries and the owner guide for milestones. Step of T-163.",
+    "req_ids": [
+      "REQ-026"
+    ],
+    "verification_steps": [
+      "protocol.md entries marked confirmed, inferred or unknown with evidence; the owner guide says how milestones work and how to change the list.",
+      "check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
   }
 ]

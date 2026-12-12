@@ -288,8 +288,12 @@ public sealed partial record HutConfig(
                 ParseMatches(Section(root, "matches")),
                 ParsePacks(Section(root, "packs")),
                 ParseOodleLibrary(Section(root, "extract"), baseDirectory));
-            // The ladder's rewards name packs, so it is read after them.
-            return config with { Ladder = ParseLadder(Section(root, "rivals"), config.Packs) };
+            // The ladder's and the milestones' rewards name packs, so it is read after them.
+            return config with
+            {
+                Ladder = ParseLadder(Section(root, "rivals"), config.Packs),
+                Milestones = ParseMilestones(Section(root, "milestones"), config.Packs),
+            };
         }
         catch (JsonException e)
         {

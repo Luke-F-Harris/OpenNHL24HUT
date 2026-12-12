@@ -739,6 +739,14 @@ T-103 and T-104 added 2026-12-02, owner approved (after T-101). T-102 waits for 
 | T-161 | build | Rivals reward table per R-057 | 020, 021, 050 | T-155 |
 | T-162 | build (manual) | Pick-one reward packs | 021, 024 | T-159, T-161 |
 | T-163 | planned | Milestones (REQ-026), not built now | 024, 026 | T-157 |
+| T-164 | build | REQ-026 text and the milestone list in config, with a loader | 026 | T-163 |
+| T-165 | build | Milestone tables and migration | 026 | T-164 |
+| T-166 | build | Milestone counting per recorded match | 026 | T-165 |
+| T-167 | build | Reply of 2168/4 with milestones | 026 | T-166 |
+| T-168 | build | Collect 2168/6 pays once | 026 | T-167 |
+| T-169 | build (manual) | Game check: post-match milestone screen | 026 | T-168 |
+| T-170 | build | Admin milestone status and reset | 026 | T-169 |
+| T-171 | build | Milestone docs and owner guide | 026 | T-170 |
 
 T-105 to T-109 added 2026-12-03, owner approved ("go ahead" after the M4 gate). Order:
 T-087, T-105, T-106, T-107, T-088, T-108, T-109, T-089, each by its own agent. The build
@@ -1186,7 +1194,7 @@ Order from here: T-136, T-137, T-135 (owner, 2026-12-07).
   (4) keep the small price scale; (5) include a short game check that the game shows the type
   names we send; (6) milestones are approved as SHOULD (REQ-026), planned only.
 - Order: T-159, T-160 (game check), T-161 (Rivals table), T-162 (pick-one packs), T-163 later.
-- T-163 planned steps (own milestone list; each becomes its own task id when scheduled):
+- T-163 steps (own milestone list; approved for building 2026-12-11; each step has its own task id, M1 = T-164 to M8 = T-171, built in order, T-163 closes with T-171):
   M1 requirement REQ-026 text in requirements.md and the milestone list in config (about 8);
   M2 two tables (progress per milestone, collected state) and a migration;
   M3 counting rules per recorded match (pure code, property tests);

@@ -191,6 +191,17 @@ matches.
   its reward once.
 - Depends on: U2, U4.
 
+**REQ-026 (SHOULD): Milestones.**
+As the player, I want long-term milestones that count my matches and pay a reward, so that
+every match shows progress.
+- WHEN a match is recorded, THE SYSTEM SHALL add its results to every matching milestone once.
+- WHEN a milestone's goal is reached, THE SYSTEM SHALL show it as collectable on the
+  Objectives screens.
+- WHEN the player collects it, THE SYSTEM SHALL grant its coins and packs once and record the
+  grant in the transaction log.
+- The milestones are our own list in the settings file; NHL 24's real list is unknown (R-059).
+- Depends on: REQ-020, REQ-021, REQ-031. Added 2026-12-11 on the owner's approval (T-163).
+
 **REQ-025 (MUST): Auction House absent.**
 As the player, I want the Auction House to be harmlessly unavailable, so that visiting it
 by accident does no damage.
@@ -452,7 +463,7 @@ that it feels like the original mode.
 | Priority | Requirements |
 |---|---|
 | MUST | REQ-001, 002, 003, 010, 011, 012, 013, 020, 025, 030, 031, 040, 041, 050, 054, 100, 101, 102, 103, 110, 111, 112, 113, 114, 120, 140, 141, 142, 150, 151 |
-| SHOULD | REQ-014, 021, 022, 023, 042, 043, 051, 121, 122, 130, 131, 143 |
+| SHOULD | REQ-014, 021, 022, 023, 026, 042, 043, 051, 121, 122, 130, 131, 143 |
 | COULD | REQ-024, 052, 055 |
 
 ## 8. Open questions for the owner

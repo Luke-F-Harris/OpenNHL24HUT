@@ -800,6 +800,35 @@
       "streak_cap": 5
     }
   },
+  // Milestones (T-163, REQ-026, R-059): long-term goals counted from every recorded match, shown on
+  // the game's Objectives screens and paid once when collected. The list is our own; NHL 24's real
+  // milestone list and rewards are unknown (R-059), and every number below is made up, to be tuned
+  // later. "groups": each has a stable "id" (1 or more, never reused: the game sees it), a "name"
+  // (1 to 64 characters) and a "category" (the game's tab: 1 Milestones, 4 Milestones 1, 5 Milestones
+  // 2). A group's "milestones": a stable "id" (1 or more, unique over the whole list, never
+  // reused); "description" (1 to 80 characters, the text on the line); "event", what is counted:
+  // games_played, wins, overtime_wins, goals, assists (Rivals matches only: only they report
+  // assists) or shutouts; "mode" (0 to 255; 0 counts matches of every mode, 72 Squad Battles, 73
+  // Rivals); "goal" (1 to 1000000, the count that completes it); the reward "coins" (0 to 1000000)
+  // and "packs" (numbers of packs.definitions, given unopened), at least one of the two; and
+  // "reward_text", the reward as the line shows it (empty or left out: made from the reward).
+  "milestones": {
+    "groups": [
+      {
+        "id": 1, "name": "Career", "category": 1,
+        "milestones": [
+          { "id": 101, "description": "Play 10 matches", "event": "games_played", "goal": 10, "coins": 500 },
+          { "id": 102, "description": "Play 50 matches", "event": "games_played", "goal": 50, "coins": 2000, "packs": [11] },
+          { "id": 103, "description": "Win 10 matches", "event": "wins", "goal": 10, "coins": 1000 },
+          { "id": 104, "description": "Win 50 matches", "event": "wins", "goal": 50, "coins": 4000, "packs": [12] },
+          { "id": 105, "description": "Win 5 matches in overtime", "event": "overtime_wins", "goal": 5, "coins": 1500 },
+          { "id": 106, "description": "Score 50 goals", "event": "goals", "goal": 50, "coins": 1500, "packs": [11] },
+          { "id": 107, "description": "Win 5 matches without a goal against", "event": "shutouts", "goal": 5, "coins": 2000 },
+          { "id": 108, "description": "Win 10 Rivals matches", "event": "wins", "mode": 73, "goal": 10, "coins": 2500, "packs": [12] }
+        ]
+      }
+    ]
+  },
   "extract": {
     // Design 3.9, R-009: unpacking the game's archives (hut-extract) needs an Oodle library
     // the owner already has: oo2core_9_win64.dll, which R-009 found in the Steam install of
