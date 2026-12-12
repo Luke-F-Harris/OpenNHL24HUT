@@ -2008,7 +2008,7 @@
       "Tests first: the migration moves an older club file and keeps its data; progress and collected state are stored and read back; a match counts once.",
       "dotnet test passes; club.db is not changed by tests; scripts/ci.ps1 and scripts/init.ps1 exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-166",

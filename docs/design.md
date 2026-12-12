@@ -539,6 +539,8 @@ Two SQLite files under `.local\data\`:
 | `match` | id, mode, state (started, finished, abandoned, voided), seed, opponent_json, difficulty, started_at, finished_at, score_for, score_against, outcome, report_hash | report_hash makes result recording idempotent. As built in T-119 (schema 3) it also has `ranked`, `period_length`, `home`, `overtime`, `shootout` and `reward` |
 | `ladder` | mode, division, points, streak, period_no, period_matches_played | one row per mode |
 | `period_history` | mode, period_no, division, points, record, rewards_json, closed_at | |
+| `milestone_progress` | milestone_id, progress, state (0 in progress, 1 complete, 2 collected), updated_at, collected_at | one row per milestone a match has added to (T-165, REQ-026); the definitions stay in the config file |
+| `milestone_counted` | match_id, counted_at | one row per match added to the milestones, so that none counts twice |
 | `kv_blob` | scope, key, value | opaque settings the game saves and reads back, before their meaning is known |
 
 Rules:

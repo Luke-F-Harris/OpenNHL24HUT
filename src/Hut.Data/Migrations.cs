@@ -176,5 +176,22 @@ public static class Migrations
         new(6, """
             ALTER TABLE card ADD COLUMN card_type INTEGER NOT NULL DEFAULT 0 CHECK (card_type BETWEEN 0 AND 255);
             """),
+        // T-165, REQ-026, R-059: milestones. milestone_progress has one row per milestone that a match
+        // has added to (the definitions are in the config file, none is copied here); state 0 in
+        // progress, 1 goal reached and the reward waiting, 2 collected. milestone_counted has one row
+        // per match that was added, so that no match counts twice.
+        new(7, """
+            CREATE TABLE milestone_progress (
+                milestone_id INTEGER PRIMARY KEY,
+                progress     INTEGER NOT NULL CHECK (progress >= 0),
+                state        INTEGER NOT NULL CHECK (state BETWEEN 0 AND 2),
+                updated_at   TEXT    NOT NULL,
+                collected_at TEXT
+            );
+            CREATE TABLE milestone_counted (
+                match_id   INTEGER PRIMARY KEY,
+                counted_at TEXT NOT NULL
+            );
+            """),
     ];
 }

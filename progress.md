@@ -2136,3 +2136,8 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Counted events are those the server can read from a recorded match: games, wins, overtime wins, goals, assists (Rivals matches only), shutouts.
 - No game or server run; club.db untouched.
 - Checks: dotnet test passes, `scripts\ci.ps1` exit 0, `scripts\init.ps1` exit 0.
+## 2026-12-11 - T-165 (T-163 step M2): milestone tables and migration
+- Built (tests first, all pass): migration 7 adds `milestone_progress` (one row per milestone a match has added to: count, state in progress / complete / collected, times) and `milestone_counted` (one row per counted match, so none counts twice). The store has `MilestoneProgress()` and `CountMatchForMilestones(match, increments)`: one transaction, a match counts once, a reached goal becomes complete, a collected milestone stays collected, a goal changed in the config is applied at the next count. Definitions are not copied into the club file.
+- A saved club of the version before keeps its data (the usual copy `club-...-before-v7.db` is made) and gets empty tables; a test checks this. The counting itself (which match adds what) is the next step, T-166. Design 3.10 table list updated.
+- No game or server run; the real club.db untouched (tests use made-up clubs in temp folders).
+- Checks: dotnet test passes, `scripts\ci.ps1` and `scripts\init.ps1` exit 0.
