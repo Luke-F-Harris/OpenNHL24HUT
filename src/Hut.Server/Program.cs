@@ -83,7 +83,7 @@ try
         .Concat(GameSetupHandlers.Create(
             config.Blaze, gameGroups, rivals, () => config.Ladder.Difficulty(ladder.Standing().Division)))
         .Concat(GameManagerHandlers.Create(gameGroups))
-        .Concat(ObjectivesHandlers.Create())
+        .Concat(ObjectivesHandlers.Create(config.Milestones, config.Packs, clubStore))
         .Concat(ContentReporterHandlers.Create())
         .Concat(CompetitiveSeasonsHandlers.Create(config.Blaze))
         .ToDictionary();

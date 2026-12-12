@@ -2147,3 +2147,9 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Not counted: a ranked match that was quit (no result), matches played before milestones existed (no backfill), and shots, hits or saves (not in the data we get). No void-match command exists to undo counts.
 - No game or server run; club.db untouched.
 - Checks: dotnet test passes, `scripts\ci.ps1` and `scripts\init.ps1` exit 0.
+## 2026-12-11 - T-167 (T-163 step M4): the reply of 2168/4 with milestones
+- Built (tests first, all pass): with a saved club and a milestone list, the Objectives request (2168/4) is now answered with the milestone groups instead of an empty success. Fields and tags are those of the game's own reply description (read again from the 1.60 binary with the read-only tool; no names, nothing copied): per group `ID`, `NAME`, `TYPE` (the tab: 1, 4 or 5), `STTE` (2 when everything in it is collected), `OBJ`; per milestone `ID`, `GRID`, `DESC`, `RWD` (reward text, made from the coins and pack names unless the config gives one), `GOAL`, `PROG` (never above the goal), `CMPL` (0 in progress, 1 complete, 2 collected), `CATE`, `ACTI`, `ENAB`. The other lists (`OBJ`, `TOBJ`, `PROG`, `ACHV`, `MIL2` when unused) stay empty.
+- The state is worked out from the saved count and the config's goal, so a changed goal applies at once; a collected one stays collected. Without a club, a milestone list or a readable club file the reply stays an empty success (an error would leave Hockey Ultimate Team).
+- NOT verified in the game: the reply was never shown to the game. Open questions for the game check (T-169): whether `PROG` in the objective is what the bars use or the separate progress list is needed at the end of a match, and whether state 1 gives a Collect button. Until then the server answers the real game with this unchecked reply.
+- No game or server run; club.db untouched.
+- Checks: dotnet test passes, `scripts\ci.ps1` and `scripts\init.ps1` exit 0.

@@ -2034,7 +2034,7 @@
       "Tests first: the reply holds the groups, the objectives with goal, progress, state (0, 1, 2) and reward text from the store; an empty list stays an empty success.",
       "dotnet test passes; scripts/ci.ps1 and scripts/init.ps1 exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-168",
