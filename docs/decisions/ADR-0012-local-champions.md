@@ -1,6 +1,6 @@
 # ADR-0012: Local Champions rules and how a match starts
 
-Status: Proposed 2026-12-12 (T-173). Not in force until the owner accepts it. Traces to:
+Status: Accepted (owner, 2026-12-12). Proposed 2026-12-12 (T-173). Traces to:
 REQ-031, 041, 043, 051, 054. Unknowns: U3, U7.
 
 ## Context

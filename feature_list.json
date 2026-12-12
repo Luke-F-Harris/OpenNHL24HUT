@@ -2115,7 +2115,7 @@
       "The owner accepts it (status Accepted, with the date); only then is design.md updated.",
       "check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-174",

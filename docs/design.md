@@ -442,7 +442,7 @@ renegotiated with the owner.
 ### 3.8 Local modes (D9)
 
 Traces to: REQ-050, 051, 052, 055. Unknowns: U3, U7, U9. Decisions: ADR-0006,
-ADR-0009.
+ADR-0009, ADR-0012.
 
 - **Local Rivals** is played from the game's Rivals screen against the CPU (ADR-0009).
   **[H]** how (R-010): server replies alone. GameSetup `getOnlineGameSetupConfig`
@@ -463,8 +463,13 @@ ADR-0009.
   item. **[C]** (run, R-036) The opponents the server lists, with name, logo, rating and
   players, are shown by the game up to match setup. That a match against them starts is
   **[H]**.
-- **Local Champions**: a CPU event type, to be chosen; a run of fixed length with tiered
-  rewards. Designed after Rivals works.
+- **Local Champions** (ADR-0012) is a CPU run. Winning `champions.qualify_wins`
+  (default 3) Squad Battles matches opens a run of `champions.run_matches` (default 5)
+  matches, with no time limit. A quit or crashed match counts as a loss. When the last
+  match is recorded the server pays coins and packs once, by number of wins. Opponents
+  are generated from the player's strength (section 3.7). A match is started by the
+  method of ADR-0009, with no new patch. **[U]** which Champions screens the game
+  shows and whether a match can start from them (T-172, T-174, T-175).
 - **Local Rush**: E10 and E11 hint at a solo form. Designed after a spike.
 
 **[C]** (run, R-040; added 2026-12-05) For a Squad Battles match the score comes from the

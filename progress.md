@@ -2211,3 +2211,7 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Play leads to the same online setup screen as Rivals. Setup mode 37, game mode 51 (confirmed from the game's code). Turning it into a CPU match the Rivals way is likely, not proven.
 - T-174: answer 2155 2 and 4 with one season in "round open" (never an empty success to 4), plus 1021 listing that season; then 5, 6, 14, 1017; press Play as far as the setup screen. Reply values in R-063.
 - Checks: scripts\check-repo.ps1 and scripts\init.ps1 pass. No game or server run.
+
+## 2026-12-12 - T-173: ADR-0012 accepted by the owner
+- The owner replied "approve": ADR-0012 as drafted (rules, rewards, opponent, match-start method, design.md paragraph). Status now Accepted (owner, 2026-12-12); the proposed Champions paragraph is in docs\design.md 3.8 and its "Decisions:" line names ADR-0012.
+- Checks: scripts\init.ps1 (with ci.ps1 and check-repo.ps1) passes. No game run, no code. T-176 can start.
