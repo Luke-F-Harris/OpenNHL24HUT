@@ -1,3 +1,4 @@
+using Hut.Core.Matches;
 using Hut.Core.Milestones;
 using Hut.Tests.Shared;
 using Microsoft.Data.Sqlite;
@@ -132,6 +133,63 @@ public sealed class MilestoneStorageTests : IDisposable
         Assert.Equal(before, ClubOfVersion1.Dump(opened.MigrationBackupPath!));
         Assert.True(opened.CountMatchForMilestones(1, [Add(101, 1, 10)]));
         opened.Verify();
+    }
+
+    private static readonly MilestoneConfig Config = new([new MilestoneGroup(1, "G", 1,
+    [
+        new Milestone(1, "Play", MilestoneEvent.GamesPlayed, 0, 2, 10, [], ""),
+        new Milestone(2, "Goals", MilestoneEvent.Goals, 0, 100, 10, [], ""),
+        new Milestone(3, "Rivals wins", MilestoneEvent.Wins, 73, 1, 10, [], ""),
+    ])]);
+
+    private static NewMatch Started(int mode) =>
+        new(mode, false, new MatchOpponent(0, 2000000100, "Local Owls", "LOW", 79, [11, 12, 13]), 7, -1, 2, false);
+
+    [Fact]
+    public void A_recorded_result_adds_to_the_milestones_with_the_match()
+    {
+        var store = WithClub();
+        var id = store.StartMatch(Started(72));
+
+        var recording = store.RecordResult(
+            new MatchResult("one", 0, new MatchScore(4, 1, false, false)), new MatchRewards(600, 400, 300), new MilestoneCounting(Config, 2));
+
+        Assert.Equal(RecordingKind.Recorded, recording.Kind);
+        Assert.Equal([(1, 1L, MilestoneState.InProgress), (2, 4L, MilestoneState.InProgress)],
+            store.MilestoneProgress().Select(m => (m.MilestoneId, m.Progress, m.State)));
+        Assert.False(store.CountMatchForMilestones(id, [Add(1, 1, 2)]));
+    }
+
+    [Fact]
+    public void A_repeated_report_a_report_with_no_open_match_and_a_call_without_counting_add_nothing()
+    {
+        var store = WithClub();
+        store.StartMatch(Started(73));
+        var result = new MatchResult("one", 0, new MatchScore(1, 0, false, false));
+        var rewards = new MatchRewards(600, 400, 300);
+
+        Assert.Equal(RecordingKind.Recorded, store.RecordResult(result, rewards, new MilestoneCounting(Config)).Kind);
+        Assert.Equal(RecordingKind.Repeated, store.RecordResult(result, rewards, new MilestoneCounting(Config)).Kind);
+        Assert.Equal(RecordingKind.NoOpenMatch, store.RecordResult(result with { Hash = "two" }, rewards, new MilestoneCounting(Config)).Kind);
+
+        Assert.Equal([(1, 1L, MilestoneState.InProgress), (2, 1L, MilestoneState.InProgress), (3, 1L, MilestoneState.Complete)],
+            store.MilestoneProgress().Select(m => (m.MilestoneId, m.Progress, m.State)));
+        store.StartMatch(Started(72));
+        store.RecordResult(new MatchResult("three", 0, new MatchScore(1, 0, false, false)), rewards);
+        Assert.Equal(3, store.MilestoneProgress().Count);
+        Assert.Equal(1L, store.MilestoneProgress()[0].Progress);
+    }
+
+    [Fact]
+    public void A_result_that_cannot_be_recorded_adds_nothing()
+    {
+        var store = WithClub();
+        store.StartMatch(Started(72));
+
+        Assert.Throws<ClubStoreException>(() => store.RecordResult(
+            new MatchResult("level", 0, new MatchScore(2, 2, false, false)), new MatchRewards(1, 1, 1), new MilestoneCounting(Config)));
+
+        Assert.Empty(store.MilestoneProgress());
     }
 
     private void Execute(string sql)

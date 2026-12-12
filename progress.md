@@ -2141,3 +2141,9 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - A saved club of the version before keeps its data (the usual copy `club-...-before-v7.db` is made) and gets empty tables; a test checks this. The counting itself (which match adds what) is the next step, T-166. Design 3.10 table list updated.
 - No game or server run; the real club.db untouched (tests use made-up clubs in temp folders).
 - Checks: dotnet test passes, `scripts\ci.ps1` and `scripts\init.ps1` exit 0.
+## 2026-12-11 - T-166 (T-163 step M3): counting rules per recorded match
+- Built (tests first, all pass): pure counting rules in `Hut.Core` (`MilestoneCounter`): from one recorded match (mode, score, overtime or shootout, assists) it works out what each milestone gains: games played, wins, overtime or shootout wins, goals scored, assists, shutouts (a win with no goal against). A milestone with a mode counts only matches of that mode. Property test: over 300 random matches the totals equal a count made straight from the definitions and do not depend on the order.
+- The store adds a result to the milestones in the same transaction that records it (`RecordResult` now takes an optional counting argument), so a match counts once: a repeated report, a report with no open match and a level score add nothing. The server passes the milestone list: a Rivals match from the cards (406) also gives the assists (the skaters' third number); a Squad Battles report gives none, so an assists milestone moves in Rivals only.
+- Not counted: a ranked match that was quit (no result), matches played before milestones existed (no backfill), and shots, hits or saves (not in the data we get). No void-match command exists to undo counts.
+- No game or server run; club.db untouched.
+- Checks: dotnet test passes, `scripts\ci.ps1` and `scripts\init.ps1` exit 0.

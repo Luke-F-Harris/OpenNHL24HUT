@@ -62,4 +62,8 @@ public static class RivalsResult
         // Level and not won: lost in a shootout, or left while it was still open.
         return seconds == BeforeShootout ? new MatchScore(scored, against + 1, true, true) : null;
     }
+
+    /// <summary>The assists of the club's skaters in the match (a skater's third number); 0 for numbers it cannot read.</summary>
+    public static int Assists(IReadOnlyList<CardNumbers> cards) =>
+        (int)Math.Clamp(cards.Where(c => c.Position != GoaliePosition && c.Stats.Count >= 5).Sum(c => c.Stats[2]), 0, 9999);
 }

@@ -390,7 +390,7 @@ public sealed partial class GameGroupTests
 
     // A server with a saved made-up club. With the ladder, the Rivals screens and the CPU
     // difficulty come from the stored ladder, as in the real server (T-153).
-    private TestServer RivalsServer(CatalogWorld world, bool fromLadder = false)
+    private TestServer RivalsServer(CatalogWorld world, bool fromLadder = false, Hut.Core.Milestones.MilestoneConfig? milestones = null)
     {
         world.Created();
         var config = Setup("");
@@ -412,7 +412,7 @@ public sealed partial class GameGroupTests
                         rivals, groups, fromLadder ? whole.Ladder : null))
                     .Concat(MatchHandlers.Create(
                         config, whole.Matches, whole.StarterClub, world.CatalogPath, world.Store, whole.Strength,
-                        groups, ladder))
+                        groups, ladder, milestones))
                     .Concat(GameSetupHandlers.Create(
                         config, groups, rivals,
                         fromLadder ? () => whole.Ladder.Difficulty(ladder.Standing().Division) : null))

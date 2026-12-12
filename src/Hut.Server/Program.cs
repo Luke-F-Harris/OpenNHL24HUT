@@ -78,7 +78,7 @@ try
         // A played match: its registration, result and end, and the post-game screens (T-119).
         .Concat(MatchHandlers.Create(
             config.Blaze, config.Matches, config.StarterClub, catalogPath, clubStore, config.Strength,
-            gameGroups, ladder))
+            gameGroups, ladder, config.Milestones))
         // The CPU difficulty of a Rivals match is that of the ladder's division (REQ-043, T-153).
         .Concat(GameSetupHandlers.Create(
             config.Blaze, gameGroups, rivals, () => config.Ladder.Difficulty(ladder.Standing().Division)))

@@ -139,6 +139,11 @@ public sealed record EndedMatch(long Id, bool Abandoned);
 /// <param name="OpponentPlace">The opponent's place the report names.</param>
 public sealed record MatchResult(string Hash, long OpponentPlace, MatchScore Score);
 
+/// <summary>What recording a result also adds to the milestones (T-166, REQ-026).</summary>
+/// <param name="Config">The milestone list.</param>
+/// <param name="Assists">The assists of the player's cards in the match; 0 when its report holds none.</param>
+public sealed record MilestoneCounting(Hut.Core.Milestones.MilestoneConfig Config, int Assists = 0);
+
 /// <summary>What recording a result did.</summary>
 public enum RecordingKind
 {

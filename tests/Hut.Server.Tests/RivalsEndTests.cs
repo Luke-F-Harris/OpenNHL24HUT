@@ -1,5 +1,7 @@
 using Hut.Blaze;
+using Hut.Core.Config;
 using Hut.Core.Matches;
+using Hut.Core.Milestones;
 using Hut.Core.Rivals;
 using Hut.Data;
 
@@ -49,6 +51,30 @@ public sealed partial class GameGroupTests
             counted switch { LadderResult.Win => (1, 0, 0), LadderResult.OvertimeLoss => (0, 0, 1), _ => (0, 1, 0) },
             (standing.Wins, standing.Losses, standing.OvertimeLosses));
         world.Store.Verify();
+    }
+
+    [Fact]
+    public void A_rivals_match_from_the_cards_adds_to_the_milestones_once()
+    {
+        using var world = new CatalogWorld();
+        var milestones = HutConfig.Parse(
+            """
+            { "milestones": { "groups": [ { "id": 1, "name": "G", "category": 1, "milestones": [
+                { "id": 1, "description": "Win", "event": "wins", "goal": 1, "coins": 100 },
+                { "id": 2, "description": "Goals", "event": "goals", "goal": 9, "coins": 100 },
+                { "id": 3, "description": "Assists", "event": "assists", "goal": 9, "coins": 100 } ] } ] } }
+            """,
+            Path.GetTempPath()).Milestones;
+        var server = RivalsServer(world, milestones: milestones);
+        PlayRivals(server);
+        var cards = After(3, 1, 3600, won: true, assists: 4);
+
+        server.Send(CardHouse, ChangePlayers, cards);
+        server.Send(CardHouse, ChangePlayers, cards);
+
+        Assert.Equal(
+            [(1, 1L, MilestoneState.Complete), (2, 3L, MilestoneState.InProgress), (3, 4L, MilestoneState.InProgress)],
+            world.Store.MilestoneProgress().Select(m => (m.MilestoneId, m.Progress, m.State)));
     }
 
     [Fact]
@@ -230,7 +256,7 @@ public sealed partial class GameGroupTests
 
     // CardHouse 406: the club's cards with their numbers of the match. Two skaters share the goals;
     // the goalie played, the backup did not.
-    private static byte[] After(int goals, int against, int seconds, bool won, long user = User)
+    private static byte[] After(int goals, int against, int seconds, bool won, long user = User, int assists = 0)
     {
         static TdfValue Card(int position, params long[] numbers) => new TdfStruct(
         [
@@ -242,7 +268,7 @@ public sealed partial class GameGroupTests
             new TdfField("CARD", new TdfList(
                 TdfType.Message,
                 [
-                    Card(Skater, 1, goals / 2, 0, 0, 0),
+                    Card(Skater, 1, goals / 2, assists, 0, 0),
                     Card(Skater, 1, goals - (goals / 2), 0, 0, 2),
                     Card(Goalie, 1, won ? 1 : 0, seconds, against, 20),
                     Card(Goalie, 0, 0, 0, 0, 0),

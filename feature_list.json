@@ -2021,7 +2021,7 @@
       "Tests first, including property tests: a match adds to each matching milestone once, in any order; a repeated match adds nothing; a mode filter only counts its mode.",
       "dotnet test passes; scripts/ci.ps1 and scripts/init.ps1 exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-167",

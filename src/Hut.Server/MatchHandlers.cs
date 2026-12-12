@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using Hut.Blaze;
 using Hut.Core.Config;
 using Hut.Core.Matches;
+using Hut.Core.Milestones;
 using Hut.Core.Opponents;
 using Hut.Core.Packs;
 using Hut.Core.Rivals;
@@ -54,6 +55,7 @@ public static class MatchHandlers
     /// its end (T-151); without them no Rivals match is stored.
     /// </param>
     /// <param name="ladder">The Rivals ladder, which counts the matches (T-152); none if null.</param>
+    /// <param name="milestones">The milestones, which every recorded match is added to (T-166); none if null.</param>
     public static Dictionary<(ushort Component, ushort Command), BlazeHandler> Create(
         BlazeConfig config,
         MatchConfig matches,
@@ -62,10 +64,12 @@ public static class MatchHandlers
         ClubStore? store = null,
         StrengthWeights? strength = null,
         GameManagerHandlers.Groups? rivalsGames = null,
-        RivalsLadder? ladder = null)
+        RivalsLadder? ladder = null,
+        MilestoneConfig? milestones = null)
     {
         var starter = starterRules ?? StarterSquadConfig.Default;
         var weights = strength ?? StrengthWeights.Default;
+        MilestoneCounting? Counting(int assists) => milestones is null ? null : new MilestoneCounting(milestones, assists);
         BlazeReply Refused(string why) => new(ErrorCode: matches.RefusalErrorCode, Note: $"refused: {why} (T-119)");
         return new()
         {
@@ -160,7 +164,10 @@ public static class MatchHandlers
 
                 // The match number makes the bytes of two matches differ.
                 var hash = $"rivals {open.Id} {Convert.ToHexString(SHA256.HashData(request.Frame.Body.Span))}";
-                var recording = store.RecordResult(new MatchResult(hash, open.Started.Opponent.Place, score), matches.Rewards);
+                var recording = store.RecordResult(
+                    new MatchResult(hash, open.Started.Opponent.Place, score),
+                    matches.Rewards,
+                    Counting(RivalsResult.Assists(cards)));
                 return new BlazeReply(
                     Note: $"the result of Rivals match {open.Id} from the cards: {score.For} to {score.Against}"
                     + $"{(score.Shootout ? " after a shootout" : score.Overtime ? " after overtime" : "")}, "
@@ -181,7 +188,7 @@ public static class MatchHandlers
                     return Refused("there is no club");
                 }
 
-                var recording = store.RecordResult(result, matches.Rewards);
+                var recording = store.RecordResult(result, matches.Rewards, Counting(0));
                 if (recording.Kind == RecordingKind.OtherOpponent)
                 {
                     return Refused(

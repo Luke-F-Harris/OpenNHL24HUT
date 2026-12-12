@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Hut.Core.Matches;
+using Hut.Core.Milestones;
 using Microsoft.Data.Sqlite;
 
 namespace Hut.Data;
@@ -96,12 +97,14 @@ public sealed partial class ClubStore
     /// <summary>
     /// Records a reported result into the open match, once: the score and outcome, a ledger row of
     /// the outcome's reward and the coins, all in one transaction. A report recorded before, a
-    /// report while no match is open, and one naming another opponent change nothing.
+    /// report while no match is open, and one naming another opponent change nothing. With
+    /// <paramref name="milestones"/> the match is also added to the milestones, in the same
+    /// transaction (T-166, REQ-026).
     /// </summary>
     /// <exception cref="ClubStoreException">
     /// The score is level, or the database could not be written; nothing changed.
     /// </exception>
-    public Recording RecordResult(MatchResult result, MatchRewards rewards) => Guard(() =>
+    public Recording RecordResult(MatchResult result, MatchRewards rewards, MilestoneCounting? milestones = null) => Guard(() =>
     {
         if (result.Score.For == result.Score.Against)
         {
@@ -146,6 +149,15 @@ public sealed partial class ClubStore
             ("$id", open.Id));
         Book(connection, transaction, MatchRewardKind, reward, MatchReference, open.Id, $"match reward: {Written(outcome)}");
         var recorded = ReadMatches(connection, transaction, "WHERE id = $id", ("$id", open.Id))[0];
+        if (milestones is not null)
+        {
+            AddToMilestones(
+                connection,
+                transaction,
+                open.Id,
+                MilestoneCounter.Count(milestones.Config, new MatchFacts(open.Started.Mode, result.Score, milestones.Assists)));
+        }
+
         transaction.Commit();
         return new Recording(RecordingKind.Recorded, recorded);
     });
