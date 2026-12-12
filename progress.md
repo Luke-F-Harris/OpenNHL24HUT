@@ -2195,3 +2195,8 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - T-117: superseded by T-128 to T-131.
 - T-144: goal met by later tasks; one run failed the strict network report (a peer-to-peer broadcast attempt, blocked by the guard).
 - No game or server run.
+
+## 2026-12-12 - Rivals paused; M8 (Local Champions) planned
+- Owner: pause Rivals, we will return to it later. Open then: a Rivals win, a shootout and the end of a 10-match period never seen in the real game; no status page; no void-match command; authentic rules (REQ-055) not started; the quit popup and the untried end-of-match fallback. Full list in docs\tasks.md, section M6.
+- Planned M8, Local Champions: T-172 to T-179 (docs\tasks.md and feature_list.json, all passes false). Spikes first: the game has a Champions tile and qualification fields, but whether a match can start from them is unknown. Gate after T-175.
+- Waiting on the owner: ADR-0012 (rules, and using the Rivals CPU diversion for Champions), written by T-173. No spec, ADR, patch, emulator or install change made. No game run, no code.

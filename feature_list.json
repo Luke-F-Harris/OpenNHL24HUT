@@ -2087,5 +2087,126 @@
       "check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
     "passes": true
+  },
+  {
+    "id": "T-172",
+    "milestone": "M8",
+    "description": "Spike, static reading only: which Champions screens NHL 24 has (Online tab tile, Rivals champions details, qualifier), which requests each sends (CompetitiveSeasons 2, 4, 5, 6; CardHouse 1017, 1021, 4103 champion fields, 4104), what its Play action starts, and how a result would come back.",
+    "req_ids": [
+      "REQ-051",
+      "REQ-150"
+    ],
+    "verification_steps": [
+      "docs/research/R-063-*.md states question, method, evidence and conclusion: the screens and their requests with the reply fields that are read, what Play starts (or that no Play path was found), each marked confirmed, likely or unknown; a plan for the game run of T-174.",
+      "check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-173",
+    "milestone": "M8",
+    "description": "Write ADR-0012 as a proposal and get the owner's decision: how a run is qualified for, its length, what counts, reward tiers, quit matches, and whether the Rivals way of turning an online match into a CPU match (ADR-0009 amendments) may be used for Champions.",
+    "req_ids": [
+      "REQ-051",
+      "REQ-054"
+    ],
+    "verification_steps": [
+      "docs/decisions/ADR-0012-*.md gives options and a recommendation for each point, with every number as a config default.",
+      "The owner accepts it (status Accepted, with the date); only then is design.md updated.",
+      "check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-174",
+    "milestone": "M8",
+    "description": "Spike with a throwaway server under .local/research: answer the season and Champions requests with content and see which screens open, what they ask and whether a Play button exists. No emulator change or patch; an empty success to CompetitiveSeasons 4 crashes the game.",
+    "req_ids": [
+      "REQ-051",
+      "REQ-150",
+      "REQ-111"
+    ],
+    "verification_steps": [
+      "MANUAL, done by the agent with the game-test skill, club.db copied aside first and put back after: docs/research/R-064-*.md records the screens reached, pictures, the requests in order and whether a Play action exists.",
+      "protocol.md entries marked confirmed, inferred or unknown; strict net-report OK and snapshot-game unchanged after every run.",
+      "check-repo.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-175",
+    "milestone": "M8",
+    "description": "Spike with the throwaway server: press Play in Champions, record the match start and end requests, try the CPU diversion ADR-0012 allows, and see that a result arrives. Ends with the M8 gate report to the owner.",
+    "req_ids": [
+      "REQ-051",
+      "REQ-054",
+      "REQ-150",
+      "REQ-111"
+    ],
+    "verification_steps": [
+      "MANUAL, done by the agent with the game-test skill, club.db copied aside first and put back after: docs/research/R-065-*.md records whether a CPU match started from the Champions screen and was played to the end, the requests of start and end, and what tells a Champions match apart from a Rivals match.",
+      "protocol.md updated; strict net-report OK and snapshot-game unchanged.",
+      "The gate outcome (continue, change the doorway, or drop REQ-051) is reported to the owner and recorded in docs/tasks.md."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-176",
+    "milestone": "M8",
+    "description": "The run of ADR-0012 as pure rules in Hut.Core, a champions section in config/hut.jsonc, tables and a migration in Hut.Data, one call that counts a finished match once and pays the tier reward once when the run ends.",
+    "req_ids": [
+      "REQ-051",
+      "REQ-143"
+    ],
+    "verification_steps": [
+      "Tests first, including property tests: qualification opens a run; a match counts once; wins and losses add up to the matches played; the run ends at its length and pays its tier once.",
+      "dotnet test passes; scripts/ci.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-177",
+    "milestone": "M8",
+    "description": "The server answers the Champions screens from the stored run, with the requests and fields that T-174 found the game needs.",
+    "req_ids": [
+      "REQ-051"
+    ],
+    "verification_steps": [
+      "Tests first: the replies hold the stored run's standing; without a club they stay as today; CompetitiveSeasons 4 is never an empty success.",
+      "MANUAL, done by the agent: the Champions screen opens and shows the standing, photographed; strict net-report OK.",
+      "dotnet test passes; scripts/ci.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-178",
+    "milestone": "M8",
+    "description": "Play in Champions starts a CPU match against a matched opponent and the finished (or quit) match is counted on the run, by the way T-175 found. Rivals and Squad Battles stay as they are.",
+    "req_ids": [
+      "REQ-051",
+      "REQ-031",
+      "REQ-054"
+    ],
+    "verification_steps": [
+      "Tests first: a Champions match is told apart from a Rivals match; its result is counted once on the run and not on the Rivals ladder; the REQ-054 refusals still hold.",
+      "MANUAL, done by the agent: one Champions match played to the end and counted; strict net-report OK; snapshot-game unchanged.",
+      "dotnet test passes; scripts/ci.ps1 and scripts/init.ps1 exit 0."
+    ],
+    "passes": false
+  },
+  {
+    "id": "T-179",
+    "milestone": "M8",
+    "description": "hut-admin club lists the Champions run; owner guide docs/champions.md and protocol entries; one game run from qualification to a paid reward (short run length set for the check and put back).",
+    "req_ids": [
+      "REQ-051",
+      "REQ-150"
+    ],
+    "verification_steps": [
+      "Tests first: the club command lists the run, its record and its ended runs.",
+      "MANUAL, done by the agent, club.db copied aside and put back, config put back: a run is qualified for, played to its end and its reward paid once; strict net-report OK.",
+      "dotnet test, check-repo.ps1, scripts/ci.ps1 and scripts/init.ps1 pass."
+    ],
+    "passes": false
   }
 ]

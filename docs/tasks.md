@@ -4,6 +4,7 @@ Status: Approved by the owner 2026-11-27. M1 and M2 task entries are now immutab
 M3 tasks added 2026-11-29 at the owner's request.
 M5 tasks T-110 to T-127 added 2026-12-03, owner approved.
 M5 tasks T-128 to T-131 added 2026-12-04, owner approved; they replace T-117.
+M8 (Local Champions) tasks T-172 to T-179 added 2026-12-12 at the owner's request.
 Reads with: `docs/requirements.md`, `docs/design.md`, `docs/decisions/`,
 `feature_list.json`.
 
@@ -55,7 +56,8 @@ T-026 may enable it.
 | M4 | HUT loads | A starter club is created, shown in the game, and still there after a restart. |
 | M5 | First match | Lineup edits persist; a pack can be opened; one CPU match is played and its result and reward are saved. |
 | M6 | Local Rivals | Generated, matched opponents; ladder, periods and rewards; standings in the game's menus where possible and on the status page. |
-| M7+ | More | Local Champions, local Rush, Squad Battles, objectives, authentic rules. Order decided at the M6 gate. |
+| M7+ | More | Local Rush, Squad Battles, objectives, authentic rules (milestones, T-164 to T-171, are done). Order decided with the owner. |
+| M8 | Local Champions | A Champions run against CPU opponents, started in the game, with wins, losses and a tier reward. |
 
 ### Gate after M1
 
@@ -1222,9 +1224,89 @@ Order from here: T-136, T-137, T-135 (owner, 2026-12-07).
 - Standings mapped into the Rivals screens; status page; void-match command.
 - Session summary; response-time and generation-time checks (REQ-130).
 
+**Rivals is paused (owner, 2026-12-12). We will return to it later.** What is built stays and
+works; no Rivals work is picked up until the owner says so. Open for the return:
+- Never seen in the real game: a Rivals win, a shootout, and the end of a 10-match period (with
+  its reward, promotion or relegation). Ended periods were seen only as made-up data.
+- No local status page (REQ-050); `hut-admin club` lists the ladder instead. No void-match command
+  (REQ-023). No session summary or response-time checks (REQ-122, REQ-130).
+- Authentic NHL 24 rules (REQ-055) not started; the real reward values per division are unknown
+  (R-057), ours are a design choice. No per-win rewards or Champions points; the screens do not
+  announce a promotion or relegation and count down a time that does not end the period.
+- Match end: quitting from the pause menu shows a "Lost connection" popup (T-151); the 120 s
+  fallback for ending a finished match was never seen; skipping the closing scenes is untried.
+- CPU difficulty set by the server: seen in a match only for division 6 (T-153).
+- The post-match Objectives tab lists no milestones (accepted, R-062).
+
+### M8: Local Champions
+Added 2026-12-12 at the owner's request. The request approves these tasks. It does not approve a
+change to the requirements, design or an ADR, an install, a patch or an emulator change.
+
+Known so far (R-034, R-035, T-153): the Online tab has a "HUT Champions" tile fed by
+CompetitiveSeasons 2 and 4 (today refused on purpose, so it shows "coming soon"; an empty success to
+4 crashes the game); the Rivals data holds Champions points and qualification fields. Unknown:
+whether any of this leads to a match, and which requests that match sends.
+
+**Gate after T-175**, the owner decides:
+- continue (T-177 to T-179) if a Champions screen starts a match that our server can turn into a CPU
+  match, with no new patch, and the result arrives;
+- change the doorway (amend ADR-0012) if the screens open but no match can start from them;
+- drop REQ-051 (allowed with owner approval) if neither works.
+
+Waves (tasks in one wave do not edit the same code; only one game run at a time, lock
+`.local\game.lock`):
+
+| Wave | Tasks | Game |
+|---|---|---|
+| 1 | T-172, T-173 | no |
+| 2 | T-174; T-176 (needs ADR-0012 accepted) | T-174 |
+| 3 | T-175, then the gate | yes |
+| 4 | T-177, T-178 (each adds at most a registration line in `Program.cs`) | checks, one after the other |
+| 5 | T-179 | yes |
+
+### T-172 Spike: How Champions works in the game (static)
+- Spike, static reading only: which Champions screens NHL 24 has (Online tab tile, Rivals champions details, qualifier), which requests each sends (CompetitiveSeasons 2, 4, 5, 6; CardHouse 1017, 1021, 4103 champion fields, 4104), what its Play action starts, and how a result would come back.
+- Depends on: none. Game: no. Files: `docs/research/R-063-*.md`; working files in `.local\research`.
+- Verify: see `feature_list.json`.
+
+### T-173 Decision: ADR-0012: Local Champions rules and doorway
+- Write ADR-0012 as a proposal and get the owner's decision: how a run is qualified for, its length, what counts, reward tiers, quit matches, and whether the Rivals way of turning an online match into a CPU match (ADR-0009 amendments) may be used for Champions.
+- Depends on: none. Game: no. Files: `docs/decisions/ADR-0012-*.md`; `docs/design.md` (Champions bullet).
+- Verify: see `feature_list.json`.
+
+### T-174 Spike: Does the game show a Champions screen (game run)
+- Spike with a throwaway server under .local/research: answer the season and Champions requests with content and see which screens open, what they ask and whether a Play button exists. No emulator change or patch; an empty success to CompetitiveSeasons 4 crashes the game.
+- Depends on: T-172. Game: yes. Files: `docs/research/R-064-*.md`, `docs/protocol.md`; throwaway code in `.local\research`.
+- Verify: see `feature_list.json`.
+
+### T-175 Spike: A Champions match start and end, and the M8 gate
+- Spike with the throwaway server: press Play in Champions, record the match start and end requests, try the CPU diversion ADR-0012 allows, and see that a result arrives. Ends with the M8 gate report to the owner.
+- Depends on: T-173, T-174. Game: yes. Files: `docs/research/R-065-*.md`, `docs/protocol.md`; throwaway code in `.local\research`.
+- Verify: see `feature_list.json`.
+
+### T-176 Build: Champions rules, storage and rewards
+- The run of ADR-0012 as pure rules in Hut.Core, a champions section in config/hut.jsonc, tables and a migration in Hut.Data, one call that counts a finished match once and pays the tier reward once when the run ends.
+- Depends on: T-173. Game: no. Files: `src/Hut.Core/Champions/`, `src/Hut.Core/Config/`, `config/hut.jsonc`, `src/Hut.Data/` (new store file, `Migrations.cs`).
+- Verify: see `feature_list.json`.
+
+### T-177 Build: Champions screen replies
+- The server answers the Champions screens from the stored run, with the requests and fields that T-174 found the game needs.
+- Depends on: T-175, T-176. Game: yes (check). Files: `src/Hut.Server/CompetitiveSeasonsHandlers.cs`, new `ChampionsReplies.cs`.
+- Verify: see `feature_list.json`.
+
+### T-178 Build: Champions match start and end
+- Play in Champions starts a CPU match against a matched opponent and the finished (or quit) match is counted on the run, by the way T-175 found. Rivals and Squad Battles stay as they are.
+- Depends on: T-175, T-176. Game: yes (check). Files: `src/Hut.Server/GameSetupHandlers.cs`, `GameManagerHandlers.cs`, `MatchHandlers.cs`.
+- Verify: see `feature_list.json`.
+
+### T-179 Build: Admin listing, owner guide and full run check
+- hut-admin club lists the Champions run; owner guide docs/champions.md and protocol entries; one game run from qualification to a paid reward (short run length set for the check and put back).
+- Depends on: T-177, T-178. Game: yes. Files: `src/Hut.Admin/ClubCommand.cs`, `docs/champions.md`, `docs/protocol.md`, `README.md`, `AGENTS.md` (command table).
+- Verify: see `feature_list.json`.
+
 ### M7+: to be ordered with the owner at the M6 gate
-- Local Champions (REQ-051); local Rush (REQ-052); objectives and sets (REQ-024);
-  authentic Rivals rules (REQ-055).
+- Local Champions (REQ-051): moved to M8 below. Local Rush (REQ-052); objectives and sets
+  (REQ-024); authentic Rivals rules (REQ-055).
 - Owner request 2026-12-11: milestones (the post-match "progress towards milestones") and a
   wider variety of store packs; Rivals rewards by division as NHL 24 gave them. Planned from
   the findings of T-155, T-156 and T-157.
@@ -1284,23 +1366,23 @@ tasks of section 6 so far.
 | 024 Objectives and sets | COULD | D6 | | M7+ |
 | 025 Auction House absent | MUST | D6 | T-109, T-127 | M5 |
 | 030 CPU match with HUT lineup | MUST | D7 | T-035, T-088, T-107, T-112 to T-118, T-128 to T-131, T-132, T-135, T-137, T-138, T-150 | M5 |
-| 031 Record results | MUST | D7, D11 | T-107, T-118, T-119, T-151, T-152 | M5 |
+| 031 Record results | MUST | D7, D11 | T-107, T-118, T-119, T-151, T-152, T-178 | M5 |
 | 040 Team strength | MUST | D8 | | M6 |
 | 041 Matched random opponent | MUST | D8 | T-035, T-107, T-113, T-116, T-117, T-129 to T-131, T-132, T-137, T-140, T-141, T-142, T-143, T-144, T-145, T-146, T-147, T-148, T-150, T-152 | M5, M6 |
 | 042 Chemistry, name, logo | SHOULD | D8 | T-113 | M6 |
 | 043 Difficulty scaling | SHOULD | D8 |, T-153 | M6 |
 | 050 Local Rivals | MUST | D9 | T-035, T-070, T-107, T-112, T-116, T-140, T-141, T-142, T-143, T-144, T-145, T-146, T-147, T-148, T-149, T-150, T-151, T-152, T-153 | M5, M6 |
-| 051 Local Champions | SHOULD | D9 | | M7+ |
+| 051 Local Champions | SHOULD | D9 | T-172, T-173, T-174, T-175, T-176, T-177, T-178, T-179 | M8 |
 | 052 Local Rush | COULD | D9 | | M7+ |
 | 053 (merged into 050) | | | | |
-| 054 No human-opponent emulation | MUST | D7 | T-114, T-116, T-117, T-128 to T-131, T-140, T-141, T-142, T-143, T-144, T-145, T-146, T-147, T-148, T-150, T-151 | M3, M5 |
+| 054 No human-opponent emulation | MUST | D7 | T-114, T-116, T-117, T-128 to T-131, T-140, T-141, T-142, T-143, T-144, T-145, T-146, T-147, T-148, T-150, T-151, T-173, T-175, T-178 | M3, M5 |
 | 055 Authentic Rivals rules | COULD | D9 | | M7+ |
 | 100 Game folder read-only | MUST | D2, D17 | T-009, T-012, T-013, T-033, T-094 to T-098, T-139, T-140, T-141, T-142, T-143, T-144, T-145, T-146, T-147, T-148, T-149 | every manual run |
 | 101 Backups before risk | MUST | D17 | T-013, T-024 | |
 | 102 Database backup and reset | MUST | D11, D12 | T-105, T-120 | M4 |
 | 103 Robust server | MUST | D5, D15 | T-007, T-044, T-047, T-048, T-050, T-110, T-136 | |
 | 110 Loopback only | MUST | D3 | T-005, T-007, T-065 | |
-| 111 No external game traffic | MUST | D2, D3 | T-021, T-023, T-024, T-025, T-026, T-033, T-039, T-041, T-045, T-046, T-052, T-056, T-057, T-058, T-060, T-040, T-061, T-062, T-064, T-066, T-069, T-073, T-075, T-076, T-077, T-078, T-079, T-080, T-081, T-082 to T-089, T-090, T-091, T-092, T-100, T-101, T-102, T-103, T-104, T-106 to T-109, T-112 to T-119, T-121 to T-124, T-126, T-127, T-128 to T-131, T-132, T-133 to T-135, T-137, T-138, T-139, T-140, T-141, T-142, T-143, T-144, T-145, T-146, T-147, T-148, T-150, T-151, T-153 | every manual run |
+| 111 No external game traffic | MUST | D2, D3 | T-021, T-023, T-024, T-025, T-026, T-033, T-039, T-041, T-045, T-046, T-052, T-056, T-057, T-058, T-060, T-040, T-061, T-062, T-064, T-066, T-069, T-073, T-075, T-076, T-077, T-078, T-079, T-080, T-081, T-082 to T-089, T-090, T-091, T-092, T-100, T-101, T-102, T-103, T-104, T-106 to T-109, T-112 to T-119, T-121 to T-124, T-126, T-127, T-128 to T-131, T-132, T-133 to T-135, T-137, T-138, T-139, T-140, T-141, T-142, T-143, T-144, T-145, T-146, T-147, T-148, T-150, T-151, T-153, T-174, T-175 | every manual run |
 | 112 Clean repository | MUST | D17 | T-001, T-003, T-011, T-031, T-046, T-096, T-098 | |
 | 113 Untrusted data | MUST | Design section 1 note | | AGENTS.md (Phase 4) |
 | 114 No real money | MUST | D3, D6 | T-089, T-109, T-125 to T-127 | M5 |
@@ -1312,6 +1394,6 @@ tasks of section 6 so far.
 | 140 One-command setup | MUST | D17 | T-002, T-003, T-004 | init.ps1 (Phase 4) |
 | 141 Start and stop | MUST | D17 | T-008, T-024, T-037 | |
 | 142 Separate emulator build | MUST | D2, D17 | T-010, T-011, T-012, T-013, T-061, T-062, T-139 | |
-| 143 Tests without the game | SHOULD | D16 | T-002, T-003, T-047, T-048, T-049, T-054, T-055, T-057, T-058, T-064 to T-066, T-069, T-073, T-075, T-077, T-078, T-080, T-082, T-084, T-087, T-090, T-091, T-093 to T-100, T-101, T-102, T-104, T-105, T-106, T-110 to T-115, T-117, T-119 to T-123, T-125 to T-127, T-128, T-129, T-131, T-133, T-134, T-136, T-137, T-138 | |
-| 150 Evidence-based protocol record | MUST | D14 | T-020, T-034, T-042, T-043, T-045, T-052 to T-056, T-058, T-061 to T-063, T-067 to T-069, T-071, T-072, T-074, T-076, T-079, T-081, T-083, T-084, T-088, T-089, T-092, T-101, T-103, T-104, T-106 to T-109, T-111 to T-119, T-121 to T-124, T-126, T-127, T-128 to T-131, T-132, T-133 to T-135, T-137, T-138 | protocol.md (Phase 4) |
+| 143 Tests without the game | SHOULD | D16 | T-002, T-003, T-047, T-048, T-049, T-054, T-055, T-057, T-058, T-064 to T-066, T-069, T-073, T-075, T-077, T-078, T-080, T-082, T-084, T-087, T-090, T-091, T-093 to T-100, T-101, T-102, T-104, T-105, T-106, T-110 to T-115, T-117, T-119 to T-123, T-125 to T-127, T-128, T-129, T-131, T-133, T-134, T-136, T-137, T-138, T-176 | |
+| 150 Evidence-based protocol record | MUST | D14 | T-020, T-034, T-042, T-043, T-045, T-052 to T-056, T-058, T-061 to T-063, T-067 to T-069, T-071, T-072, T-074, T-076, T-079, T-081, T-083, T-084, T-088, T-089, T-092, T-101, T-103, T-104, T-106 to T-109, T-111 to T-119, T-121 to T-124, T-126, T-127, T-128 to T-131, T-132, T-133 to T-135, T-137, T-138, T-172, T-174, T-175, T-179 | protocol.md (Phase 4) |
 | 151 Session-independent memory | MUST | Phase 4 harness | T-001, T-004 | AGENTS.md, progress.md |
