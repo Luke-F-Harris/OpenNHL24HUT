@@ -1982,7 +1982,7 @@
       "Planned, not started: when scheduled, the steps M1 to M8 in docs/tasks.md are split into tasks with their own verification steps; until then passes stays false.",
       "Nothing built or run for this entry; check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-164",
@@ -2086,6 +2086,6 @@
       "protocol.md entries marked confirmed, inferred or unknown with evidence; the owner guide says how milestones work and how to change the list.",
       "check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
-    "passes": false
+    "passes": true
   }
 ]

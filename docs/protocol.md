@@ -1355,7 +1355,8 @@ talks to its servers, and how our local server answers. Required by REQ-150.
   holds `DRTR` 86400. 1021: `CSQS` empty list. 918: `TPRS` empty list. 705 `isGetOffers`:
   `LIST` empty, `NOAC`, `OTRD`, `TOAC`, `TOTC` 0, `CRED` the saved club's coins (0 without a
   club; whether the game reads it is not known). 702 `isSearch`: `AHST`, `EDES`, `SDES`,
-  `SRES` empty lists, `TOAC`, `TOEC`, `TOSC`, `TOTC` 0. `Objectives` 4: an empty success.
+  `SRES` empty lists, `TOAC`, `TOEC`, `TOSC`, `TOTC` 0. `Objectives` 4: an empty success. (Since T-167 it holds the
+  milestones when a club is saved: see "Objectives: GetObjectivesInfo (2168/4) with milestones".)
   The hub replies do not need a saved club; 301, 707, 104 and 401 are still refused without
   one, and the entry `login` still answers 67684.
 - The other config numbers (code, not seen to matter in the runs): 63, 67 and 70 go into the
@@ -2993,20 +2994,57 @@ Defined by us; recorded here when they are built (admin endpoint in M4, status p
 - Evidence: R-056; session `20261211-182238Z`; `RivalsScreenTests`, `ModeScreenTests`.
 - Last updated: 2026-12-11 (T-154)
 
-### Objectives: what 2168/4 must hold to list milestones, 2168/6 in the game (T-169, 2026-12-11)
+### Objectives: GetObjectivesInfo (2168/4) with milestones
+- Status: confirmed (the request, and the reply fields marked confirmed below)
+- Direction: both
+- Transport: Blaze (component 2168 `Objectives`, command 4)
+- Layout: request `PAGE`, `USER` (both seen as 0). Reply tags and types are those of the binary's field
+  tables (R-059 section 2).
 
-- Component 2168 (`Objectives`). Evidence: R-062, agent run session `20261212-035100Z-dd0655`.
-- 2168/4 reply, group list `MILE` (confirmed): each group's `OBJ` holds one objective with `PRNT` 0 (the
-  group's header) and the lines, each with `PRNT` = a number other than 0 (we send the header's `ID`).
-  Objectives with `PRNT` 0 are never lines; a group without a header shows none. We send `ISPR` 1 on the
-  header (whether the game reads it: unknown).
-- `PROG`, `GOAL` in the objective drive the bars and the "n/goal" label; `CMPL` 1 shows "Collect", 2
-  "Completed"; `RWD` is shown as "Rewards: ..." (confirmed). The separate progress list `PROG` of the
-  reply is not needed for this (confirmed: sent empty).
-- 2168/6 (confirmed): Collect on one line sends `OIDL` with that one objective number; after our reply
-  (`SUCC` 1, `COLL`) the game asks 2168/4 again and the coin display and the Store badge update. What
-  the `COLL` map's key means is still unknown (we send the group number; the game showed no error).
-- Post-match "Objectives" tab (inferred from the code; the empty tab is confirmed): it reads a flat
-  `Objectives` list, but its view runs the pause menu's job, which only returns groups; command 5
-  `GetObjectivesPostgame` is never sent. The tab shows only its banner. The owner accepted this on
-  2026-12-12 (no patch); milestones are seen and collected on the HUT Objectives screen.
+| Reply tag | Meaning | Status |
+|---|---|---|
+| `MILE` | groups of the "Milestones" tab | confirmed (shown in the game) |
+| `MIL1`, `MIL2` | groups of two further milestone tabs, shown only when not empty | inferred (screen script; never sent with data to the game) |
+| `OBJ`, `TOBJ` | groups of the "Objectives" and "Training camp" tabs; we send them empty | inferred (screen script) |
+| `PROG` | separate progress list; sent empty, the lines do not need it | confirmed (not needed); other use unknown |
+| `ACHV`, `PGLV` | a list of numbers and a progression level; sent empty and 0 | unknown |
+| group `ID`, `NAME`, `OBJ` | number, shown name, objectives | confirmed |
+| group `TYPE` | category: 1 is the "Milestones" tab (4 and 5: the further tabs) | 1 confirmed; 4, 5 inferred |
+| group `STTE` | 0 active, 2 nothing left | 0 confirmed; 2 inferred (code) |
+| group `NEXT`, `PRGS` | next start time, unnamed value; sent 0 | unknown |
+| objective `ID`, `DESC`, `RWD` | number, line text, "Rewards: ..." text | confirmed |
+| objective `GOAL`, `PROG` | bar and "n/goal" label | confirmed |
+| objective `CMPL` | 0 in progress, 1 shows "Collect", 2 "Completed" | confirmed |
+| objective `PRNT` | 0: the group's header. Not 0: a line under it | confirmed |
+| objective `GRID`, `ISPR`, `CATE`, `ACTI`, `ENAB`, `MODE` | group number, 1 on the header, category, two flags sent as 1, screen link sent as 0 | sent; effect unknown |
+| objective `STTM`, `ENTM` | start and end time; a timer is shown when not 0; sent 0 | inferred (screen script) |
+
+- Behavior: the game asks when the hub opens, when the Objectives screen and the Rivals screen open and
+  after a match. A group without a header (an objective with `PRNT` 0) shows no lines. An empty success
+  shows empty tabs; an error leaves Hockey Ultimate Team (R-034).
+- Post-match "Objectives" tab: it lists nothing, only its banner (the empty tab: confirmed). It reads a
+  flat `Objectives` list, but its view runs the pause menu's job, which only returns groups, and command
+  5 `GetObjectivesPostgame` is never sent (inferred from the code; never seen in a log). The owner
+  accepted this on 2026-12-12: no patch; milestones are seen and collected on the HUT Objectives screen.
+- Our answer: with a saved club and a milestone list, the groups of `config\hut.jsonc` section
+  `milestones`, each with one header of ours (`ID` 1000000000 + group number) (T-167, T-169); otherwise
+  an empty success.
+- Evidence: R-059, R-062; agent run session `20261212-035100Z-dd0655`; `MilestoneReplyTests`.
+- Last updated: 2026-12-12 (T-171)
+
+### Objectives: CollectObjectivesRewards (2168/6)
+- Status: confirmed (single line Collect)
+- Direction: both
+- Transport: Blaze (component 2168 `Objectives`, command 6)
+
+| Tag | Meaning | Status |
+|---|---|---|
+| request `OIDL` | list of objective numbers; Collect on one line sends that one | confirmed (one number); "Collect all" inferred (screen script) |
+| reply `SUCC` | 1 worked, 0 failed (the game shows an error) | 1 confirmed; 0 inferred |
+| reply `COLL` | map from a number to a list of `ID`, `PAR` | shape confirmed (binary); what the key means is unknown (we send the group number, no error shown) |
+
+- Behavior: after a success the game asks 2168/4 again, and the coin display and the Store badge update.
+- Our answer: each finished, uncollected milestone named is paid once, in one transaction (coins, unopened
+  packs) (T-168).
+- Evidence: R-059, R-062; agent run session `20261212-035100Z-dd0655`; `MilestoneCollectTests`.
+- Last updated: 2026-12-12 (T-171)

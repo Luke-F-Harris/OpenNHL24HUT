@@ -18,6 +18,7 @@ checks the tools and runs every automated check.
 | Read | For |
 |---|---|
 | `AGENTS.md` | Working rules, paths, commands (agents and humans) |
+| `docs/milestones.md` | Owner guide: how milestones work and how to change the list |
 | `docs/requirements.md` | What the project must do |
 | `docs/design.md`, `docs/decisions/` | How, and why |
 | `docs/tasks.md`, `feature_list.json` | The plan and what passes today |
