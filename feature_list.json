@@ -973,7 +973,7 @@
       "The finding states the cause with a confidence, or that it is not determined, and any proposed change.",
       "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, and any setting changed for the run is restored."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-087",
@@ -1370,7 +1370,7 @@
       "After the run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
       "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-118",
@@ -1728,7 +1728,7 @@
       "After any game run, net-report.ps1 (strict) and snapshot-game.ps1 -Compare exit 0, any setting changed for the run is restored, and a club saved before the run is backed up first and put back.",
       "docs/protocol.md is updated; check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-145",

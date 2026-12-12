@@ -2188,3 +2188,10 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 ## 2026-12-12 - T-154 confirmed by the owner
 - The owner played a Rivals match and reported that penalties and offsides now work. This was the open MANUAL step, so T-154 is passes true.
 - The launch script's closing checks passed: strict net-report, game folder unchanged.
+
+## 2026-12-12 - T-086, T-117, T-144 closed by owner decision
+- The owner accepted the recommendation to close them. passes true here means closed, not every verification step met.
+- T-086: cause not determined, no real-controller test (docs/research/R-031-keyboard-back.md).
+- T-117: superseded by T-128 to T-131.
+- T-144: goal met by later tasks; one run failed the strict network report (a peer-to-peer broadcast attempt, blocked by the guard).
+- No game or server run.

@@ -656,6 +656,8 @@ T-103 and T-104 added 2026-12-02, owner approved (after T-101). T-102 waits for 
 - Verify: see `feature_list.json`.
 
 ### T-086 Spike: Circle on the on-screen keyboard
+
+- Closed 2026-12-12 by owner decision: cause not determined, the real-controller step was not done (R-031).
 - Output: `docs/research/R-031-keyboard-back.md`. Time box: 2 sessions.
 - Question: why can circle on the keyboard also leave the screen behind it (R-016
   section 4), and does it happen with a real controller?
@@ -884,6 +886,8 @@ use made-up data; real player names and captured payloads are not committed.
 - Verify: see `feature_list.json`.
 
 ### T-117 Build: Match, the game group and the offline start
+
+- Closed 2026-12-12 by owner decision as superseded by T-128 to T-131. Its own steps were not verified; passes true means closed.
 - **Replaced** by T-128 to T-131 (owner, 2026-12-04, on R-039). Not to be worked on. Its
   entry in `feature_list.json` is unchanged and stays `passes: false`; no task depends on it.
 - Files: `src/Hut.Blaze`, `src/Hut.Server`, `src/Hut.Core`, `config/hut.jsonc`, tests,
@@ -1107,6 +1111,8 @@ Order from here: T-136, T-137, T-135 (owner, 2026-12-07).
 - Verify: see `feature_list.json`.
 
 ### T-144 Spike: The Rivals create-game route
+
+- Closed 2026-12-12 by owner decision. The goal (a started Rivals match) was met by later tasks; one of its runs failed the strict network report and was not repeated.
 - Added 2026-12-09, owner approved option 1 after R-050 ("Do 1."): the server answers the
   game's own create-game chain with a group of one user; the opponent stays a CPU side.
 - Output: `docs/research/R-051-rivals-create-game.md`.
