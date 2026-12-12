@@ -121,7 +121,7 @@ public sealed class MilestoneStorageTests : IDisposable
         var store = WithClub();
         store.CountMatchForMilestones(1, [Add(101, 1, 10)]);
         SqliteConnection.ClearAllPools();
-        Execute("DROP TABLE milestone_progress; DROP TABLE milestone_counted; DELETE FROM schema_version WHERE version = 7");
+        Execute("DROP TABLE champions_match; DROP TABLE champions_run; DROP TABLE milestone_progress; DROP TABLE milestone_counted; DELETE FROM schema_version WHERE version >= 7");
         var before = ClubOfVersion1.Dump(DbPath);
 
         var opened = ClubStore.Open(DbPath);

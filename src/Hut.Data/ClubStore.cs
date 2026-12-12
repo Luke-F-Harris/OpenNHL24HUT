@@ -385,7 +385,7 @@ public sealed partial class ClubStore
 
         using var connection = Connect();
         using var transaction = connection.BeginTransaction();
-        foreach (var table in new[] { "lineup_slot", "lineup", "card", "pack_open", "ledger", "\"match\"", "ladder", "ladder_match", "period_history", "club" })
+        foreach (var table in new[] { "lineup_slot", "lineup", "card", "pack_open", "ledger", "\"match\"", "ladder", "ladder_match", "period_history", "champions_match", "champions_run", "club" })
         {
             Run(connection, transaction, $"DELETE FROM {table}");
         }

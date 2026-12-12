@@ -293,6 +293,7 @@ public sealed partial record HutConfig(
             {
                 Ladder = ParseLadder(Section(root, "rivals"), config.Packs),
                 Milestones = ParseMilestones(Section(root, "milestones"), config.Packs),
+                Champions = ParseChampions(Section(root, "champions"), config.Packs),
             };
         }
         catch (JsonException e)

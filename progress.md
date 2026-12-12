@@ -2215,3 +2215,11 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 ## 2026-12-12 - T-173: ADR-0012 accepted by the owner
 - The owner replied "approve": ADR-0012 as drafted (rules, rewards, opponent, match-start method, design.md paragraph). Status now Accepted (owner, 2026-12-12); the proposed Champions paragraph is in docs\design.md 3.8 and its "Decisions:" line names ADR-0012.
 - Checks: scripts\init.ps1 (with ci.ps1 and check-repo.ps1) passes. No game run, no code. T-176 can start.
+
+## 2026-12-12 - T-176: Champions rules, saved run and rewards (ADR-0012)
+- Built, tests first: rules in src\Hut.Core\Champions, config section champions, migration 8 (champions_run, champions_match) and ChampionsRuns in src\Hut.Data. Server not wired yet, so nothing changes in the game.
+- For T-177/T-178: call Enter(matchId) right after a Champions match starts (only entered matches count; a match's game mode is not used, it is unknown until T-175), Apply(matchId, result) when it ends, Standing() after a Squad Battles result and for the screens. Quit or crashed entered matches count as losses at the next call. A new run keeps the length and reward table of the settings at its opening.
+- The Rivals ladder now skips champions matches, in case both turn out to use one mode number.
+- MilestoneStorageTests: the made-up "version 6" club now also removes the version 8 tables.
+- Not done here: hut-admin does not list the run yet (T-179); Champions is not in matches.mode_kinds (mode unknown, T-175).
+- Checks: dotnet test, scripts\ci.ps1 and scripts\init.ps1 pass. No game run.

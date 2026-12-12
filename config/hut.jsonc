@@ -800,6 +800,48 @@
       "streak_cap": 5
     }
   },
+  // Local Champions (T-176). Decision record: docs/decisions/ADR-0012-local-champions.md; the
+  // rules and numbers are our own design. Nothing in the game uses it yet (T-177, T-178).
+  "champions": {
+    // ADR-0012: this many wins (1 to 1000, overtime and shootout wins count) in matches of these
+    // game modes (Squad Battles 72) open a run. Stored wins count; wins while a run is open do not
+    // count towards the next one.
+    "qualify_modes": [72],
+    "qualify_wins": 3,
+    // ADR-0012: the matches of a run, 1 to 1000. All are played; a quit or crashed match is a loss.
+    // A change applies from the next run, as does a change of "rewards".
+    "run_matches": 5,
+    // ADR-0012: paid once, after the last match, by the number of wins: one entry for each number
+    // from 0 to run_matches. "coins": 0 to 1000000. "packs": numbers of packs.definitions above,
+    // given unopened.
+    "rewards": [
+      { "coins": 500, "packs": [] },
+      { "coins": 750, "packs": [11] },
+      { "coins": 1000, "packs": [11] },
+      { "coins": 2000, "packs": [12] },
+      { "coins": 4000, "packs": [13] },
+      { "coins": 6000, "packs": [13, 31] }
+    ],
+    // ADR-0012: the opponent's target strength is yours plus "opponent_bonus" (0 to 99) plus
+    // "win_step" (0 to 99) for each win already in the run (REQ-040, 041).
+    "opponent_bonus": 1.5,
+    "win_step": 0.5,
+    // ADR-0012, REQ-043: 0 Rookie, 1 Semi-Pro, 2 Pro, 3 All-Star, 4 Superstar.
+    "cpu_difficulty": 3,
+    // ADR-0012: the match settings, the same values as blaze.card_house.rivals.match (explained
+    // there); skill_level is replaced by cpu_difficulty.
+    "match": {
+      "skill_level": 2,
+      "period_length": 5,
+      "period_count": 3,
+      "lineup_size": 5,
+      "game_type": 0,
+      "gameplay_style": 2,
+      "icing": 3,
+      "offsides": 1,
+      "penalties": 2
+    }
+  },
   // Milestones (T-163, REQ-026, R-059): long-term goals counted from every recorded match, shown on
   // the game's Objectives screens and paid once when collected. The list is our own; NHL 24's real
   // milestone list and rewards are unknown (R-059), and every number below is made up, to be tuned

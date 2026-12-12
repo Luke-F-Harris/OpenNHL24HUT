@@ -2162,7 +2162,7 @@
       "Tests first, including property tests: qualification opens a run; a match counts once; wins and losses add up to the matches played; the run ends at its length and pays its tier once.",
       "dotnet test passes; scripts/ci.ps1 and scripts/init.ps1 exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-177",

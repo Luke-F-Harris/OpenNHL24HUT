@@ -47,7 +47,8 @@ public sealed partial class ClubStore
             return Nothing(LadderApplicationKind.NoSuchMatch);
         }
 
-        if (!match.Started.Ranked || match.Started.Mode != rules.GameMode)
+        // A match of a Champions run is none of Rivals', whatever its mode (ADR-0012).
+        if (!match.Started.Ranked || match.Started.Mode != rules.GameMode || IsChampionsMatch(connection, transaction, matchId))
         {
             return Nothing(LadderApplicationKind.NotRivals);
         }
@@ -65,7 +66,7 @@ public sealed partial class ClubStore
             connection,
             transaction,
             "WHERE id < $id AND ranked = 1 AND mode = $mode AND state IN ('finished', 'abandoned') "
-            + "AND id NOT IN (SELECT match_id FROM ladder_match)",
+            + "AND id NOT IN (SELECT match_id FROM ladder_match) AND id NOT IN (SELECT match_id FROM champions_match)",
             ("$id", matchId),
             ("$mode", rules.GameMode));
         foreach (var one in earlier)
@@ -75,26 +76,29 @@ public sealed partial class ClubStore
 
         if (open)
         {
-            var abandoned = result == LadderResult.Abandoned;
-            Run(
-                connection,
-                transaction,
-                "UPDATE \"match\" SET state = $state, outcome = $outcome, finished_at = $at WHERE id = $id",
-                ("$state", abandoned ? "abandoned" : "finished"),
-                ("$outcome", Written(result switch
-                {
-                    LadderResult.Win => MatchOutcome.Win,
-                    LadderResult.OvertimeLoss => MatchOutcome.OvertimeLoss,
-                    _ => MatchOutcome.Loss,
-                })),
-                ("$at", Now()),
-                ("$id", matchId));
+            CloseWith(connection, transaction, matchId, result);
         }
 
         standing = CountMatch(connection, transaction, standing, matchId, result, rules, drawPack, closed);
         transaction.Commit();
         return new LadderApplication(LadderApplicationKind.Applied, standing, closed);
     });
+
+    // Ends the open match with a result, without a score or coins.
+    private void CloseWith(SqliteConnection connection, SqliteTransaction transaction, long matchId, LadderResult result) =>
+        Run(
+            connection,
+            transaction,
+            "UPDATE \"match\" SET state = $state, outcome = $outcome, finished_at = $at WHERE id = $id",
+            ("$state", result == LadderResult.Abandoned ? "abandoned" : "finished"),
+            ("$outcome", Written(result switch
+            {
+                LadderResult.Win => MatchOutcome.Win,
+                LadderResult.OvertimeLoss => MatchOutcome.OvertimeLoss,
+                _ => MatchOutcome.Loss,
+            })),
+            ("$at", Now()),
+            ("$id", matchId));
 
     // What a match that has ended counts as.
     private static LadderResult Counted(SavedMatch match) =>

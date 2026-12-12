@@ -193,5 +193,26 @@ public static class Migrations
                 counted_at TEXT NOT NULL
             );
             """),
+        // T-176, design 3.10, ADR-0012: local Champions. champions_run has one row per run, with the
+        // length and reward table of the settings when it opened; ended_by is the match that was its
+        // last, null while it is open (one at a time). champions_match has one row per match of a run,
+        // from its start; result is null until the match is counted.
+        new(8, """
+            CREATE TABLE champions_run (
+                run_no       INTEGER PRIMARY KEY,
+                length       INTEGER NOT NULL CHECK (length >= 1),
+                rewards_json TEXT    NOT NULL,
+                opened_at    TEXT    NOT NULL,
+                ended_by     INTEGER,
+                closed_at    TEXT
+            );
+            CREATE UNIQUE INDEX champions_one_open ON champions_run ((ended_by IS NULL)) WHERE ended_by IS NULL;
+            CREATE TABLE champions_match (
+                match_id   INTEGER PRIMARY KEY,
+                run_no     INTEGER NOT NULL REFERENCES champions_run (run_no),
+                result     TEXT CHECK (result IN ('win', 'loss', 'overtime_loss', 'abandoned')),
+                counted_at TEXT
+            );
+            """),
     ];
 }

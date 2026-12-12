@@ -276,9 +276,6 @@ public sealed partial record HutConfig
                 Field("max_points", value.MaxPoints, ushort.MaxValue));
         }
 
-        var match = Part("match");
-        int Setting(string name, int value) => Bounded(match, name, value, $"{Label}.match.{name}", 0, byte.MaxValue);
-
         var error = Number(section, "rewards_error_code", fallback.RewardsErrorCode, $"{Label}.rewards_error_code");
         if (error == 0)
         {
@@ -294,16 +291,7 @@ public sealed partial record HutConfig
             Value("games_remaining", fallback.GamesRemaining, byte.MaxValue),
             Tier("current_tier", fallback.CurrentTier),
             Tier("next_tier", fallback.NextTier),
-            new RivalsMatchConfig(
-                Setting("skill_level", fallback.Match.SkillLevel),
-                Setting("period_length", fallback.Match.PeriodLength),
-                Setting("period_count", fallback.Match.PeriodCount),
-                Setting("lineup_size", fallback.Match.LineupSize),
-                Setting("game_type", fallback.Match.GameType),
-                Setting("gameplay_style", fallback.Match.GameplayStyle),
-                Setting("icing", fallback.Match.Icing),
-                Setting("offsides", fallback.Match.Offsides),
-                Setting("penalties", fallback.Match.Penalties)),
+            ParseMatchSettings(Part("match"), $"{Label}.match", fallback.Match),
             Value("theme", fallback.Theme, byte.MaxValue),
             Value("theme_asset", fallback.ThemeAsset, byte.MaxValue),
             Text(section, "rules_text", fallback.RulesText, $"{Label}.rules_text"),
@@ -314,6 +302,23 @@ public sealed partial record HutConfig
             FirstOpponentUserId = Value(
                 "first_opponent_user_id", fallback.FirstOpponentUserId, int.MaxValue - 100_000, least: 1),
         };
+    }
+
+    // The match settings of a section, 0 to 255 each.
+    private static RivalsMatchConfig ParseMatchSettings(JsonElement? match, string label, RivalsMatchConfig fallback)
+    {
+        int Setting(string name, int value) => Bounded(match, name, value, $"{label}.{name}", 0, byte.MaxValue);
+
+        return new RivalsMatchConfig(
+            Setting("skill_level", fallback.SkillLevel),
+            Setting("period_length", fallback.PeriodLength),
+            Setting("period_count", fallback.PeriodCount),
+            Setting("lineup_size", fallback.LineupSize),
+            Setting("game_type", fallback.GameType),
+            Setting("gameplay_style", fallback.GameplayStyle),
+            Setting("icing", fallback.Icing),
+            Setting("offsides", fallback.Offsides),
+            Setting("penalties", fallback.Penalties));
     }
 
     private static int Bounded(JsonElement? section, string key, int fallback, string label, int least, int most)
