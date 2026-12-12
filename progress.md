@@ -2200,3 +2200,8 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Owner: pause Rivals, we will return to it later. Open then: a Rivals win, a shootout and the end of a 10-match period never seen in the real game; no status page; no void-match command; authentic rules (REQ-055) not started; the quit popup and the untried end-of-match fallback. Full list in docs\tasks.md, section M6.
 - Planned M8, Local Champions: T-172 to T-179 (docs\tasks.md and feature_list.json, all passes false). Spikes first: the game has a Champions tile and qualification fields, but whether a match can start from them is unknown. Gate after T-175.
 - Waiting on the owner: ADR-0012 (rules, and using the Rivals CPU diversion for Champions), written by T-173. No spec, ADR, patch, emulator or install change made. No game run, no code.
+
+## 2026-12-12 - T-173: ADR-0012 drafted (Local Champions), Proposed, waiting on the owner
+- docs\decisions\ADR-0012-local-champions.md: recommends qualifying by 3 Squad Battles wins (no Rivals), runs of 5 matches, one end reward by wins (500 coins up to 6,000 coins, a Gold pack and a player pick), quit or crash = loss, and reuse of the ADR-0009 method including the existing in-memory patch (no new patch). Holds the proposed design.md 3.8 wording; design.md, requirements.md and accepted ADRs unchanged.
+- passes stays false until the owner accepts. Then: status Accepted with date, update design.md 3.8; T-176 can start.
+- Checks: scripts\init.ps1 and scripts\check-repo.ps1 pass. No game run, no code.
