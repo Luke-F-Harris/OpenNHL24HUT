@@ -2100,7 +2100,7 @@
       "docs/research/R-063-*.md states question, method, evidence and conclusion: the screens and their requests with the reply fields that are read, what Play starts (or that no Play path was found), each marked confirmed, likely or unknown; a plan for the game run of T-174.",
       "check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-173",

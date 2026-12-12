@@ -2205,3 +2205,9 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - docs\decisions\ADR-0012-local-champions.md: recommends qualifying by 3 Squad Battles wins (no Rivals), runs of 5 matches, one end reward by wins (500 coins up to 6,000 coins, a Gold pack and a player pick), quit or crash = loss, and reuse of the ADR-0009 method including the existing in-memory patch (no new patch). Holds the proposed design.md 3.8 wording; design.md, requirements.md and accepted ADRs unchanged.
 - passes stays false until the owner accepts. Then: status Accepted with date, update design.md 3.8; T-176 can start.
 - Checks: scripts\init.ps1 and scripts\check-repo.ps1 pass. No game run, no code.
+
+## 2026-12-12 - T-172: Champions read from the game (static), done
+- R-063 and two protocol.md entries. The game ships a HUT Champions tile, a season hub with a Play button, rules, rewards and a qualification popup; a Champions tile on the Rivals Weekly tab too. None was seen: screen scripts and the binary only.
+- Play leads to the same online setup screen as Rivals. Setup mode 37, game mode 51 (confirmed from the game's code). Turning it into a CPU match the Rivals way is likely, not proven.
+- T-174: answer 2155 2 and 4 with one season in "round open" (never an empty success to 4), plus 1021 listing that season; then 5, 6, 14, 1017; press Play as far as the setup screen. Reply values in R-063.
+- Checks: scripts\check-repo.ps1 and scripts\init.ps1 pass. No game or server run.

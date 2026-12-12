@@ -3048,3 +3048,43 @@ Defined by us; recorded here when they are built (admin endpoint in M4, status p
   packs) (T-168).
 - Evidence: R-059, R-062; agent run session `20261212-035100Z-dd0655`; `MilestoneCollectTests`.
 - Last updated: 2026-12-12 (T-171)
+
+### CompetitiveSeasons and CardHouse: the HUT Champions screens (T-172, static)
+- Status: command numbers and field names confirmed (binary tables and screen scripts). Which screen
+  sends what is inferred unless marked. Nothing here was run except 2155 2, 13 and 1021.
+- Direction: both
+- Transport: Blaze (2155 `CompetitiveSeasons`, 2148 `CardHouse`)
+- Commands of 2155 (confirmed, binary): 1 `getSeasonsConfig`, 2 `getSeasonConfig`, 3 `getSeasonsState`,
+  4 `getSeasonState`, 5 `getSeasonStats`, 6 `getRoundStats`, 12 `getSeasonStatsList`, 13
+  `getSeasonSummaryList`, 14 `getSeasonSelectInfo`.
+- The Online tab's Champions tile (inferred, job `0x4336370`): 2 (`SCID` -1, `SEMT` 1, `SSET` 1; this
+  request confirmed, run), 4 (`SSID`), 5 (`SEID`, `SSID`), 6 (`SEID`, `SRID`, `SSID`), the user
+  settings list (command unknown). The season hub asks the same with the season's number, plus 1021.
+- 14 request `PGNM`, `SSET`, `SSID`, `STYP` (0 any, 1 live, 2 upcoming, 3 complete): season selection
+  data, loaded also when the screen is skipped (inferred). 1017 `getCompSeasonRewards` (`SID`, `RID`):
+  season rewards (inferred). 4104 `redeemRivalsChampionsPoints` (`CHSI`, `USER`; reply `CHQS`).
+- Reply 4 `SSSS`: `SSST` 2 is "round open", the only state with an enabled Play (confirmed, code
+  `0x433a070`); it also needs `SCRI` naming a round (`ROID`) of reply 2's `SROL` and games left
+  (`MXGM` above the wins, losses and overtime losses of reply 6). An empty success crashes the game
+  (confirmed, run, T-101).
+- 1021 `CSQS` [{`SID`, `QV`}]: the season must be listed for "Qualified"; `QV` false opens a popup
+  (confirmed, scripts).
+- The Rivals Champions tile is built from 4103's champion fields (`CHS1/2`, `CHN1/2`, `CHQ1/2`,
+  `UQC1/2`, `CST1/2`, `CET1/2`, `CHPT`, `CHMX`, `CHRT`) (inferred; the values needed are unknown).
+- Evidence: R-063; R-035; binary tables; screen scripts `competitiveseasons*`, `rivalsweeklystab.lua`.
+- Last updated: 2026-12-12 (T-172)
+
+### GameSetup and CardHouse: playing a HUT Champions match (T-172, static)
+- Status: the two mode numbers confirmed (binary); the requests inferred; never run.
+- Direction: game to server
+- Transport: Blaze (2148 `CardHouse`, 2072 `GameSetup`)
+- Play on the season hub leads to the shared HUT online game setup, the one Rivals uses (confirmed,
+  scripts).
+- 2072/10 `GSGT` **37** (confirmed, code `0x3bf5b80`: context to setup mode number; the same table
+  gives 64 Squad Battles and 67 Rivals).
+- Game mode **51** `GAME_MODE_HUT_COMPETITIVE_SEASONS` for 908 `GMOD` and the match registration
+  (confirmed, binary enum; that these requests carry it: inferred). Before the setup: 908 and probably
+  1018 `trnmntsListEligibility` (`GMOD`, `TPRS`, `UID`; reply `ELBL`).
+- Unknown: whether the Rivals way of making a CPU match works here; how the result arrives.
+- Evidence: R-063; `gamesetupenums.lua`, `validateactivelineups.nav`, `hutpostgameservice.lua`.
+- Last updated: 2026-12-12 (T-172)
