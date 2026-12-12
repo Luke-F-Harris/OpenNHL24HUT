@@ -2131,7 +2131,7 @@
       "protocol.md entries marked confirmed, inferred or unknown; strict net-report OK and snapshot-game unchanged after every run.",
       "check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-175",

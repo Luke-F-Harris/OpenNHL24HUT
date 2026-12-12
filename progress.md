@@ -2223,3 +2223,10 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - MilestoneStorageTests: the made-up "version 6" club now also removes the version 8 tables.
 - Not done here: hut-admin does not list the run yet (T-179); Champions is not in matches.mode_kinds (mode unknown, T-175).
 - Checks: dotnet test, scripts\ci.ps1 and scripts\init.ps1 pass. No game run.
+
+## 2026-12-12 - T-174: the game shows the Champions screens, with Play (agent run)
+- Throwaway server from committed HEAD under .local\research\t174, on a copy of club.db (the real file is byte-for-byte unchanged, also copied aside and put back). No patch, emulator change or hook.
+- Seen: the Local Champions tile (Qualified), the season hub with Play game, season selection, rules, empty reward summary, the Rivals tab Champions tile. Play reaches the game setup screen with setup mode 37; Ready was not pressed.
+- Needed beyond R-063: Util 9/12, 2155 12, and one 1018 entry per season; an empty 1018 list crashed the game once (3rd of 4 runs, a test run only).
+- Runs: agent-test 232540Z, 232958Z, 233455Z (crash), 233922Z; protocol logs 29ed1a, 38212a, 6bb6ee, 98f6eb. Strict net-report OK and game folder unchanged after every run. Server and game stopped, firewall rules kept.
+- Written: R-064, a protocol.md entry. check-repo.ps1 and init.ps1 pass. T-175 next: treat setup mode 37 like 67 and mode 51 like 73, then press Ready (R-064 Consequences).

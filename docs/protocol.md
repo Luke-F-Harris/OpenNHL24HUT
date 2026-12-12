@@ -3088,3 +3088,24 @@ Defined by us; recorded here when they are built (admin endpoint in M4, status p
 - Unknown: whether the Rivals way of making a CPU match works here; how the result arrives.
 - Evidence: R-063; `gamesetupenums.lua`, `validateactivelineups.nav`, `hutpostgameservice.lua`.
 - Last updated: 2026-12-12 (T-172)
+
+### HUT Champions screens: what a run needed (T-174)
+- Status: confirmed (run) unless marked. Replies of a throwaway server, not yet in `Hut.Server`.
+- Direction: both
+- Transport: Blaze (Util 9, `CardHouse` 2148, `CompetitiveSeasons` 2155, `GameSetup` 2072)
+- With 2155 2, 4 (`SSST` 2, `SCRI` 1), 5, 6, 12, 13, 14 and 2148 1021 answered for one season the
+  game shows the Champions tile, the season hub with Play, the season selection, rules and rewards.
+- Util 9/12 `userSettingsLoadAll` (no fields): reply `SMAP` map text to text, empty accepted; refused,
+  the tile keeps "Coming soon" (inferred).
+- 2155 12 `getSeasonStatsList` (`SEID`, `SIDL`): reply `SSLI` [{`SSID`, `SSES`, `SSRA`, `SSPO`, `SSWI`,
+  `SSLO`, `SSOL`}]; refused, popup "Failed to retrieve data".
+- 2148 1018 (`GMOD` 51, `TPRS` [{`SID`, `RID`, `TID`}], `UID`): reply `ELBL` with one entry per asked
+  season (`SID`, `RID`, `TID`, empty `CARD`, `PACK`, `TPRS`). **An empty list crashes the game** when
+  the season screen opens.
+- Play: 908 and 1018 with `GMOD` 51, 1022, 301; after the lineup screen 2072/10 `GSGT` 37, then the
+  same game group and 2072 setup requests as Rivals.
+- 4103 `CHS1`, `CHN1`, `CHPT`, `CHMX`, `CST1`, `CET1`, `UQC1` 1: the Rivals Weekly tab shows "Registered
+  for current HUT Champions!" (which of them are needed: unknown).
+- Unknown: the match itself and its result.
+- Evidence: R-064; agent run, protocol log `20261212-233918Z-98f6eb`.
+- Last updated: 2026-12-12 (T-174)
