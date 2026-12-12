@@ -2184,3 +2184,7 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Owner guide docs\milestones.md (where they show, what counts, collecting, changing the list, checking and resetting, the post-match limitation, what was not tried), linked from README.md. docs\protocol.md: the T-169 notes replaced by two entries in the usual form, 2168/4 and 2168/6, each field marked confirmed, inferred or unknown.
 - T-163 (the planning entry) set passes true with it: all steps M1 to M8 (T-164 to T-171) pass, as recorded at T-164.
 - Checks: scripts\check-repo.ps1 and scripts\init.ps1 (which runs ci.ps1 and dotnet test) pass. No game or server run; club.db unchanged.
+
+## 2026-12-12 - T-154 confirmed by the owner
+- The owner played a Rivals match and reported that penalties and offsides now work. This was the open MANUAL step, so T-154 is passes true.
+- The launch script's closing checks passed: strict net-report, game folder unchanged.
