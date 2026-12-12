@@ -2060,7 +2060,7 @@
       "MANUAL, done by the agent with the game-test skill: a copy of club.db is kept aside and put back after; the post-match Objectives tab, the Objectives screen and a collect are shown and photographed; result in progress.md and protocol.md.",
       "dotnet test passes; check-repo.ps1 and scripts/init.ps1 exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-170",

@@ -744,7 +744,7 @@ T-103 and T-104 added 2026-12-02, owner approved (after T-101). T-102 waits for 
 | T-166 | build | Milestone counting per recorded match | 026 | T-165 |
 | T-167 | build | Reply of 2168/4 with milestones | 026 | T-166 |
 | T-168 | build | Collect 2168/6 pays once | 026 | T-167 |
-| T-169 | build (manual) | Game check: post-match milestone screen | 026 | T-168 |
+| T-169 | build (manual) | Game check: post-match milestone screen (accepted: banner only, R-062) | 026 | T-168 |
 | T-170 | build | Admin milestone status and reset | 026 | T-169 |
 | T-171 | build | Milestone docs and owner guide | 026 | T-170 |
 
@@ -1200,7 +1200,9 @@ Order from here: T-136, T-137, T-135 (owner, 2026-12-07).
   M3 counting rules per recorded match (pure code, property tests);
   M4 reply of 2168/4 with the milestone groups and progress;
   M5 collect 2168/6 pays coins or packs once;
-  M6 post-match milestone screen check run (game-test);
+  M6 post-match milestone screen check run (game-test; closed 2026-12-12 with an accepted
+  limitation: the post-match Objectives tab shows only its banner, milestones are seen and collected
+  on the HUT Objectives screen, no patch or emulator change, R-062);
   M7 admin status page and a reset command;
   M8 docs: protocol.md entries and the owner guide.
 - No real player or game data is committed; config values are ours.

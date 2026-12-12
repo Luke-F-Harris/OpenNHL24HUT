@@ -3008,4 +3008,5 @@ Defined by us; recorded here when they are built (admin endpoint in M4, status p
   the `COLL` map's key means is still unknown (we send the group number; the game showed no error).
 - Post-match "Objectives" tab (inferred from the code; the empty tab is confirmed): it reads a flat
   `Objectives` list, but its view runs the pause menu's job, which only returns groups; command 5
-  `GetObjectivesPostgame` is never sent. The tab shows only its banner.
+  `GetObjectivesPostgame` is never sent. The tab shows only its banner. The owner accepted this on
+  2026-12-12 (no patch); milestones are seen and collected on the HUT Objectives screen.

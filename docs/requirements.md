@@ -200,6 +200,8 @@ every match shows progress.
 - WHEN the player collects it, THE SYSTEM SHALL grant its coins and packs once and record the
   grant in the transaction log.
 - The milestones are our own list in the settings file; NHL 24's real list is unknown (R-059).
+- Accepted limitation (owner, 2026-12-12, R-062): the post-match Objectives tab shows only its
+  banner; "Objectives screens" above means the HUT Objectives screen.
 - Depends on: REQ-020, REQ-021, REQ-031. Added 2026-12-11 on the owner's approval (T-163).
 
 **REQ-025 (MUST): Auction House absent.**

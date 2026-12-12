@@ -54,8 +54,10 @@ game need in the 2168/4 reply, and what does the post-match "Objectives" tab sho
 
 ## Consequences
 - `docs/protocol.md`: 2168/4 parent rule and the post-match finding.
-- T-169 stays `passes: false` until the owner decides: accept that the post-match tab shows only its
-  banner (milestones are seen and collected on the HUT Objectives screen), or approve a patch spike.
+- Decided by the owner, 2026-12-12: the limitation is accepted. The post-match tab shows only its
+  banner and does not list milestones; they are seen and collected on the HUT Objectives screen. No
+  patch and no emulator change. T-169 is closed on that basis (its check asks for the tab to be shown
+  and photographed, not for it to list lines).
 
 ## Not done
 - No run-time trace of the post-match view. The hub's Objectives box after collecting everything
