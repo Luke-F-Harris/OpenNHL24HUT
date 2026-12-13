@@ -426,8 +426,12 @@ public sealed partial class GameGroupTests : IDisposable
         return Path.Combine(folder, "config", "hut.jsonc");
     }
 
-    private sealed class TestServer(Dispatcher dispatcher, Clock? clock = null, RivalsLadder? ladder = null)
+    private sealed class TestServer(
+        Dispatcher dispatcher, Clock? clock = null, RivalsLadder? ladder = null, ChampionsRuns? champions = null)
     {
+        /// <summary>The Champions runs of such a server.</summary>
+        public ChampionsRuns Champions => champions!;
+
         /// <summary>The ladder of a server with a club (<c>RivalsServer</c>).</summary>
         public RivalsLadder Ladder => ladder!;
 

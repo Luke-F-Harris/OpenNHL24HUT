@@ -2192,7 +2192,7 @@
       "MANUAL, done by the agent: one Champions match played to the end and counted; strict net-report OK; snapshot-game unchanged.",
       "dotnet test passes; scripts/ci.ps1 and scripts/init.ps1 exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-179",

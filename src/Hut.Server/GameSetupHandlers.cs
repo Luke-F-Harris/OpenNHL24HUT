@@ -1,5 +1,6 @@
 using System.Globalization;
 using Hut.Blaze;
+using Hut.Core.Champions;
 using Hut.Core.Config;
 
 namespace Hut.Server;
@@ -17,7 +18,9 @@ namespace Hut.Server;
 /// local one against the CPU. In a Rivals setup (T-150, R-050, R-051) the side the game sends without
 /// a team gets a generated opponent with its starting lines and strategies; the first question for the
 /// kind of game gets "set up a game against the CPU", on which the game makes a game of its own, and
-/// the same question in that game gets the local one. The component's other requests are not answered.
+/// the same question in that game gets the local one. A Champions setup (T-178, R-065) goes the same
+/// way with Champions' own opponent strength, difficulty and period length (ADR-0012).
+/// The component's other requests are not answered.
 /// </summary>
 public static class GameSetupHandlers
 {
@@ -45,6 +48,9 @@ public static class GameSetupHandlers
 
     /// <summary>The setup mode of Rivals (R-051).</summary>
     public const long RivalsSetupMode = 67;
+
+    /// <summary>The setup mode of Champions (R-063, R-065).</summary>
+    public const long ChampionsSetupMode = 37;
 
     // The setup mode the game asks for in the game it made itself (R-051 row 5).
     private const long OwnGameMode = 0;
@@ -82,10 +88,12 @@ public static class GameSetupHandlers
     /// <param name="groups">The game groups; without them only the configuration is answered.</param>
     /// <param name="rivals">The Rivals opponents; without them the CPU side of a Rivals setup stays empty.</param>
     /// <param name="difficulty">The CPU difficulty of a Rivals match (REQ-043); none is sent if null.</param>
+    /// <param name="champions">The rules of local Champions, for its setups; the shipped ones if null.</param>
     public static Dictionary<(ushort Component, ushort Command), BlazeHandler> Create(
         BlazeConfig config, GameManagerHandlers.Groups? groups = null, RivalsOpponents? rivals = null,
-        Func<int>? difficulty = null)
+        Func<int>? difficulty = null, ChampionsConfig? champions = null)
     {
+        var championsRules = champions ?? ChampionsConfig.Default;
         var handlers = new Dictionary<(ushort Component, ushort Command), BlazeHandler>
         {
             [(Component, GetOnlineGameSetupConfig)] = request =>
@@ -151,7 +159,9 @@ public static class GameSetupHandlers
                 ? new BlazeReply(MatchSetupReplies.LocalGame(), Note: "play a local game against the CPU (R-042, T-131)")
                 : new BlazeReply(
                     MatchSetupReplies.RivalsGame(
-                        group.IsOwnGame, config.Rivals.Match.PeriodLength, difficulty?.Invoke()),
+                        group.IsOwnGame,
+                        kept.IsChampions ? championsRules.Match.PeriodLength : config.Rivals.Match.PeriodLength,
+                        kept.IsChampions ? championsRules.CpuDifficulty : difficulty?.Invoke()),
                     Note: group.IsOwnGame
                         ? "play a local game against the CPU, in the Rivals game (R-051, T-150)"
                         : "set up a Rivals game against the CPU (R-050, T-150)"));
@@ -306,7 +316,7 @@ public static class GameSetupHandlers
             return new SetupChange(Game: [Sided("teaminfo", side, team)]);
         }
 
-        if ((kept.Opponent ?? rivals.Make(group.Number)) is not { } opponent)
+        if ((kept.Opponent ?? rivals.Make(group.Number, kept.IsChampions)) is not { } opponent)
         {
             return Refused("there is no club or catalog to make an opponent from");
         }

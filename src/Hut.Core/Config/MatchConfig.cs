@@ -31,12 +31,16 @@ public sealed record MatchConfig(
     /// <summary>GameMode of a Rivals match (R-051).</summary>
     public const int RivalsMode = 73;
 
+    /// <summary>GameMode of a Champions match (R-063, R-065).</summary>
+    public const int ChampionsMode = 51;
+
     // The most one match may be set to credit.
     internal const int LargestReward = 1_000_000;
 
-    // Squad Battles is unranked: the owner, 2026-12-04 (ADR-0011). Rivals is ranked (ADR-0006).
+    // Squad Battles is unranked: the owner, 2026-12-04 (ADR-0011). Rivals is ranked (ADR-0006),
+    // and so is Champions (ADR-0012).
     public static MatchConfig Default { get; } = new(
-        new Dictionary<int, bool> { [SquadBattlesMode] = false, [RivalsMode] = true },
+        new Dictionary<int, bool> { [SquadBattlesMode] = false, [RivalsMode] = true, [ChampionsMode] = true },
         new MatchRewards(600, 400, 300),
         1);
 }

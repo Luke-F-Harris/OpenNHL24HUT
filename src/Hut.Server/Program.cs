@@ -63,15 +63,17 @@ try
         TimeProvider.System);
     // The local Rivals ladder (T-152): it counts the finished matches (T-151).
     var ladder = new RivalsLadder(clubStore, catalogPath, config.Ladder, config.Packs, config.StarterClub);
+    // The local Champions runs (T-176): they count their matches (T-178).
+    var champions = new ChampionsRuns(clubStore, catalogPath, config.Champions, config.Packs, config.StarterClub);
     // The milestones' rewards (T-168, REQ-026), granted when the player collects them.
     var milestones = new MilestoneService(clubStore, catalogPath, config.Milestones, config.Packs, config.StarterClub);
     // The CPU opponents of the Rivals setups (T-150), stronger by what the division and streak add.
     var rivals = new RivalsOpponents(
         config.Blaze, config.StarterClub, config.Strength, catalogPath, clubStore,
-        targetBonus: () => ladder.ForOpponent().Bonus);
+        targetBonus: () => ladder.ForOpponent().Bonus, championsBonus: champions.OpponentBonus);
     // A request without a handler gets the configured default reply.
     var handlers = UtilHandlers.Create(config.Blaze, TimeProvider.System, clientConfig)
-        .Concat(LoginHandlers.Create(config.Blaze, gameGroups, () => MatchHandlers.SessionBegins(clubStore, ladder)))
+        .Concat(LoginHandlers.Create(config.Blaze, gameGroups, () => MatchHandlers.SessionBegins(clubStore, ladder, champions)))
         .Concat(OptInHandlers.Create())
         .Concat(CommerceHandlers.Create())
         .Concat(CardHouseHandlers.Create(
@@ -80,10 +82,11 @@ try
         // A played match: its registration, result and end, and the post-game screens (T-119).
         .Concat(MatchHandlers.Create(
             config.Blaze, config.Matches, config.StarterClub, catalogPath, clubStore, config.Strength,
-            gameGroups, ladder, config.Milestones))
+            gameGroups, ladder, config.Milestones, champions))
         // The CPU difficulty of a Rivals match is that of the ladder's division (REQ-043, T-153).
         .Concat(GameSetupHandlers.Create(
-            config.Blaze, gameGroups, rivals, () => config.Ladder.Difficulty(ladder.Standing().Division)))
+            config.Blaze, gameGroups, rivals, () => config.Ladder.Difficulty(ladder.Standing().Division),
+            config.Champions))
         .Concat(GameManagerHandlers.Create(gameGroups))
         .Concat(ObjectivesHandlers.Create(config.Milestones, config.Packs, clubStore, milestones))
         .Concat(ContentReporterHandlers.Create())

@@ -390,7 +390,9 @@ public sealed partial class GameGroupTests
 
     // A server with a saved made-up club. With the ladder, the Rivals screens and the CPU
     // difficulty come from the stored ladder, as in the real server (T-153).
-    private TestServer RivalsServer(CatalogWorld world, bool fromLadder = false, Hut.Core.Milestones.MilestoneConfig? milestones = null)
+    private TestServer RivalsServer(
+        CatalogWorld world, bool fromLadder = false, Hut.Core.Milestones.MilestoneConfig? milestones = null,
+        Hut.Core.Champions.ChampionsConfig? champions = null)
     {
         world.Created();
         var config = Setup("");
@@ -399,10 +401,12 @@ public sealed partial class GameGroupTests
         var clock = new Clock();
         var groups = new GameManagerHandlers.Groups(config, numbers.Next, clock);
         var ladder = new RivalsLadder(world.Store, world.CatalogPath, whole.Ladder, whole.Packs, whole.StarterClub);
+        var rules = champions ?? whole.Champions;
+        var runs = new ChampionsRuns(world.Store, world.CatalogPath, rules, whole.Packs, whole.StarterClub);
         var seed = 0;
         var rivals = new RivalsOpponents(
             config, whole.StarterClub, whole.Strength, world.CatalogPath, world.Store, () => ++seed,
-            () => ladder.ForOpponent().Bonus);
+            () => ladder.ForOpponent().Bonus, runs.OpponentBonus);
         return new TestServer(
             new Dispatcher(
                 config,
@@ -412,22 +416,26 @@ public sealed partial class GameGroupTests
                         rivals, groups, fromLadder ? whole.Ladder : null))
                     .Concat(MatchHandlers.Create(
                         config, whole.Matches, whole.StarterClub, world.CatalogPath, world.Store, whole.Strength,
-                        groups, ladder, milestones))
+                        groups, ladder, milestones, runs))
                     .Concat(GameSetupHandlers.Create(
                         config, groups, rivals,
-                        fromLadder ? () => whole.Ladder.Difficulty(ladder.Standing().Division) : null))
+                        fromLadder ? () => whole.Ladder.Difficulty(ladder.Standing().Division) : null, rules))
                     .Concat(GameManagerHandlers.Create(groups))
                     .ToDictionary(),
                 () => groups.RemovalOnKeepAlive(TimeSpan.FromSeconds(whole.Matches.RivalsRemovalAfterSeconds))),
             clock,
-            ladder);
+            ladder,
+            runs);
     }
 
     // A joined Rivals setup group with the player on side 0.
-    private static long RivalsGroup(TestServer server)
+    private static long RivalsGroup(TestServer server) => CpuMatchGroup(server, RivalsSetup);
+
+    // The same for any setup mode in which the CPU gets a generated opponent.
+    private static long CpuMatchGroup(TestServer server, long mode)
     {
-        var group = Number(server.Create(new Template { Mode = (int)RivalsSetup }).Body(), "GID");
-        server.Send(GameSetup, JoinGroup, Join(group, mode: (int)RivalsSetup));
+        var group = Number(server.Create(new Template { Mode = (int)mode }).Body(), "GID");
+        server.Send(GameSetup, JoinGroup, Join(group, mode: (int)mode));
         server.Send(GameSetup, AddController, Controller(group, User, 0));
         server.Send(GameSetup, JoinSide, Side(group, User, 0, Team(User, 0)));
         return group;
@@ -478,8 +486,8 @@ public sealed partial class GameGroupTests
 
     private static byte[] SquadOf(long user) => Encode(Field("SQID", 0), Field("TYPE", 0), Field("UID", user));
 
-    private static byte[] Registration(long game) => Encode(
-        Field("DIFF", -1), Field("EVID", 0), Field("GMID", game), Field("GMOD", RivalsMode), Field("PDLN", 2),
+    private static byte[] Registration(long game, long mode = RivalsMode) => Encode(
+        Field("DIFF", -1), Field("EVID", 0), Field("GMID", game), Field("GMOD", mode), Field("PDLN", 2),
         Field("UID", User), Field("USHM", 0));
 
     private static void AssertVersion(Dispatched result, long group)

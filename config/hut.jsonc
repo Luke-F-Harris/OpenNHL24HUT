@@ -395,11 +395,11 @@
     // ask for a game group, from Squad Battles and from Rivals; what EA sent is unknown. That the
     // setup offers only play against the CPU for one user is not a setting (REQ-054).
     "match_setup": {
-      // The game modes (Squad Battles 72, Rivals 73) whose eligibility check is answered, and
-      // the setup modes (64, 67) whose configuration is answered, 0 to 255 each. Others get the
-      // default reply above.
-      "game_modes": [72, 73],
-      "setup_modes": [64, 67],
+      // The game modes (Squad Battles 72, Rivals 73, Champions 51) whose eligibility check is
+      // answered, and the setup modes (64, 67, 37) whose configuration is answered, 0 to 255 each.
+      // Others get the default reply above.
+      "game_modes": [72, 73, 51],
+      "setup_modes": [64, 67, 37],
       // The ability point limit of the 1022 reply, 0 or more. No ability is activated; what the
       // limit does is unknown.
       "ability_point_limit": 0,
@@ -724,10 +724,12 @@
     // stored as an "abandoned" loss with no coins; an unranked one records no result. A mode not
     // named here is not stored at all. 72 is Squad Battles, unranked: the owner's decision of
     // 2026-12-04 (ADR-0011, docs\tasks.md "T-128 to T-131"). 73 is Rivals, ranked: an abandoned
-    // Rivals match counts as a loss (docs\decisions\ADR-0006-local-rivals-ladder.md).
+    // Rivals match counts as a loss (docs\decisions\ADR-0006-local-rivals-ladder.md). 51 is
+    // Champions, ranked too (ADR-0012, R-065).
     "mode_kinds": {
       "72": "unranked",
-      "73": "ranked"
+      "73": "ranked",
+      "51": "ranked"
     },
     // REQ-020: the coins a finished match credits, by its outcome, 0 to 1000000 each. Made-up
     // placeholders to adjust; a shootout counts as overtime (owner, 2026-12-04). An abandoned
@@ -801,7 +803,7 @@
     }
   },
   // Local Champions (T-176). Decision record: docs/decisions/ADR-0012-local-champions.md; the
-  // rules and numbers are our own design. Nothing in the game uses it yet (T-177, T-178).
+  // rules and numbers are our own design.
   "champions": {
     // ADR-0012: this many wins (1 to 1000, overtime and shootout wins count) in matches of these
     // game modes (Squad Battles 72) open a run. Stored wins count; wins while a run is open do not
@@ -829,7 +831,8 @@
     // ADR-0012, REQ-043: 0 Rookie, 1 Semi-Pro, 2 Pro, 3 All-Star, 4 Superstar.
     "cpu_difficulty": 3,
     // ADR-0012: the match settings, the same values as blaze.card_house.rivals.match (explained
-    // there); skill_level is replaced by cpu_difficulty.
+    // there); skill_level is replaced by cpu_difficulty. A Champions match is sent "period_length"
+    // and cpu_difficulty; no way to send it the others is known (T-178).
     "match": {
       "skill_level": 2,
       "period_length": 5,

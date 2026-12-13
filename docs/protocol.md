@@ -3126,3 +3126,14 @@ Defined by us; recorded here when they are built (admin endpoint in M4, status p
 - Unknown: a quit match, a win, what fills the end screen's "Seasons progress" tab.
 - Evidence: R-065; agent run, protocol log `20261213-000622Z-c8eefa`.
 - Last updated: 2026-12-12 (T-175)
+
+### HUT Champions match in `Hut.Server` (T-178)
+- Status: confirmed (one match, a shootout loss) unless marked.
+- As the T-175 entry, now answered by `Hut.Server`: setup mode 37 gets a generated opponent, 2072/50
+  carries `NHL_PeriodLength` and `NHL_SkillLevel` from config section `champions`, 2188/8 `GMOD` 51
+  puts the match on the run, 406 stores and counts it. The hub then showed 4 games remaining.
+- 2148/4101 was not asked.
+- Unknown: how to send a Champions match its other match settings (icing, offsides, penalties); a
+  quit match, a win and a shootout win were not run.
+- Evidence: agent run, protocol log `20261213-011902Z-26e08f`.
+- Last updated: 2026-12-12 (T-178)

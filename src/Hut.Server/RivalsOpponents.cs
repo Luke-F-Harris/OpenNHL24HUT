@@ -17,6 +17,10 @@ namespace Hut.Server;
 /// What the division and win streak add to the opponent's target strength (ADR-0006, the ladder's
 /// bonus); nothing if null.
 /// </param>
+/// <param name="championsBonus">
+/// The same for a Champions setup (ADR-0012: the bonus of the run's wins); nothing if null. A
+/// Champions opponent's target has no band around it.
+/// </param>
 public sealed class RivalsOpponents(
     BlazeConfig config,
     StarterSquadConfig starter,
@@ -24,7 +28,8 @@ public sealed class RivalsOpponents(
     string? catalogPath,
     ClubStore? store,
     Func<int>? newSeed = null,
-    Func<double>? targetBonus = null)
+    Func<double>? targetBonus = null,
+    Func<double>? championsBonus = null)
 {
     // The user numbers go round after this many, so that they stay in the game's 32 bits.
     private const int Numbers = 100_000;
@@ -36,7 +41,7 @@ public sealed class RivalsOpponents(
     /// A new opponent for the setup group of that number; null without a club or a catalog.
     /// </summary>
     /// <exception cref="StarterSquadException">The catalog has too few players for a team.</exception>
-    public Opponent? Make(long group)
+    public Opponent? Make(long group, bool champions = false)
     {
         if (catalogPath is null || store?.Load() is not { } club)
         {
@@ -59,8 +64,8 @@ public sealed class RivalsOpponents(
             config.SquadBattles.Opponents,
             weights,
             strength,
-            config.Rivals.OpponentBand,
-            targetBonus?.Invoke() ?? 0,
+            champions ? 0 : config.Rivals.OpponentBand,
+            (champions ? championsBonus : targetBonus)?.Invoke() ?? 0,
             newSeed?.Invoke() ?? Random.Shared.Next(),
             config.Rivals.FirstOpponentUserId + (group % Numbers),
             config.SquadBattles.FirstPoolId);

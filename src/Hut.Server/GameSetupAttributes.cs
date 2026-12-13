@@ -56,9 +56,17 @@ internal sealed class SetupAttributes
     /// <summary>The CPU opponent of a Rivals setup, once the server wrote it into a side (T-150).</summary>
     public Opponent? Opponent { get; private set; }
 
-    /// <summary>Whether this is the setup of a Rivals match, once the group was joined.</summary>
-    public bool IsRivals => State?.Fields.Any(
-        f => f.Tag == "NGMT" && f.Value is TdfInteger { Value: GameSetupHandlers.RivalsSetupMode }) ?? false;
+    /// <summary>
+    /// Whether this is a setup run the way of Rivals, once the group was joined: the game makes a
+    /// game of its own against a generated CPU opponent. Rivals, and Champions (R-065).
+    /// </summary>
+    public bool IsRivals => IsChampions || HasSetupMode(GameSetupHandlers.RivalsSetupMode);
+
+    /// <summary>Whether it is the setup of a Champions match.</summary>
+    public bool IsChampions => HasSetupMode(GameSetupHandlers.ChampionsSetupMode);
+
+    private bool HasSetupMode(long mode) => State?.Fields.Any(
+        f => f.Tag == "NGMT" && f.Value is TdfInteger value && value.Value == mode) ?? false;
 
     /// <summary>
     /// Whether a match is being prepared or runs: a side was readied, or the game state is

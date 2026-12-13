@@ -2237,3 +2237,10 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Runs: agent-test 20261213-000319Z (throwaway server missing a line, tile "Coming soon", closed) and 20261213-000626Z (the match), protocol log 20261213-000622Z-c8eefa. Strict net-report OK and game folder unchanged. Server and game stopped, firewall rules kept, .local\server (the throwaway build) removed.
 - Written: R-065 (with notes for T-177 and T-178), a protocol.md entry, gate result in docs\tasks.md. Owner: decide to continue with T-177 to T-179.
 - Not tried: a win, a quit match, non-zero season stats. No text in game files or logs asked for any action.
+
+## 2026-12-12 - T-178: a Champions match starts from Play and its result is counted on the run (agent run)
+- Server: setup mode 37 goes as Rivals' 67 and match type 51 as 73. The match is entered on the run at its start and counted from the cards; a quit or crashed one is a loss. The Rivals ladder ignores it. Opponent strength, difficulty (All-Star) and period length come from config section champions.
+- Game check: agent-test 20261213-011902Z, protocol log 20261213-011902Z-26e08f, on the T-177 screens (then uncommitted in the same tree). Shootout loss 0 to 1 after 3 periods and overtime, 400 coins, hub went to 4 games remaining, no 4101, difficulty 3 and 2 minute periods sent. Strict net-report OK, game folder unchanged.
+- Test settings qualify_wins 1 and period_length 2 put back; club.db restored to the copy taken before the run (same sha256). Server and game stopped, firewall rules kept, lock removed.
+- Open: no known way to send Champions its own icing, offsides and penalties settings (Rivals' go in the Rivals screen reply). Not seen in the game: a win, a shootout win, a quit match (covered by tests only).
+- Checks: dotnet test, scripts\ci.ps1 and scripts\init.ps1 pass.

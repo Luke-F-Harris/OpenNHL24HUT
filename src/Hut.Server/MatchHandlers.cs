@@ -26,6 +26,8 @@ namespace Hut.Server;
 /// R-051). It sends no game report (T-151, R-055): its score is read from the cards the game sends
 /// at the end (CardHouse 406), the result is stored and counted on the ladder, and the game is then
 /// told it was removed from the Rivals game, which it waits for. For other modes 406 is not read.
+/// A Champions match (T-178, R-065) goes the way of a Rivals one; it is entered on the open run of
+/// ADR-0012 at its start and counted there, never on the ladder.
 /// </summary>
 public static class MatchHandlers
 {
@@ -56,6 +58,7 @@ public static class MatchHandlers
     /// </param>
     /// <param name="ladder">The Rivals ladder, which counts the matches (T-152); none if null.</param>
     /// <param name="milestones">The milestones, which every recorded match is added to (T-166); none if null.</param>
+    /// <param name="champions">The Champions runs, which count their matches (T-178); none if null.</param>
     public static Dictionary<(ushort Component, ushort Command), BlazeHandler> Create(
         BlazeConfig config,
         MatchConfig matches,
@@ -65,7 +68,8 @@ public static class MatchHandlers
         StrengthWeights? strength = null,
         GameManagerHandlers.Groups? rivalsGames = null,
         RivalsLadder? ladder = null,
-        MilestoneConfig? milestones = null)
+        MilestoneConfig? milestones = null,
+        ChampionsRuns? champions = null)
     {
         var starter = starterRules ?? StarterSquadConfig.Default;
         var weights = strength ?? StrengthWeights.Default;
@@ -81,7 +85,7 @@ public static class MatchHandlers
                 }
 
                 // A new match starts, so one still open has no result any more (REQ-031).
-                var earlier = Describe(store.EndOpenMatch()) + CountOnLadder(store, ladder);
+                var earlier = Describe(store.EndOpenMatch()) + CountOnLadder(store, ladder) + CountOnRun(champions);
                 var mode = Integer(request.Body, "GMOD");
                 if (mode is < 0 or > int.MaxValue || !matches.RankedByMode.TryGetValue((int)mode, out var ranked))
                 {
@@ -90,13 +94,15 @@ public static class MatchHandlers
 
                 Opponent opponent;
                 long place = 0;
-                if (mode == MatchConfig.RivalsMode)
+                if (FromCards(mode))
                 {
                     // Rivals names no opponent (EVID 0): it is the one of the game's setup (R-051).
                     var game = Integer(request.Body, "GMID");
-                    if (rivalsGames?.RivalsOpponentOf(game) is not { } matched)
+                    var ofChampions = mode == MatchConfig.ChampionsMode;
+                    if (rivalsGames?.RivalsOpponentOf(game, ofChampions) is not { } matched)
                     {
-                        return Refused($"no Rivals game {game} with a CPU opponent is open{earlier}");
+                        return Refused(
+                            $"no {(ofChampions ? "Champions" : "Rivals")} game {game} with a CPU opponent is open{earlier}");
                     }
 
                     opponent = matched;
@@ -129,10 +135,11 @@ public static class MatchHandlers
                     Integer(request.Body, "DIFF"),
                     Integer(request.Body, "PDLN"),
                     Integer(request.Body, "USHM") != 0));
+                var run = mode == MatchConfig.ChampionsMode ? EnterRun(champions, id) : "";
                 return new BlazeReply(
                     MatchReplies.Registered(id),
                     Note: $"match {id} is open, {(ranked ? "ranked" : "unranked")}, against "
-                    + (mode == MatchConfig.RivalsMode ? "the Rivals opponent" : $"opponent {place}") + $"{earlier} (T-119)");
+                    + (FromCards(mode) ? "a generated opponent" : $"opponent {place}") + $"{run}{earlier} (T-119)");
             },
             [(CardHouseHandlers.Component, PlayGame)] = _ => new BlazeReply(
                 Note: "the game starts to play: an empty success (R-040)"),
@@ -143,7 +150,7 @@ public static class MatchHandlers
             {
                 // First, so that the game is let go even if the result cannot be stored.
                 rivalsGames?.MatchIsOver();
-                if (store?.Load() is null || store.OpenMatch() is not { } open || open.Started.Mode != MatchConfig.RivalsMode)
+                if (store?.Load() is null || store.OpenMatch() is not { } open || !FromCards(open.Started.Mode))
                 {
                     return new BlazeReply(
                         Note: "the cards after the match: an empty success, nothing recorded from it (R-040)");
@@ -159,19 +166,20 @@ public static class MatchHandlers
                 {
                     var ended = Describe(store.EndOpenMatch(open.Id));
                     return new BlazeReply(
-                        Note: $"cards of a match that was not played out{ended}{CountOnLadder(store, ladder)} (T-151)");
+                        Note: $"cards of a match that was not played out{ended}{CountOnLadder(store, ladder)}"
+                        + $"{CountOnRun(champions)} (T-151)");
                 }
 
                 // The match number makes the bytes of two matches differ.
-                var hash = $"rivals {open.Id} {Convert.ToHexString(SHA256.HashData(request.Frame.Body.Span))}";
+                var hash = $"{(open.Started.Mode == MatchConfig.ChampionsMode ? "champions" : "rivals")} {open.Id} {Convert.ToHexString(SHA256.HashData(request.Frame.Body.Span))}";
                 var recording = store.RecordResult(
                     new MatchResult(hash, open.Started.Opponent.Place, score),
                     matches.Rewards,
                     Counting(RivalsResult.Assists(cards)));
                 return new BlazeReply(
-                    Note: $"the result of Rivals match {open.Id} from the cards: {score.For} to {score.Against}"
+                    Note: $"the result of match {open.Id} from the cards: {score.For} to {score.Against}"
                     + $"{(score.Shootout ? " after a shootout" : score.Overtime ? " after overtime" : "")}, "
-                    + $"{recording.Match?.Reward} coins{CountOnLadder(store, ladder)} (R-055, T-151)");
+                    + $"{recording.Match?.Reward} coins{CountOnLadder(store, ladder)}{CountOnRun(champions)} (R-055, T-151)");
             },
             [(ContentReporterHandlers.Component, EndScreensRequest)] = _ => new BlazeReply(
                 Declined: true,
@@ -196,13 +204,15 @@ public static class MatchHandlers
                         + $"is against opponent {recording.Match.Started.Opponent.Place}");
                 }
 
+                // A Squad Battles win may have opened a Champions run.
+                var runs = CountOnRun(champions);
                 var match = recording.Match?.Id ?? 0;
                 return new BlazeReply(
                     Note: recording.Kind switch
                     {
                         RecordingKind.Recorded =>
                             $"the result of match {match} is recorded: {result.Score.For} to {result.Score.Against}, "
-                            + $"{recording.Match!.Reward} coins (R-040, T-119)",
+                            + $"{recording.Match!.Reward} coins{runs} (R-040, T-119)",
                         RecordingKind.Repeated => $"this report of match {match} was recorded before: nothing changes (REQ-031)",
                         _ => "no match is open: nothing changes (REQ-031)",
                     },
@@ -220,7 +230,7 @@ public static class MatchHandlers
                 return new BlazeReply(
                     Note: ended is null
                         ? "not the open match: an empty success, nothing changes (T-119)"
-                        : $"an empty success{Describe(ended)}{CountOnLadder(store, ladder)} (T-119)");
+                        : $"an empty success{Describe(ended)}{CountOnLadder(store, ladder)}{CountOnRun(champions)} (T-119)");
             },
             // BID is the opponent's place, not a match number.
             [(CardHouseHandlers.Component, GetSquadBattlesMatchInfo)] = request => new BlazeReply(
@@ -255,20 +265,50 @@ public static class MatchHandlers
     /// What a new sign-in does to the matches (REQ-031): a ranked match still open becomes an
     /// abandoned loss. An unranked one stays open until the next match starts, so that a report
     /// that still comes can be recorded. A Rivals match that ended and is not on the ladder yet is
-    /// counted. Never fails the sign-in.
+    /// counted, and so is a Champions match on its run. Never fails the sign-in.
     /// </summary>
     /// <returns>A note for the protocol log; null when nothing happened.</returns>
-    public static string? SessionBegins(ClubStore? store, RivalsLadder? ladder = null)
+    public static string? SessionBegins(
+        ClubStore? store, RivalsLadder? ladder = null, ChampionsRuns? champions = null)
     {
         try
         {
             var ended = Describe(store?.EndOpenMatch(rankedOnly: true));
-            var counted = CountOnLadder(store, ladder);
+            var counted = CountOnLadder(store, ladder) + (ended.Length > 0 ? CountOnRun(champions) : "");
             return ended.Length + counted.Length > 0 ? $"a new session{ended}{counted} (T-119)" : null;
         }
         catch (ClubStoreException e)
         {
             return $"a new session, but an open match could not be ended: {e.Message}";
+        }
+    }
+
+    // The modes whose matches the game makes itself and reports by the cards (R-051, R-065).
+    private static bool FromCards(long mode) => mode is MatchConfig.RivalsMode or MatchConfig.ChampionsMode;
+
+    // Puts the just started match on the open run.
+    private static string EnterRun(ChampionsRuns? champions, long matchId) => OnRuns(
+        champions,
+        runs => runs.Enter(matchId) == ChampionsEntry.Entered ? ", on the Champions run" : ", on no Champions run");
+
+    // Counts every ended match of the run not counted yet, once, pays a finished run and opens an
+    // earned one (ADR-0012).
+    private static string CountOnRun(ChampionsRuns? champions) => OnRuns(
+        champions,
+        runs => runs.Standing().Open is { } open
+            ? $", Champions run {open.Number}: {open.Wins} won, {open.Losses} lost of {open.Length}"
+            : "");
+
+    // A failure is only noted: the next call tries again.
+    private static string OnRuns(ChampionsRuns? champions, Func<ChampionsRuns, string> call)
+    {
+        try
+        {
+            return champions is null ? "" : call(champions);
+        }
+        catch (Exception e) when (e is ClubStoreException or CatalogReadException or PackDrawException)
+        {
+            return $", the Champions run could not be updated: {e.Message}";
         }
     }
 

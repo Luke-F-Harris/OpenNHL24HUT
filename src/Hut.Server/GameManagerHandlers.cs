@@ -293,13 +293,16 @@ public static class GameManagerHandlers
 
         /// <summary>
         /// The CPU opponent of the match in the game of that number: the Rivals game the setup moved
-        /// into. Null for any other number.
+        /// into. Null for any other number, and if the setup was not of the asked mode: Champions or
+        /// Rivals (T-178).
         /// </summary>
-        public Opponent? RivalsOpponentOf(long game)
+        public Opponent? RivalsOpponentOf(long game, bool champions = false)
         {
             lock (gate)
             {
-                return current is { IsOwnGame: true } && current.Number == game ? setup?.Opponent : null;
+                return current is { IsOwnGame: true } && current.Number == game && setup?.IsChampions == champions
+                    ? setup.Opponent
+                    : null;
             }
         }
 

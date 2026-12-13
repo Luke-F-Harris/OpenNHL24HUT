@@ -60,7 +60,7 @@ public sealed record MatchSetupConfig(
     int RivalsInfoOvertimeLosses)
 {
     public static MatchSetupConfig Default { get; } =
-        new([72, 73], [64, 67], 0, "HUTLOCAL", "HUTLOCAL", 30000, 7101, 12345, 1, 1, 2, 2, 1, 0, 0, 1, 0, 0, 1, 10, 0, 0, 0);
+        new([72, 73, 51], [64, 67, 37], 0, "HUTLOCAL", "HUTLOCAL", 30000, 7101, 12345, 1, 1, 2, 2, 1, 0, 0, 1, 0, 0, 1, 10, 0, 0, 0);
 }
 
 public sealed partial record HutConfig

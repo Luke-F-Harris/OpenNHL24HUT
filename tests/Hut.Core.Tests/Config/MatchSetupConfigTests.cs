@@ -117,8 +117,8 @@ public sealed class MatchSetupConfigTests
     private static void AssertShipped(BlazeConfig blaze)
     {
         var setup = blaze.MatchSetup;
-        Assert.Equal([72, 73], setup.GameModes);
-        Assert.Equal([64, 67], setup.SetupModes);
+        Assert.Equal([72, 73, 51], setup.GameModes);
+        Assert.Equal([64, 67, 37], setup.SetupModes);
         Assert.Equal((0, "HUTLOCAL", "HUTLOCAL", 30000), (setup.AbilityPointLimit, setup.GroupName, setup.TemplateName, setup.OperationTimeout));
         Assert.Equal((7101, 12345), (setup.FirstGroupNumber, setup.GroupSeed));
         Assert.Equal((1, 1), (setup.GroupProtocolVersionHash, setup.RefusalErrorCode));

@@ -24,7 +24,7 @@ public class MatchConfigTests
     {
         var matches = Parse("{}");
 
-        Assert.Equal([(72, false), (73, true)], matches.RankedByMode.OrderBy(m => m.Key).Select(m => (m.Key, m.Value)));
+        Assert.Equal([(51, true), (72, false), (73, true)], matches.RankedByMode.OrderBy(m => m.Key).Select(m => (m.Key, m.Value)));
         Assert.Equal(new MatchRewards(600, 400, 300), matches.Rewards);
         Assert.Equal(1, matches.RefusalErrorCode);
         Assert.Equal((3480, 120), (matches.RivalsFinishedAfterSeconds, matches.RivalsRemovalAfterSeconds));
