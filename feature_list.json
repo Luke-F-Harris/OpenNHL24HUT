@@ -2148,7 +2148,7 @@
       "protocol.md updated; strict net-report OK and snapshot-game unchanged.",
       "The gate outcome (continue, change the doorway, or drop REQ-051) is reported to the owner and recorded in docs/tasks.md."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-176",

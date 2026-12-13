@@ -1253,6 +1253,10 @@ whether any of this leads to a match, and which requests that match sends.
 - change the doorway (amend ADR-0012) if the screens open but no match can start from them;
 - drop REQ-051 (allowed with owner approval) if neither works.
 
+Result (2026-12-12, T-175, R-065): the criteria for "continue" are met. A Champions match against
+the CPU was started, played to a shootout and recorded, with no new patch. The owner's decision is
+pending.
+
 Waves (tasks in one wave do not edit the same code; only one game run at a time, lock
 `.local\game.lock`):
 

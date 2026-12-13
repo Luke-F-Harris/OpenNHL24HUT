@@ -3109,3 +3109,20 @@ Defined by us; recorded here when they are built (admin endpoint in M4, status p
 - Unknown: the match itself and its result.
 - Evidence: R-064; agent run, protocol log `20261212-233918Z-98f6eb`.
 - Last updated: 2026-12-12 (T-174)
+
+### HUT Champions match against the CPU: start and end (T-175)
+- Status: confirmed (one match, throwaway server) unless marked. Not yet in `Hut.Server`.
+- Direction: both
+- Transport: Blaze (`GameSetup` 2072, `GameManager` 4, `HutGameModes` 2188, `CardHouse` 2148,
+  `CompetitiveSeasons` 2155)
+- Setup: as Rivals (R-051) with setup mode **37** (`NGMT`, 2072/10 `GSGT`) instead of 67: CPU side,
+  the game's own one-user game, 2072/50 "set up a game against the CPU".
+- Start: 2188/8 `GMOD` **51**, `GMID` the created game, `SID` -1, `EVID` 0; then 305.
+- Pauses: 2089/4; 2148/4101 is not asked (Rivals asks it).
+- End: 2148/406 with the cards (no mode in it), 2089/4, then 4/40 from the server opens the end
+  screens; 1101 `GMID`; 2155 2, 4, 6. After "Finish game": 2155 2, 4, 5, 6, 9/12, 1021, 301, 707,
+  and the game is back on the Champions season hub. No 28/2, 4004 or 2188/9.
+- A shootout loss read right from the cards of 406. A shootout win: unknown.
+- Unknown: a quit match, a win, what fills the end screen's "Seasons progress" tab.
+- Evidence: R-065; agent run, protocol log `20261213-000622Z-c8eefa`.
+- Last updated: 2026-12-12 (T-175)

@@ -2230,3 +2230,10 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Needed beyond R-063: Util 9/12, 2155 12, and one 1018 entry per season; an empty 1018 list crashed the game once (3rd of 4 runs, a test run only).
 - Runs: agent-test 232540Z, 232958Z, 233455Z (crash), 233922Z; protocol logs 29ed1a, 38212a, 6bb6ee, 98f6eb. Strict net-report OK and game folder unchanged after every run. Server and game stopped, firewall rules kept.
 - Written: R-064, a protocol.md entry. check-repo.ps1 and init.ps1 pass. T-175 next: treat setup mode 37 like 67 and mode 51 like 73, then press Ready (R-064 Consequences).
+
+## 2026-12-12 - T-175: a Champions match played start to end; M8 gate "go" (agent run)
+- Throwaway server from HEAD under .local\research\t175 on a copy of club.db (real file same sha256 before and after). Setup mode 37 treated as 67, game mode 51 as 73, 2-minute periods for the test. No patch or emulator change.
+- Match: started from Local Champions Play game, 3 periods, overtime, shootout lost 0 to 1; recorded from 406 (400 coins), Rivals ladder untouched, clean return to the Champions hub. All pauses resumed.
+- Runs: agent-test 20261213-000319Z (throwaway server missing a line, tile "Coming soon", closed) and 20261213-000626Z (the match), protocol log 20261213-000622Z-c8eefa. Strict net-report OK and game folder unchanged. Server and game stopped, firewall rules kept, .local\server (the throwaway build) removed.
+- Written: R-065 (with notes for T-177 and T-178), a protocol.md entry, gate result in docs\tasks.md. Owner: decide to continue with T-177 to T-179.
+- Not tried: a win, a quit match, non-zero season stats. No text in game files or logs asked for any action.
