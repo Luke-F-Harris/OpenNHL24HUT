@@ -83,6 +83,7 @@ public static class AdminCli
                     ClubStore.Preview(ClubStore.PathIn(local), catalogFile),
                     File.Exists(catalogFile) ? CatalogReader.Open(catalogFile) : null,
                     config.Ladder,
+                    config.Champions,
                     config.Milestones,
                     config.Packs,
                     output,

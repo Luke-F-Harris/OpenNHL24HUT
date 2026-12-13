@@ -280,8 +280,9 @@ public sealed class ChampionsReplies(ChampionsConfig rules)
             ? Words($"Run {last.Number} ended: {last.Wins} won, {last.Losses} lost, paid {Pays(paid)}. ")
             : "";
         var wins = rules.QualifyModes is [72] ? "Squad Battles" : "qualifying";
+        var matches = rules.QualifyWins == 1 ? "match" : "matches";
         return ended + Words(
-            $"Win {rules.QualifyWins} {wins} matches to open a run: {standing.QualifyingWins} of {rules.QualifyWins} so far.");
+            $"Win {rules.QualifyWins} {wins} {matches} to open a run: {standing.QualifyingWins} of {rules.QualifyWins} so far.");
     }
 
     private string About(ChampionsStanding standing)

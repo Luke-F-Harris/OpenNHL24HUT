@@ -1,4 +1,5 @@
 using System.Globalization;
+using Hut.Core.Champions;
 using Hut.Core.Lineups;
 using Hut.Core.Matches;
 using Hut.Core.Milestones;
@@ -22,6 +23,7 @@ public static class ClubCommand
         ClubPreview? preview,
         CatalogReader? catalog,
         LadderConfig rules,
+        ChampionsConfig champions,
         MilestoneConfig milestones,
         PackConfig packs,
         TextWriter output,
@@ -110,6 +112,7 @@ public static class ClubCommand
         }
 
         Standings(club.Rivals, rules, output);
+        Champions(club, champions, output);
         Milestones(milestones, packs, club.Milestones, output);
 
         if (club.Coins == club.LedgerSum)
@@ -206,6 +209,52 @@ public static class ClubCommand
                 _ => "abandoned (a loss)",
             };
             output.WriteLine($"    match {match.MatchId}  period {match.Period}  {result}, {match.Points} points  {match.At:u}");
+        }
+    }
+
+    // The local Champions runs (T-179, ADR-0012), as stored: the server counts, pays and opens.
+    private static void Champions(SavedClub club, ChampionsConfig rules, TextWriter output)
+    {
+        var runs = club.ChampionsRuns;
+        if (runs.LastOrDefault() is { EndedBy: null } open)
+        {
+            var run = open.Run;
+            output.WriteLine(
+                $"Champions: run {run.Number} open, {run.Wins} won, {run.Losses} lost, "
+                + $"{run.Length - run.Played} of {run.Length} matches to play; opened {open.OpenedAt:u}");
+            foreach (var (match, result) in open.Matches)
+            {
+                var text = result switch
+                {
+                    null => "not counted yet",
+                    "win" => "win",
+                    "abandoned" => "abandoned (a loss)",
+                    // An overtime loss is a loss of the run like any other.
+                    _ => "loss",
+                };
+                output.WriteLine($"    match {match}  {text}");
+            }
+        }
+        else
+        {
+            var last = runs.Count == 0 ? 0 : runs.Max(r => r.EndedBy ?? 0);
+            var used = runs.SelectMany(r => r.Matches).Select(m => m.MatchId).ToHashSet();
+            var wins = club.Matches.Count(m =>
+                m.State == MatchState.Finished && m.Outcome == MatchOutcome.Win && m.Id > last
+                && rules.QualifyModes.Contains(m.Started.Mode) && !used.Contains(m.Id));
+            output.WriteLine($"Champions: no run open, {wins} of {rules.QualifyWins} qualifying wins");
+        }
+
+        var ended = runs.Where(r => r.EndedBy is not null).ToList();
+        output.WriteLine($"  ended runs: {ended.Count}");
+        foreach (var saved in ended)
+        {
+            var run = saved.Run;
+            var reward = run.Reward!;
+            var packs = reward.Packs.Count == 0 ? "" : $", packs {string.Join(", ", reward.Packs)}";
+            output.WriteLine(
+                $"    run {run.Number}: {run.Wins} won, {run.Losses} lost; reward {reward.Coins} coins{packs}; "
+                + $"ended {saved.ClosedAt:u}");
         }
     }
 

@@ -2252,3 +2252,11 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Test data: two Squad Battles wins and two Champions results added to club.db with a throwaway script; the copy from before was put back (same sha256). Server and game stopped, firewall rules kept.
 - Open: the hub countdown shows zeros and its title is dark; the reward summary is empty (entry fields unknown); no Champions fields in the Rivals state (4103); an ended run was not seen on screen.
 - Checks: scripts\init.ps1 (with ci.ps1, dotnet test) passes after the PC restart.
+
+## 2026-12-13 - T-179: Champions listing, owner guide and a finished run seen in the game (agent run)
+- hut-admin club lists the Champions run (open: record and matches; none: qualifying wins; ended runs with record, reward and date). Owner guide docs\champions.md, a protocol.md entry, README and command table.
+- Game run: agent-test 20261213-150814Z, protocol log 20261213-150814Z-cec096. Run 1 opened from one stored Squad Battles win (the win was not played in this run). Match 1 quit from the pause menu: "Lost connection" popup, main menu, counted as a loss. Match 2 played to the end, lost 0 to 1, +300 coins. Run ended 0 won, 2 lost and paid once: 500 coins and one Basic pack (coins 3,350 to 4,150, Store showed 1 unopened pack). Hub showed "Not qualified", "More info" the record and payment.
+- Test settings qualify_wins 1, run_matches 2, a 3-entry reward table (0 wins with a pack) and period_length 2 put back; club.db restored to the copy taken before (same sha256; it is still of schema 7, the server migrates it at its next start). Strict net-report OK, game folder unchanged, server and game stopped, firewall rules kept, lock removed.
+- Fixed: "Win 1 Squad Battles matches" now says "match".
+- Open, recorded only: hub countdown zeros and dark title; "Reward summary" and end-of-match "Seasons progress" empty (fields unknown); coin total on the Champions hub old until the HUT menu; the quit popup (as in Rivals); no Champions fields in 4103; icing, offsides and penalties settings not sent; a Champions win or shootout win not seen.
+- Checks: scripts\init.ps1 (with ci.ps1, dotnet test, check-repo.ps1) passes.

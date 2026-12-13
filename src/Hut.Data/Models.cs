@@ -71,6 +71,9 @@ public sealed record SavedClub(
     /// <summary>The stored matches, oldest first (T-119).</summary>
     public IReadOnlyList<SavedMatch> Matches { get; init; } = [];
 
+    /// <summary>The local Champions runs, oldest first (T-179).</summary>
+    public IReadOnlyList<SavedChampionsRun> ChampionsRuns { get; init; } = [];
+
     /// <summary>The Rivals ladder (T-152).</summary>
     public SavedLadder Rivals { get; init; } = SavedLadder.Empty;
 }
@@ -166,3 +169,14 @@ public enum RecordingKind
 
 /// <param name="Match">The match recorded now or before; else the open match, if any.</param>
 public sealed record Recording(RecordingKind Kind, SavedMatch? Match);
+
+/// <summary>One stored Champions run (T-179).</summary>
+/// <param name="ClosedAt">When its last match was counted and it was paid; null while it is open.</param>
+/// <param name="EndedBy">The match that was its last; null while it is open.</param>
+/// <param name="Matches">The run's matches, oldest first; a null result is not counted yet.</param>
+public sealed record SavedChampionsRun(
+    Hut.Core.Champions.ChampionsRun Run,
+    DateTimeOffset OpenedAt,
+    DateTimeOffset? ClosedAt,
+    long? EndedBy,
+    IReadOnlyList<(long MatchId, string? Result)> Matches);

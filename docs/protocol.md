@@ -3157,3 +3157,16 @@ Defined by us; recorded here when they are built (admin endpoint in M4, status p
   quit match, a win and a shootout win were not run.
 - Evidence: agent run, protocol log `20261213-011902Z-26e08f`.
 - Last updated: 2026-12-12 (T-178)
+
+### HUT Champions: a quit match and a finished run (T-179)
+- Status: confirmed (run; one quit, one regulation loss).
+- Quit from the pause menu: 4/22, 25/5, 9/28, **2148/406** (sent at once, with the cards), 4/177,
+  4/66, 30722/20. The server stores the match as abandoned (a loss). The game then shows "Lost
+  connection" and returns to the main menu, not to the Champions hub.
+- After the last match of a run: 1021 without the season shows "NOT QUALIFIED" on the hub and the
+  tile; "Games to play to be ranked" is 0; "More info" shows the record and what was paid.
+- The reward's coins show in the top bar once the HUT menu is open again, not on the Champions hub.
+  The reward's pack is counted on the Store tab and listed under Unopened Packs.
+- A second Champions match in one launch starts as the first.
+- Evidence: agent run, protocol log `20261213-150814Z-cec096`.
+- Last updated: 2026-12-13 (T-179)

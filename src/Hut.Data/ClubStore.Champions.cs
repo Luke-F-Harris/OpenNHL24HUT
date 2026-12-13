@@ -99,6 +99,41 @@ public sealed partial class ClubStore
         return new ChampionsApplication(ChampionsApplicationKind.Applied, standing, closed);
     });
 
+    // The runs as they are stored, for listing (T-179): nothing is counted, paid or opened.
+    private static List<SavedChampionsRun> ReadStoredRuns(SqliteConnection connection)
+    {
+        using var transaction = connection.BeginTransaction(deferred: true);
+        return ReadRuns(connection, transaction).Select(r =>
+        {
+            using var command = Command(
+                connection,
+                "SELECT opened_at, closed_at, ended_by FROM champions_run WHERE run_no = $run");
+            command.Transaction = transaction;
+            command.Parameters.AddWithValue("$run", r.Run.Number);
+            using var row = command.ExecuteReader();
+            row.Read();
+            var opened = Time(row.GetString(0));
+            DateTimeOffset? closed = row.IsDBNull(1) ? null : Time(row.GetString(1));
+            long? endedBy = row.IsDBNull(2) ? null : row.GetInt64(2);
+
+            using var list = Command(
+                connection, "SELECT match_id, result FROM champions_match WHERE run_no = $run ORDER BY match_id");
+            list.Transaction = transaction;
+            list.Parameters.AddWithValue("$run", r.Run.Number);
+            using var reader = list.ExecuteReader();
+            var matches = new List<(long, string?)>();
+            while (reader.Read())
+            {
+                matches.Add((reader.GetInt64(0), reader.IsDBNull(1) ? null : reader.GetString(1)));
+            }
+
+            return new SavedChampionsRun(r.Run, opened, closed, endedBy, matches);
+        }).ToList();
+    }
+
+    private static DateTimeOffset Time(string text) =>
+        DateTimeOffset.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
+
     private static bool IsChampionsMatch(SqliteConnection connection, SqliteTransaction transaction, long matchId) =>
         Number(connection, transaction, "SELECT 1 FROM champions_match WHERE match_id = $id", ("$id", matchId)) is not null;
 

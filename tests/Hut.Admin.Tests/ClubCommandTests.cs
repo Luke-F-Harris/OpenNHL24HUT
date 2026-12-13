@@ -1,3 +1,4 @@
+using Hut.Core.Champions;
 using Hut.Core.Matches;
 using Hut.Core.Packs;
 using Hut.Core.Rivals;
@@ -236,6 +237,69 @@ public sealed class ClubCommandTests : IDisposable
         Assert.Contains("Rivals: Division 6, 0 points, win streak 0", output);
         Assert.Contains("period 1: 0 of 10 matches played, 10 left", output);
         Assert.Contains("at the end of the period: 20 points or more promote\n", output);
+    }
+
+    [Fact]
+    public void A_club_without_a_champions_run_shows_its_qualifying_wins()
+    {
+        Save("Keepers", "KEP", 1000);
+        var store = ClubStore.Open(ClubStore.PathIn(root), new Clock());
+        SquadBattles(store, 2);
+
+        var (_, output, _) = Run();
+
+        Assert.Contains("Champions: no run open, 2 of 3 qualifying wins", output);
+        Assert.Contains("ended runs: 0", output);
+    }
+
+    [Fact]
+    public void The_open_champions_run_its_record_and_the_ended_runs_are_printed()
+    {
+        Save("Keepers", "KEP", 1000);
+        var store = ClubStore.Open(ClubStore.PathIn(root), new Clock());
+        var rules = ChampionsConfig.Default with
+        {
+            RunMatches = 2,
+            Rewards = [new ChampionsReward(100, []), new ChampionsReward(200, []), new ChampionsReward(300, [])],
+        };
+        var runs = new ChampionsRuns(
+            store, CatalogReader.PathIn(root), rules, PackConfig.Default, StarterSquadConfig.Default);
+        SquadBattles(store, 3);
+        foreach (var result in new[] { LadderResult.Win, LadderResult.Abandoned })
+        {
+            var id = store.StartMatch(Champions());
+            runs.Enter(id);
+            runs.Apply(id, result);
+        }
+
+        SquadBattles(store, 3);
+        runs.Standing();
+        var open = store.StartMatch(Champions());
+        runs.Enter(open);
+        runs.Apply(open, LadderResult.OvertimeLoss);
+
+        var (code, output, error) = Run();
+
+        Assert.Equal(0, code);
+        Assert.Empty(error);
+        Assert.Contains("Champions: run 2 open, 0 won, 1 lost, 1 of 2 matches to play", output);
+        Assert.Contains($"match {open}  loss", output);
+        Assert.Contains("ended runs: 1", output);
+        Assert.Contains("run 1: 1 won, 1 lost; reward 200 coins; ended 2026-12-04 12:00:00Z", output);
+    }
+
+    private static NewMatch Champions() => new(
+        73, true, new MatchOpponent(0, 2000000100, "Local Owls", "LOW", 79, []), 1, 3, 2, false);
+
+    private static void SquadBattles(ClubStore store, int wins)
+    {
+        for (var i = 0; i < wins; i++)
+        {
+            var id = store.StartMatch(new NewMatch(
+                72, false, new MatchOpponent(1, 2000000101, "Local Owls", "LOW", 79, []), 1, 2, 3, true));
+            var report = "sb" + id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            store.RecordResult(new MatchResult(report, 1, new(2, 1, false, false)), new MatchRewards(0, 0, 0));
+        }
     }
 
     private sealed class Clock : TimeProvider

@@ -61,6 +61,16 @@ public sealed class ChampionsScreenTests : IDisposable
     }
 
     [Fact]
+    public void One_qualifying_win_is_worded_as_one_match()
+    {
+        var replies = new ChampionsReplies(ChampionsConfig.Default with { QualifyWins = 1 });
+
+        var reply = replies.SeasonConfig(new ChampionsStanding(null, 0, []), DateTimeOffset.UnixEpoch);
+
+        Assert.Contains("Win 1 Squad Battles match to open a run: 0 of 1 so far.", Text(Struct(reply, "SCSN"), "MIEB"));
+    }
+
+    [Fact]
     public void An_open_run_qualifies_and_shows_its_length_and_record()
     {
         world.Created();

@@ -2207,6 +2207,6 @@
       "MANUAL, done by the agent, club.db copied aside and put back, config put back: a run is qualified for, played to its end and its reward paid once; strict net-report OK.",
       "dotnet test, check-repo.ps1, scripts/ci.ps1 and scripts/init.ps1 pass."
     ],
-    "passes": false
+    "passes": true
   }
 ]
