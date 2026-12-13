@@ -92,6 +92,8 @@ try
         .Concat(ContentReporterHandlers.Create())
         .Concat(CompetitiveSeasonsHandlers.Create(config.Blaze))
         .ToDictionary();
+    // The Champions screens of the saved club, from its stored run (T-177).
+    CompetitiveSeasonsHandlers.AddScreens(handlers, clubStore, champions, config.Champions, TimeProvider.System);
     var removalAfter = TimeSpan.FromSeconds(config.Matches.RivalsRemovalAfterSeconds);
     var dispatcher = new Dispatcher(config.Blaze, handlers, () => gameGroups.RemovalOnKeepAlive(removalAfter));
     log = ProtocolLog.Create(config.LocalRoot);

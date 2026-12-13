@@ -2176,7 +2176,7 @@
       "MANUAL, done by the agent: the Champions screen opens and shows the standing, photographed; strict net-report OK.",
       "dotnet test passes; scripts/ci.ps1 and scripts/init.ps1 exit 0."
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "T-178",

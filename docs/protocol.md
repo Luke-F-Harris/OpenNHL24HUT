@@ -3127,6 +3127,26 @@ Defined by us; recorded here when they are built (admin endpoint in M4, status p
 - Evidence: R-065; agent run, protocol log `20261213-000622Z-c8eefa`.
 - Last updated: 2026-12-12 (T-175)
 
+### HUT Champions screens from the stored run (T-177)
+- Status: confirmed in `Hut.Server` unless marked.
+- Direction: both
+- Transport: Blaze (`CompetitiveSeasons` 2155, `CardHouse` 2148, `Util` 9)
+- With a club: 2155 2, 4, 5, 6, 12, 13, 14, `CardHouse` 1017, 1018, 1021 and Util 9/12, as in T-174.
+- 1021 `CSQS` without the season: tile and hub show "NOT QUALIFIED" (confirmed, run).
+- 2155 6 `SSWI`, `SSLO` against the round's `MXGM`: "Games Remaining" on the hub (confirmed, run).
+- 2155 2 `SROL` `SNPG`: the round's provisional games (binary name `RoundNumProvisionalGames`). The hub
+  shows `SNPG` less the games played as "games to play to be ranked"; with 0 after two games it
+  showed 4294967294. We send the run's length (confirmed, run).
+- 9/12 `SMAP`: the user setting `compseason<season number>` is the last round whose summary was shown
+  (binary `0x432f6b0`). Not set, the hub opened the season summary by itself once games were stored
+  (round 0, 1017 `RID` -1, 2155 6 `SRID` 0) and **the game crashed** (two runs, `0x13d2c95`). With
+  `compseason1` = "1" it does not (confirmed, run). Saving the setting (9/11) was not seen.
+- 2155 2 `MIEB`: the "More info" page shows the text as sent (confirmed, run).
+- 1017 with an empty `INFO`: an empty "Reward summary". The fields of a reward entry: unknown.
+- Evidence: agent runs, protocol logs `20261213-005810Z-eefac9` (crash), `20261213-010245Z-ffa089`
+  (crash), `20261213-010725Z-4a360f`, `20261213-011242Z-faebbe` (both without a crash).
+- Last updated: 2026-12-12 (T-177)
+
 ### HUT Champions match in `Hut.Server` (T-178)
 - Status: confirmed (one match, a shootout loss) unless marked.
 - As the T-175 entry, now answered by `Hut.Server`: setup mode 37 gets a generated opponent, 2072/50

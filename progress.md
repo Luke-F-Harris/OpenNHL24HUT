@@ -2244,3 +2244,11 @@ Older entries: [docs/archive/progress.md](docs/archive/progress.md).
 - Test settings qualify_wins 1 and period_length 2 put back; club.db restored to the copy taken before the run (same sha256). Server and game stopped, firewall rules kept, lock removed.
 - Open: no known way to send Champions its own icing, offsides and penalties settings (Rivals' go in the Rivals screen reply). Not seen in the game: a win, a shootout win, a quit match (covered by tests only).
 - Checks: dotnet test, scripts\ci.ps1 and scripts\init.ps1 pass.
+
+## 2026-12-13 - T-177: the Champions screens show the stored run (agent run)
+- Server: with a club, 2155 2/4/5/6/12/13/14, 1017, 1018, 1021 and Util 9/12 are answered from the run of T-176 (ChampionsReplies.cs); without a club nothing changes. A match stored as ended is counted before the reply. The "More info" page holds the standing and the reward table.
+- Seen in the game: not qualified (1 of 3), then qualified with 1 won, 1 lost and 3 games remaining. Runs agent-test 20261213-011242Z (and 005811Z, 010245Z, 010725Z). T-178's match run (011902Z) showed 4 games remaining on these screens.
+- Two runs crashed the game (005811Z, 010245Z): once matches were stored it opened a season summary by itself. Fixed by sending the user setting compseason1 = "1" (protocol.md). Strict net-report OK and game folder unchanged after the runs without a crash and after the crashes.
+- Test data: two Squad Battles wins and two Champions results added to club.db with a throwaway script; the copy from before was put back (same sha256). Server and game stopped, firewall rules kept.
+- Open: the hub countdown shows zeros and its title is dark; the reward summary is empty (entry fields unknown); no Champions fields in the Rivals state (4103); an ended run was not seen on screen.
+- Checks: scripts\init.ps1 (with ci.ps1, dotnet test) passes after the PC restart.

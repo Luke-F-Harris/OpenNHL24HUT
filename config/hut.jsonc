@@ -236,11 +236,12 @@
         // plain empty success, the fallback if the disabled state misbehaves. A placeholder.
         "auction_house_disabled": true,
         // R-035 section 5: the error number CompetitiveSeasons getSeasonConfig (2) is refused
-        // with, so that the game shows the fallback of its HUT Champions tile. Not 0: after a
-        // success the game asks getSeasonState (4), and an empty success to that crashes it.
-        // getSeasonState is never answered with success: it gets the default refusal, or this
-        // number if the settings above make that refusal a success. A placeholder: 1 is the
-        // number that was run, and what other numbers mean here is unknown.
+        // with while there is no club, so that the game shows the fallback of its HUT Champions
+        // tile; with a club the Champions screens are answered from the stored run (T-177). Not 0:
+        // after a success the game asks getSeasonState (4), and an empty success to that crashes
+        // it. getSeasonState is never answered with an empty success: without a club it gets the
+        // default refusal, or this number if the settings above make that refusal a success. A
+        // placeholder: 1 is the number that was run, and what other numbers mean here is unknown.
         "season_config_error_code": 1
       },
 
