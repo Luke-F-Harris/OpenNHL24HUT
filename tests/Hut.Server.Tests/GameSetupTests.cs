@@ -145,8 +145,23 @@ public sealed partial class GameGroupTests
             game["strategiesinfo_0"] + game["strategiesinfo_0_0"]);
     }
 
+    [Fact]
+    public void The_control_settings_are_kept_in_the_controller_and_in_the_next_controller()
+    {
+        var server = Joined(out var group);
+        server.Send(GameSetup, AddController, Controller(group, User, 0));
+
+        var set = server.Send(GameSetup, ControllerSettings, For(ControllerSettings, group, User));
+
+        Assert.Contains("[{92,0}]", Map(Published(set, PlayerAttributes))["controllersinfo"]);
+
+        var other = server.CreateGroup();
+        server.Send(GameSetup, JoinGroup, Join(other));
+        var added = server.Send(GameSetup, AddController, Controller(other, User, 0));
+        Assert.Contains("[{92,0}]", Map(Published(added, PlayerAttributes))["controllersinfo"]);
+    }
+
     [Theory]
-    [InlineData(ControllerSettings)]
     [InlineData(Strategies)]
     public void A_request_that_changes_only_the_version_publishes_only_the_game_attributes(ushort command)
     {

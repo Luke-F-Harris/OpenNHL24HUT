@@ -94,6 +94,7 @@ public static class GameSetupHandlers
         Func<int>? difficulty = null, ChampionsConfig? champions = null)
     {
         var championsRules = champions ?? ChampionsConfig.Default;
+        TdfList? savedSettings = null;
         var handlers = new Dictionary<(ushort Component, ushort Command), BlazeHandler>
         {
             [(Component, GetOnlineGameSetupConfig)] = request =>
@@ -122,9 +123,25 @@ public static class GameSetupHandlers
                 : Refused("a request for another user (REQ-054)"));
 
         Setup(OnJoinGameSetupGroup, (body, group, _) => Join(config, body, group));
-        Own(AddController, (body, kept) => Add(config, body, kept));
-        // The settings themselves are not written into the controller: that was not tried (R-039).
-        Own(SetControllerSettings, (body, kept) => HasController(body, kept) ? new SetupChange() : NoController());
+        // The player's control settings (CTST: SETI/SETV pairs) are kept in the controller and
+        // remembered for the controllers of later matches, so that a choice such as stick controls
+        // is not reset to the default each time (REQ-055).
+        Own(AddController, (body, kept) => Add(config, body, kept, savedSettings));
+        Own(SetControllerSettings, (body, kept) =>
+        {
+            if (!HasController(body, kept))
+            {
+                return NoController();
+            }
+
+            if (Field(body, "CTST") is not TdfList { Items.Count: > 0 } settings)
+            {
+                return new SetupChange();
+            }
+
+            savedSettings = settings;
+            return new SetupChange(Controller: With(kept.Controller!, "CTST", settings));
+        });
         Own(JoinSide, Joining);
         Setup(SetTeamInfo, (body, group, kept) => Integer(body, "USRI") == config.Login.BlazeId
             ? TeamOfSide(body, group, kept, rivals)
@@ -238,7 +255,7 @@ public static class GameSetupHandlers
     }
 
     // addController: ControllerInfo from the request: local, connected, on no side yet.
-    private static SetupChange Add(BlazeConfig config, TdfStruct body, SetupAttributes kept)
+    private static SetupChange Add(BlazeConfig config, TdfStruct body, SetupAttributes kept, TdfList? savedSettings)
     {
         if (Integer(body, "DVCI") is not { } device
             || Field(body, "DSPN") is not TdfText name
@@ -260,7 +277,7 @@ public static class GameSetupHandlers
             ("CLTI", Number(0)),
             ("COLR", Number(config.MatchSetup.ControllerColour)),
             ("CSPI", Number(0)),
-            ("CTST", new TdfList(TdfType.Message, [])),
+            ("CTST", savedSettings ?? new TdfList(TdfType.Message, [])),
             ("DSPN", name.Value.Length == 0 ? new TdfText(config.Login.DisplayName) : name),
             ("DSPU", uri),
             ("DVCI", Number(device)),
